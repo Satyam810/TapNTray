@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="TapNTray Vendor Dashboard — manage incoming food orders in real-time.">
+  <title>TapNTray — Vendor Dashboard</title>
+  <link rel="stylesheet" href="/index.css">
+</head>
+<body>
+
+  <!-- ===== Toast Container ===== -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- ===== LOGIN VIEW ===== -->
+  <div id="login-view">
+    <div class="login-card">
+      <div class="logo">
+        <h1>Tap<span>N</span>Tray</h1>
+        <p>Vendor Dashboard</p>
+      </div>
+      <div id="login-error" class="login-error hidden"></div>
+      <form id="login-form">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary" id="login-btn">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== DASHBOARD VIEW ===== -->
+  <div id="dashboard-view" class="hidden">
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="shop-info">
+        <h2 id="shop-name">—</h2>
+        <p>Vendor Dashboard</p>
+      </div>
+      <div class="top-bar-actions">
+        <div class="toggle-row">
+          <span class="toggle-label">Accepting Orders</span>
+          <label class="toggle-switch" id="toggle-accepting">
+            <input type="checkbox" id="accepting-checkbox">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <button class="btn btn-logout" id="logout-btn">Logout</button>
+      </div>
+    </div>
+
+    <!-- Tab Bar -->
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="tab-orders" id="tab-btn-orders">Live Orders</button>
+      <button class="tab-btn" data-tab="tab-audit" id="tab-btn-audit">Audit Log</button>
+    </div>
+
+    <!-- Tab: Live Orders -->
+    <div class="tab-content active" id="tab-orders">
+      <div class="orders-grid">
+        <!-- Pending Column -->
+        <div>
+          <div class="section-title">
+            <h3>🔔 Pending Orders</h3>
+            <span class="badge badge-orange" id="pending-count">0</span>
+          </div>
+          <div class="order-list" id="pending-orders-list">
+            <div class="empty-state" id="pending-empty">
+              <div class="empty-icon">📭</div>
+              <p>No pending orders right now</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Confirmed / Preparing Column -->
+        <div>
+          <div class="section-title">
+            <h3>🍳 Preparing</h3>
+            <span class="badge badge-green" id="confirmed-count">0</span>
+          </div>
+          <div class="order-list" id="confirmed-orders-list">
+            <div class="empty-state" id="confirmed-empty">
+              <div class="empty-icon">✨</div>
+              <p>No orders being prepared</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Audit Log -->
+    <div class="tab-content" id="tab-audit">
+      <div class="audit-scroll">
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Order</th>
+              <th>Action</th>
+              <th>Staff</th>
+            </tr>
+          </thead>
+          <tbody id="audit-body">
+          </tbody>
+        </table>
+      </div>
+      <div class="empty-state hidden" id="audit-empty">
+        <div class="empty-icon">📋</div>
+        <p>No audit log entries yet</p>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ==========================================================
+   TapNTray Vendor Dashboard — Vanilla JS
+   ========================================================== */
+
+const API = '';
+let token = localStorage.getItem('tapntray_token');
+let previousPendingIds = new Set();
+let pollInterval = null;
+let audioCtx = null;
+
+// ── Helpers ──────────────────────────────────────────────
+
+function authHeaders() {
+  return {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`
+  };
+}
+
+async function apiFetch(path, opts = {}) {
+  const resp = await fetch(`${API}${path}`, {
+    headers: authHeaders(),
+    ...opts
+  });
+  if (resp.status === 401) {
+    logout();
+    throw new Error('Session expired');
+  }
+  return resp;
+}
+
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = message;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+function formatTime(isoStr) {
+  const d = new Date(isoStr);
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function formatDateTime(isoStr) {
+  const d = new Date(isoStr);
+  return d.toLocaleString([], {
+    month: 'short', day: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit'
+  });
+}
+
+function shortRef(id) {
+  return '#' + id.slice(-6).toUpperCase();
+}
+
+// ── Audio Alert ──────────────────────────────────────────
+
+function playBeep() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+    osc.start(audioCtx.currentTime);
+    osc.stop(audioCtx.currentTime + 0.4);
+  } catch (_) { /* audio not available */ }
+
+  try {
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  } catch (_) { /* vibrate not supported */ }
+}
+
+// ── Auth ─────────────────────────────────────────────────
+
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errEl = document.getElementById('login-error');
+  errEl.classList.add('hidden');
+
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+
+  if (!username || !password) {
+    errEl.textContent = 'Please enter both username and password.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const btn = document.getElementById('login-btn');
+  btn.textContent = 'Signing in…';
+  btn.disabled = true;
+
+  try {
+    const resp = await fetch(`${API}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+
+    if (!resp.ok) {
+      const data = await resp.json().catch(() => ({}));
+      throw new Error(data.detail || 'Invalid credentials');
+    }
+
+    const data = await resp.json();
+    token = data.access_token;
+    localStorage.setItem('tapntray_token', token);
+    showDashboard();
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove('hidden');
+  } finally {
+    btn.textContent = 'Sign In';
+    btn.disabled = false;
+  }
+});
+
+function logout() {
+  token = null;
+  localStorage.removeItem('tapntray_token');
+  previousPendingIds = new Set();
+  if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
+  document.getElementById('dashboard-view').classList.add('hidden');
+  document.getElementById('login-view').classList.remove('hidden');
+  document.getElementById('username').value = '';
+  document.getElementById('password').value = '';
+}
+
+document.getElementById('logout-btn').addEventListener('click', logout);
+
+// ── Dashboard Init ───────────────────────────────────────
+
+async function showDashboard() {
+  document.getElementById('login-view').classList.add('hidden');
+  document.getElementById('dashboard-view').classList.remove('hidden');
+
+  // Resume AudioContext on user gesture
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+
+  await loadShopStatus();
+  await refreshOrders();
+
+  if (pollInterval) clearInterval(pollInterval);
+  pollInterval = setInterval(refreshOrders, 10000);
+}
+
+async function loadShopStatus() {
+  try {
+    const resp = await apiFetch('/shop/status');
+    if (resp.ok) {
+      const data = await resp.json();
+      document.getElementById('shop-name').textContent = data.name;
+      document.getElementById('accepting-checkbox').checked = data.is_accepting_orders;
+    }
+  } catch (_) {}
+}
+
+// ── Toggle Accepting Orders ──────────────────────────────
+
+document.getElementById('accepting-checkbox').addEventListener('change', async (e) => {
+  try {
+    const resp = await apiFetch('/shop/toggle-accepting-orders', { method: 'POST' });
+    if (resp.ok) {
+      const data = await resp.json();
+      e.target.checked = data.is_accepting_orders;
+      showToast(data.is_accepting_orders ? 'Now accepting orders' : 'Paused — not accepting orders',
+                data.is_accepting_orders ? 'success' : 'info');
+    } else {
+      e.target.checked = !e.target.checked;
+      showToast('Failed to toggle', 'error');
+    }
+  } catch (_) {
+    e.target.checked = !e.target.checked;
+  }
+});
+
+// ── Order Rendering ──────────────────────────────────────
+
+function renderOrderCard(order, type) {
+  const ref = shortRef(order.id);
+  const time = formatTime(order.created_at);
+  const items = order.order_items || [];
+  const total = items.reduce((s, i) => s + i.qty * parseFloat(i.price_at_order_time), 0);
+
+  let itemsHtml = items.map(i => `
+    <li>
+      <span>
+        <span class="item-name">${escHtml(i.menu_item.name)}</span>
+        <span class="item-qty"> × ${i.qty}</span>
+      </span>
+      <span class="item-price">₹${(i.qty * parseFloat(i.price_at_order_time)).toFixed(2)}</span>
+    </li>
+  `).join('');
+
+  let actionsHtml = '';
+  if (type === 'pending') {
+    actionsHtml = `
+      <div class="order-actions">
+        <button class="btn btn-accept" onclick="acceptOrder('${order.id}')">✓ Accept</button>
+        <button class="btn btn-reject" onclick="rejectOrder('${order.id}')">✗ Reject</button>
+      </div>
+    `;
+  } else if (type === 'confirmed') {
+    actionsHtml = `
+      <div class="order-actions">
+        <button class="btn btn-ready" onclick="markReady('${order.id}')">🔔 Mark Ready</button>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="order-card" id="order-${order.id}">
+      <div class="order-header">
+        <span class="order-ref">${ref}</span>
+        <span class="order-time">${time}</span>
+      </div>
+      <ul class="order-items-list">${itemsHtml}</ul>
+      <div class="order-total">
+        <span>Total</span>
+        <span>₹${total.toFixed(2)}</span>
+      </div>
+      ${actionsHtml}
+    </div>
+  `;
+}
+
+function escHtml(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+async function refreshOrders() {
+  try {
+    const [pendingResp, confirmedResp] = await Promise.all([
+      apiFetch('/orders/pending'),
+      apiFetch('/orders/confirmed')
+    ]);
+
+    if (pendingResp.ok) {
+      const pendingOrders = await pendingResp.json();
+      const pendingList = document.getElementById('pending-orders-list');
+      const pendingEmpty = document.getElementById('pending-empty');
+      const pendingCount = document.getElementById('pending-count');
+
+      pendingCount.textContent = pendingOrders.length;
+
+      // Detect new orders
+      const currentIds = new Set(pendingOrders.map(o => o.id));
+      if (previousPendingIds.size > 0) {
+        for (const id of currentIds) {
+          if (!previousPendingIds.has(id)) {
+            playBeep();
+            showToast('New order incoming!', 'info');
+            break;
+          }
+        }
+      }
+      previousPendingIds = currentIds;
+
+      if (pendingOrders.length === 0) {
+        pendingList.innerHTML = '';
+        pendingList.appendChild(pendingEmpty);
+        pendingEmpty.classList.remove('hidden');
+      } else {
+        pendingList.innerHTML = pendingOrders.map(o => renderOrderCard(o, 'pending')).join('');
+      }
+    }
+
+    if (confirmedResp.ok) {
+      const confirmedOrders = await confirmedResp.json();
+      const confirmedList = document.getElementById('confirmed-orders-list');
+      const confirmedEmpty = document.getElementById('confirmed-empty');
+      const confirmedCount = document.getElementById('confirmed-count');
+
+      confirmedCount.textContent = confirmedOrders.length;
+
+      if (confirmedOrders.length === 0) {
+        confirmedList.innerHTML = '';
+        confirmedList.appendChild(confirmedEmpty);
+        confirmedEmpty.classList.remove('hidden');
+      } else {
+        confirmedList.innerHTML = confirmedOrders.map(o => renderOrderCard(o, 'confirmed')).join('');
+      }
+    }
+  } catch (err) {
+    console.error('Poll error:', err);
+  }
+}
+
+// ── Order Actions ────────────────────────────────────────
+
+async function acceptOrder(orderId) {
+  const card = document.getElementById(`order-${orderId}`);
+  if (card) card.style.opacity = '0.5';
+  try {
+    const resp = await apiFetch(`/orders/${orderId}/accept`, { method: 'POST' });
+    if (resp.ok) {
+      showToast('Order accepted ✓', 'success');
+      await refreshOrders();
+    } else {
+      const data = await resp.json().catch(() => ({}));
+      showToast(data.detail || 'Failed to accept', 'error');
+      if (card) card.style.opacity = '1';
+    }
+  } catch (_) {
+    showToast('Network error', 'error');
+    if (card) card.style.opacity = '1';
+  }
+}
+
+async function rejectOrder(orderId) {
+  const card = document.getElementById(`order-${orderId}`);
+  if (card) card.style.opacity = '0.5';
+  try {
+    const resp = await apiFetch(`/orders/${orderId}/reject`, { method: 'POST' });
+    if (resp.ok) {
+      showToast('Order rejected', 'info');
+      await refreshOrders();
+    } else {
+      const data = await resp.json().catch(() => ({}));
+      showToast(data.detail || 'Failed to reject', 'error');
+      if (card) card.style.opacity = '1';
+    }
+  } catch (_) {
+    showToast('Network error', 'error');
+    if (card) card.style.opacity = '1';
+  }
+}
+
+async function markReady(orderId) {
+  const card = document.getElementById(`order-${orderId}`);
+  if (card) card.style.opacity = '0.5';
+  try {
+    const resp = await apiFetch(`/orders/${orderId}/mark-ready`, { method: 'POST' });
+    if (resp.ok) {
+      showToast('Order marked ready 🔔', 'success');
+      await refreshOrders();
+    } else {
+      const data = await resp.json().catch(() => ({}));
+      showToast(data.detail || 'Failed to mark ready', 'error');
+      if (card) card.style.opacity = '1';
+    }
+  } catch (_) {
+    showToast('Network error', 'error');
+    if (card) card.style.opacity = '1';
+  }
+}
+
+// ── Tabs ─────────────────────────────────────────────────
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+
+    if (btn.dataset.tab === 'tab-audit') loadAuditLog();
+  });
+});
+
+// ── Audit Log ────────────────────────────────────────────
+
+async function loadAuditLog() {
+  try {
+    const resp = await apiFetch('/audit-log');
+    if (!resp.ok) return;
+    const logs = await resp.json();
+    const tbody = document.getElementById('audit-body');
+    const emptyEl = document.getElementById('audit-empty');
+
+    if (logs.length === 0) {
+      tbody.innerHTML = '';
+      emptyEl.classList.remove('hidden');
+      return;
+    }
+    emptyEl.classList.add('hidden');
+
+    tbody.innerHTML = logs.map(log => {
+      const actionClass = `action-${log.action}`;
+      return `
+        <tr>
+          <td>${formatDateTime(log.created_at)}</td>
+          <td style="font-family:monospace;color:var(--accent);">#${log.order_ref}</td>
+          <td><span class="audit-action ${actionClass}">${log.action.replace(/_/g, ' ')}</span></td>
+          <td>${log.staff_username || '<span style="color:var(--text-muted)">system</span>'}</td>
+        </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    console.error('Audit load error:', err);
+  }
+}
+
+// ── Init on page load ────────────────────────────────────
+
+(function init() {
+  if (token) {
+    showDashboard();
+  }
+})();
+
+</script>
+</body>
+</html>

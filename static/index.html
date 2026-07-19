@@ -3,531 +3,242 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="TapNTray Vendor Dashboard — manage incoming food orders in real-time.">
-  <title>TapNTray — Vendor Dashboard</title>
+  <meta name="description" content="TapNTray — Pre-order food from your college canteens via WhatsApp and skip the campus queues.">
+  <title>TapNTray — Campus Pre-Ordering Made Simple</title>
   <link rel="stylesheet" href="/index.css">
+  <style>
+    /* Custom Hero & Landing Page Styles */
+    .landing-wrapper {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .brand h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    
+    .brand h1 span {
+      color: var(--accent);
+    }
+    
+    .nav-btn {
+      height: 40px;
+      padding: 0 16px;
+      font-size: 0.85rem;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      font-weight: 600;
+      transition: all var(--transition);
+    }
+    
+    .nav-btn:hover {
+      border-color: var(--border-focus);
+      background: var(--bg-card-hover);
+    }
+    
+    .hero {
+      text-align: center;
+      padding: 80px 0 60px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    
+    .hero h2 {
+      font-size: 3rem;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      margin-bottom: 24px;
+      color: #fff;
+    }
+    
+    .hero h2 span {
+      background: linear-gradient(135deg, var(--accent), #8f85ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    
+    .hero p {
+      font-size: 1.15rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 36px;
+    }
+    
+    .hero-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--green);
+      color: #0f1117;
+      padding: 16px 32px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 1.05rem;
+      text-decoration: none;
+      transition: all var(--transition);
+      box-shadow: 0 4px 20px rgba(45, 212, 168, 0.25);
+    }
+    
+    .hero-cta:hover {
+      background: #25be93;
+      transform: translateY(-2px);
+    }
+    
+    .features-section {
+      padding: 60px 0 80px;
+    }
+    
+    .features-section h3 {
+      text-align: center;
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 40px;
+      letter-spacing: -0.01em;
+    }
+    
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
+    }
+    
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      text-align: center;
+      transition: border-color var(--transition);
+    }
+    
+    .feature-card:hover {
+      border-color: var(--border-focus);
+    }
+    
+    .feature-icon {
+      font-size: 2.2rem;
+      margin-bottom: 16px;
+      display: inline-block;
+    }
+    
+    .feature-card h4 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: var(--text-primary);
+    }
+    
+    .feature-card p {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+    
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 0;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    
+    .footer-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color var(--transition);
+    }
+    
+    .footer-links a:hover {
+      color: var(--accent);
+    }
+
+    @media (max-width: 768px) {
+      .hero h2 {
+        font-size: 2.2rem;
+      }
+      .hero {
+        padding: 50px 0 40px;
+      }
+    }
+  </style>
 </head>
 <body>
-
-  <!-- ===== Toast Container ===== -->
-  <div class="toast-container" id="toast-container"></div>
-
-  <!-- ===== LOGIN VIEW ===== -->
-  <div id="login-view">
-    <div class="login-card">
-      <div class="logo">
+  <div class="landing-wrapper">
+    <!-- Header -->
+    <header>
+      <div class="brand">
         <h1>Tap<span>N</span>Tray</h1>
-        <p>Vendor Dashboard</p>
       </div>
-      <div id="login-error" class="login-error hidden"></div>
-      <form id="login-form">
-        <div class="form-group">
-          <label for="username">Username</label>
-          <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+      <a href="/dashboard.html" class="nav-btn">Vendor Portal →</a>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+      <h2>Skip the Queue.<br>Pre-order on <span>WhatsApp</span>.</h2>
+      <p>TapNTray connects you directly with campus food outlets. Browse menus, customize items, and pay securely via payment links — all inside WhatsApp. We notify you when it's ready for pickup.</p>
+      <a href="https://wa.me/#" class="hero-cta" target="_blank">
+        💬 Order Now on WhatsApp
+      </a>
+    </section>
+
+    <!-- How It Works Section -->
+    <section class="features-section">
+      <h3>How It Works</h3>
+      <div class="features-grid">
+        <div class="feature-card">
+          <span class="feature-icon">💬</span>
+          <h4>1. Send a Message</h4>
+          <p>Text hello to our WhatsApp bot. You will instantly get a menu of all open food courts and shops on campus.</p>
         </div>
-        <div class="form-group">
-          <label for="password">Password</label>
-          <input type="password" id="password" name="password" autocomplete="current-password" required>
+        <div class="feature-card">
+          <span class="feature-icon">💳</span>
+          <h4>2. Choose & Pay</h4>
+          <p>Add items to your cart via chat prompts. Accept your order and complete secure payment via Razorpay.</p>
         </div>
-        <button type="submit" class="btn btn-primary" id="login-btn">Sign In</button>
-      </form>
-    </div>
+        <div class="feature-card">
+          <span class="feature-icon">🎁</span>
+          <h4>3. Pickup Instantly</h4>
+          <p>Skip the wait! Walk up to the outlet counter and collect your food as soon as your notification sounds.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+      <div class="footer-links">
+        <a href="/contact.html">Contact Us</a>
+        <a href="/terms.html">Terms & Conditions</a>
+        <a href="/privacy.html">Privacy Policy</a>
+        <a href="/refunds.html">Refund & Cancellation</a>
+        <a href="/dashboard.html">Vendor Portal</a>
+      </div>
+      <p>&copy; 2026 TapNTray Food Solutions. All rights reserved.</p>
+    </footer>
   </div>
-
-  <!-- ===== DASHBOARD VIEW ===== -->
-  <div id="dashboard-view" class="hidden">
-
-    <!-- Top Bar -->
-    <div class="top-bar">
-      <div class="shop-info">
-        <h2 id="shop-name">—</h2>
-        <p>Vendor Dashboard</p>
-      </div>
-      <div class="top-bar-actions">
-        <div class="toggle-row">
-          <span class="toggle-label">Accepting Orders</span>
-          <label class="toggle-switch" id="toggle-accepting">
-            <input type="checkbox" id="accepting-checkbox">
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
-        <button class="btn btn-logout" id="logout-btn">Logout</button>
-      </div>
-    </div>
-
-    <!-- Tab Bar -->
-    <div class="tab-bar">
-      <button class="tab-btn active" data-tab="tab-orders" id="tab-btn-orders">Live Orders</button>
-      <button class="tab-btn" data-tab="tab-audit" id="tab-btn-audit">Audit Log</button>
-    </div>
-
-    <!-- Tab: Live Orders -->
-    <div class="tab-content active" id="tab-orders">
-      <div class="orders-grid">
-        <!-- Pending Column -->
-        <div>
-          <div class="section-title">
-            <h3>🔔 Pending Orders</h3>
-            <span class="badge badge-orange" id="pending-count">0</span>
-          </div>
-          <div class="order-list" id="pending-orders-list">
-            <div class="empty-state" id="pending-empty">
-              <div class="empty-icon">📭</div>
-              <p>No pending orders right now</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Confirmed / Preparing Column -->
-        <div>
-          <div class="section-title">
-            <h3>🍳 Preparing</h3>
-            <span class="badge badge-green" id="confirmed-count">0</span>
-          </div>
-          <div class="order-list" id="confirmed-orders-list">
-            <div class="empty-state" id="confirmed-empty">
-              <div class="empty-icon">✨</div>
-              <p>No orders being prepared</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Tab: Audit Log -->
-    <div class="tab-content" id="tab-audit">
-      <div class="audit-scroll">
-        <table class="audit-table">
-          <thead>
-            <tr>
-              <th>Time</th>
-              <th>Order</th>
-              <th>Action</th>
-              <th>Staff</th>
-            </tr>
-          </thead>
-          <tbody id="audit-body">
-          </tbody>
-        </table>
-      </div>
-      <div class="empty-state hidden" id="audit-empty">
-        <div class="empty-icon">📋</div>
-        <p>No audit log entries yet</p>
-      </div>
-    </div>
-  </div>
-
-<script>
-/* ==========================================================
-   TapNTray Vendor Dashboard — Vanilla JS
-   ========================================================== */
-
-const API = '';
-let token = localStorage.getItem('tapntray_token');
-let previousPendingIds = new Set();
-let pollInterval = null;
-let audioCtx = null;
-
-// ── Helpers ──────────────────────────────────────────────
-
-function authHeaders() {
-  return {
-    'Content-Type': 'application/json',
-    'Authorization': `Bearer ${token}`
-  };
-}
-
-async function apiFetch(path, opts = {}) {
-  const resp = await fetch(`${API}${path}`, {
-    headers: authHeaders(),
-    ...opts
-  });
-  if (resp.status === 401) {
-    logout();
-    throw new Error('Session expired');
-  }
-  return resp;
-}
-
-function showToast(message, type = 'info') {
-  const container = document.getElementById('toast-container');
-  const el = document.createElement('div');
-  el.className = `toast toast-${type}`;
-  el.textContent = message;
-  container.appendChild(el);
-  setTimeout(() => el.remove(), 3000);
-}
-
-function formatTime(isoStr) {
-  const d = new Date(isoStr);
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
-
-function formatDateTime(isoStr) {
-  const d = new Date(isoStr);
-  return d.toLocaleString([], {
-    month: 'short', day: 'numeric',
-    hour: '2-digit', minute: '2-digit', second: '2-digit'
-  });
-}
-
-function shortRef(id) {
-  return '#' + id.slice(-6).toUpperCase();
-}
-
-// ── Audio Alert ──────────────────────────────────────────
-
-function playBeep() {
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
-    osc.start(audioCtx.currentTime);
-    osc.stop(audioCtx.currentTime + 0.4);
-  } catch (_) { /* audio not available */ }
-
-  try {
-    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-  } catch (_) { /* vibrate not supported */ }
-}
-
-// ── Auth ─────────────────────────────────────────────────
-
-document.getElementById('login-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const errEl = document.getElementById('login-error');
-  errEl.classList.add('hidden');
-
-  const username = document.getElementById('username').value.trim();
-  const password = document.getElementById('password').value;
-
-  if (!username || !password) {
-    errEl.textContent = 'Please enter both username and password.';
-    errEl.classList.remove('hidden');
-    return;
-  }
-
-  const btn = document.getElementById('login-btn');
-  btn.textContent = 'Signing in…';
-  btn.disabled = true;
-
-  try {
-    const resp = await fetch(`${API}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
-    });
-
-    if (!resp.ok) {
-      const data = await resp.json().catch(() => ({}));
-      throw new Error(data.detail || 'Invalid credentials');
-    }
-
-    const data = await resp.json();
-    token = data.access_token;
-    localStorage.setItem('tapntray_token', token);
-    showDashboard();
-  } catch (err) {
-    errEl.textContent = err.message;
-    errEl.classList.remove('hidden');
-  } finally {
-    btn.textContent = 'Sign In';
-    btn.disabled = false;
-  }
-});
-
-function logout() {
-  token = null;
-  localStorage.removeItem('tapntray_token');
-  previousPendingIds = new Set();
-  if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
-  document.getElementById('dashboard-view').classList.add('hidden');
-  document.getElementById('login-view').classList.remove('hidden');
-  document.getElementById('username').value = '';
-  document.getElementById('password').value = '';
-}
-
-document.getElementById('logout-btn').addEventListener('click', logout);
-
-// ── Dashboard Init ───────────────────────────────────────
-
-async function showDashboard() {
-  document.getElementById('login-view').classList.add('hidden');
-  document.getElementById('dashboard-view').classList.remove('hidden');
-
-  // Resume AudioContext on user gesture
-  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-
-  await loadShopStatus();
-  await refreshOrders();
-
-  if (pollInterval) clearInterval(pollInterval);
-  pollInterval = setInterval(refreshOrders, 10000);
-}
-
-async function loadShopStatus() {
-  try {
-    const resp = await apiFetch('/shop/status');
-    if (resp.ok) {
-      const data = await resp.json();
-      document.getElementById('shop-name').textContent = data.name;
-      document.getElementById('accepting-checkbox').checked = data.is_accepting_orders;
-    }
-  } catch (_) {}
-}
-
-// ── Toggle Accepting Orders ──────────────────────────────
-
-document.getElementById('accepting-checkbox').addEventListener('change', async (e) => {
-  try {
-    const resp = await apiFetch('/shop/toggle-accepting-orders', { method: 'POST' });
-    if (resp.ok) {
-      const data = await resp.json();
-      e.target.checked = data.is_accepting_orders;
-      showToast(data.is_accepting_orders ? 'Now accepting orders' : 'Paused — not accepting orders',
-                data.is_accepting_orders ? 'success' : 'info');
-    } else {
-      e.target.checked = !e.target.checked;
-      showToast('Failed to toggle', 'error');
-    }
-  } catch (_) {
-    e.target.checked = !e.target.checked;
-  }
-});
-
-// ── Order Rendering ──────────────────────────────────────
-
-function renderOrderCard(order, type) {
-  const ref = shortRef(order.id);
-  const time = formatTime(order.created_at);
-  const items = order.order_items || [];
-  const total = items.reduce((s, i) => s + i.qty * parseFloat(i.price_at_order_time), 0);
-
-  let itemsHtml = items.map(i => `
-    <li>
-      <span>
-        <span class="item-name">${escHtml(i.menu_item.name)}</span>
-        <span class="item-qty"> × ${i.qty}</span>
-      </span>
-      <span class="item-price">₹${(i.qty * parseFloat(i.price_at_order_time)).toFixed(2)}</span>
-    </li>
-  `).join('');
-
-  let actionsHtml = '';
-  if (type === 'pending') {
-    actionsHtml = `
-      <div class="order-actions">
-        <button class="btn btn-accept" onclick="acceptOrder('${order.id}')">✓ Accept</button>
-        <button class="btn btn-reject" onclick="rejectOrder('${order.id}')">✗ Reject</button>
-      </div>
-    `;
-  } else if (type === 'confirmed') {
-    actionsHtml = `
-      <div class="order-actions">
-        <button class="btn btn-ready" onclick="markReady('${order.id}')">🔔 Mark Ready</button>
-      </div>
-    `;
-  }
-
-  return `
-    <div class="order-card" id="order-${order.id}">
-      <div class="order-header">
-        <span class="order-ref">${ref}</span>
-        <span class="order-time">${time}</span>
-      </div>
-      <ul class="order-items-list">${itemsHtml}</ul>
-      <div class="order-total">
-        <span>Total</span>
-        <span>₹${total.toFixed(2)}</span>
-      </div>
-      ${actionsHtml}
-    </div>
-  `;
-}
-
-function escHtml(str) {
-  const d = document.createElement('div');
-  d.textContent = str;
-  return d.innerHTML;
-}
-
-async function refreshOrders() {
-  try {
-    const [pendingResp, confirmedResp] = await Promise.all([
-      apiFetch('/orders/pending'),
-      apiFetch('/orders/confirmed')
-    ]);
-
-    if (pendingResp.ok) {
-      const pendingOrders = await pendingResp.json();
-      const pendingList = document.getElementById('pending-orders-list');
-      const pendingEmpty = document.getElementById('pending-empty');
-      const pendingCount = document.getElementById('pending-count');
-
-      pendingCount.textContent = pendingOrders.length;
-
-      // Detect new orders
-      const currentIds = new Set(pendingOrders.map(o => o.id));
-      if (previousPendingIds.size > 0) {
-        for (const id of currentIds) {
-          if (!previousPendingIds.has(id)) {
-            playBeep();
-            showToast('New order incoming!', 'info');
-            break;
-          }
-        }
-      }
-      previousPendingIds = currentIds;
-
-      if (pendingOrders.length === 0) {
-        pendingList.innerHTML = '';
-        pendingList.appendChild(pendingEmpty);
-        pendingEmpty.classList.remove('hidden');
-      } else {
-        pendingList.innerHTML = pendingOrders.map(o => renderOrderCard(o, 'pending')).join('');
-      }
-    }
-
-    if (confirmedResp.ok) {
-      const confirmedOrders = await confirmedResp.json();
-      const confirmedList = document.getElementById('confirmed-orders-list');
-      const confirmedEmpty = document.getElementById('confirmed-empty');
-      const confirmedCount = document.getElementById('confirmed-count');
-
-      confirmedCount.textContent = confirmedOrders.length;
-
-      if (confirmedOrders.length === 0) {
-        confirmedList.innerHTML = '';
-        confirmedList.appendChild(confirmedEmpty);
-        confirmedEmpty.classList.remove('hidden');
-      } else {
-        confirmedList.innerHTML = confirmedOrders.map(o => renderOrderCard(o, 'confirmed')).join('');
-      }
-    }
-  } catch (err) {
-    console.error('Poll error:', err);
-  }
-}
-
-// ── Order Actions ────────────────────────────────────────
-
-async function acceptOrder(orderId) {
-  const card = document.getElementById(`order-${orderId}`);
-  if (card) card.style.opacity = '0.5';
-  try {
-    const resp = await apiFetch(`/orders/${orderId}/accept`, { method: 'POST' });
-    if (resp.ok) {
-      showToast('Order accepted ✓', 'success');
-      await refreshOrders();
-    } else {
-      const data = await resp.json().catch(() => ({}));
-      showToast(data.detail || 'Failed to accept', 'error');
-      if (card) card.style.opacity = '1';
-    }
-  } catch (_) {
-    showToast('Network error', 'error');
-    if (card) card.style.opacity = '1';
-  }
-}
-
-async function rejectOrder(orderId) {
-  const card = document.getElementById(`order-${orderId}`);
-  if (card) card.style.opacity = '0.5';
-  try {
-    const resp = await apiFetch(`/orders/${orderId}/reject`, { method: 'POST' });
-    if (resp.ok) {
-      showToast('Order rejected', 'info');
-      await refreshOrders();
-    } else {
-      const data = await resp.json().catch(() => ({}));
-      showToast(data.detail || 'Failed to reject', 'error');
-      if (card) card.style.opacity = '1';
-    }
-  } catch (_) {
-    showToast('Network error', 'error');
-    if (card) card.style.opacity = '1';
-  }
-}
-
-async function markReady(orderId) {
-  const card = document.getElementById(`order-${orderId}`);
-  if (card) card.style.opacity = '0.5';
-  try {
-    const resp = await apiFetch(`/orders/${orderId}/mark-ready`, { method: 'POST' });
-    if (resp.ok) {
-      showToast('Order marked ready 🔔', 'success');
-      await refreshOrders();
-    } else {
-      const data = await resp.json().catch(() => ({}));
-      showToast(data.detail || 'Failed to mark ready', 'error');
-      if (card) card.style.opacity = '1';
-    }
-  } catch (_) {
-    showToast('Network error', 'error');
-    if (card) card.style.opacity = '1';
-  }
-}
-
-// ── Tabs ─────────────────────────────────────────────────
-
-document.querySelectorAll('.tab-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById(btn.dataset.tab).classList.add('active');
-
-    if (btn.dataset.tab === 'tab-audit') loadAuditLog();
-  });
-});
-
-// ── Audit Log ────────────────────────────────────────────
-
-async function loadAuditLog() {
-  try {
-    const resp = await apiFetch('/audit-log');
-    if (!resp.ok) return;
-    const logs = await resp.json();
-    const tbody = document.getElementById('audit-body');
-    const emptyEl = document.getElementById('audit-empty');
-
-    if (logs.length === 0) {
-      tbody.innerHTML = '';
-      emptyEl.classList.remove('hidden');
-      return;
-    }
-    emptyEl.classList.add('hidden');
-
-    tbody.innerHTML = logs.map(log => {
-      const actionClass = `action-${log.action}`;
-      return `
-        <tr>
-          <td>${formatDateTime(log.created_at)}</td>
-          <td style="font-family:monospace;color:var(--accent);">#${log.order_ref}</td>
-          <td><span class="audit-action ${actionClass}">${log.action.replace(/_/g, ' ')}</span></td>
-          <td>${log.staff_username || '<span style="color:var(--text-muted)">system</span>'}</td>
-        </tr>
-      `;
-    }).join('');
-  } catch (err) {
-    console.error('Audit load error:', err);
-  }
-}
-
-// ── Init on page load ────────────────────────────────────
-
-(function init() {
-  if (token) {
-    showDashboard();
-  }
-})();
-
-</script>
 </body>
 </html>
