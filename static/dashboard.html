@@ -120,6 +120,20 @@
 
     <!-- Tab: Audit Log -->
     <div class="tab-content" id="tab-audit">
+      <div class="audit-filters">
+        <input type="text" id="audit-search" placeholder="Search by Order Ref..." oninput="filterAuditLog()">
+        <select id="audit-filter-action" onchange="filterAuditLog()">
+          <option value="">All Actions</option>
+          <option value="placed">Placed</option>
+          <option value="accepted">Accepted</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="rejected">Rejected</option>
+          <option value="marked_ready">Marked Ready</option>
+          <option value="auto_expired">Auto Expired</option>
+          <option value="payment_expired">Payment Expired</option>
+          <option value="payment_confirmed">Payment Confirmed</option>
+        </select>
+      </div>
       <div class="audit-scroll">
         <table class="audit-table">
           <thead>
@@ -611,6 +625,20 @@ async function loadAnalytics() {
     document.getElementById('stat-revenue').textContent = `₹${data.total_revenue.toFixed(2)}`;
     document.getElementById('stat-orders').textContent = data.total_orders;
 
+    // Dark-themed premium Chart.js tooltips configuration
+    const tooltipOptions = {
+      backgroundColor: '#151821',
+      titleColor: '#fff',
+      bodyColor: '#94a3b8',
+      borderColor: 'rgba(255, 255, 255, 0.05)',
+      borderWidth: 1,
+      cornerRadius: 10,
+      padding: 12,
+      displayColors: false,
+      titleFont: { family: 'Outfit', weight: 'bold' },
+      bodyFont: { family: 'Outfit' }
+    };
+
     // Draw Volume Chart
     const volCtx = document.getElementById('volumeChart').getContext('2d');
     if (volumeChartObj) volumeChartObj.destroy();
@@ -630,9 +658,12 @@ async function loadAnalytics() {
       },
       options: {
         responsive: true,
-        plugins: { legend: { display: false } },
+        plugins: { 
+          legend: { display: false },
+          tooltip: tooltipOptions
+        },
         scales: {
-          y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
+          y: { grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { color: '#94a3b8' } },
           x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
         }
       }
@@ -664,7 +695,8 @@ async function loadAnalytics() {
       options: {
         responsive: true,
         plugins: {
-          legend: { position: 'bottom', labels: { color: '#94a3b8' } }
+          legend: { position: 'bottom', labels: { color: '#94a3b8', font: { family: 'Outfit' } } },
+          tooltip: tooltipOptions
         }
       }
     });
@@ -674,7 +706,7 @@ async function loadAnalytics() {
   }
 }
 
-// ── Audit Log ────────────────────────────────────────────
+// ── Audit Log & Live Filters ─────────────────────────────
 
 async function loadAuditLog() {
   try {
@@ -693,11 +725,12 @@ async function loadAuditLog() {
 
     tbody.innerHTML = logs.map(log => {
       const actionClass = `action-${log.action}`;
+      const actionText = log.action.replace(/_/g, ' ');
       return `
-        <tr>
+        <tr class="audit-row" data-ref="${log.order_ref.toLowerCase()}" data-action="${log.action}">
           <td>${formatDateTime(log.created_at)}</td>
           <td style="font-family:monospace;color:var(--accent);">#${log.order_ref}</td>
-          <td><span class="audit-action ${actionClass}">${log.action.replace(/_/g, ' ')}</span></td>
+          <td><span class="audit-action ${actionClass}">${actionText}</span></td>
           <td>${log.staff_username || '<span style="color:var(--text-muted)">system</span>'}</td>
         </tr>
       `;
@@ -705,6 +738,26 @@ async function loadAuditLog() {
   } catch (err) {
     console.error('Audit load error:', err);
   }
+}
+
+function filterAuditLog() {
+  const query = document.getElementById('audit-search').value.toLowerCase().trim();
+  const selectAction = document.getElementById('audit-filter-action').value;
+  const rows = document.querySelectorAll('.audit-row');
+
+  rows.forEach(row => {
+    const ref = row.getAttribute('data-ref');
+    const action = row.getAttribute('data-action');
+
+    const matchesSearch = !query || ref.includes(query);
+    const matchesAction = !selectAction || action === selectAction;
+
+    if (matchesSearch && matchesAction) {
+      row.classList.remove('hidden');
+    } else {
+      row.classList.add('hidden');
+    }
+  });
 }
 
 // ── Init on page load ────────────────────────────────────

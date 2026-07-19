@@ -195,6 +195,72 @@ body::after {
   transform: translateX(-6px);
 }
 
+/* Accordion FAQ Styling */
+.accordion-group {
+  margin-bottom: 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: rgba(255,255,255,0.02);
+}
+
+details {
+  border-bottom: 1px solid var(--border);
+  transition: background var(--transition);
+}
+
+details:last-of-type {
+  border-bottom: none;
+}
+
+details[open] {
+  background: rgba(108, 99, 255, 0.03);
+}
+
+summary {
+  padding: 18px 24px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  transition: color var(--transition);
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::after {
+  content: '▼';
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  transition: transform var(--transition);
+}
+
+details[open] summary::after {
+  transform: rotate(-180deg);
+  color: var(--accent);
+}
+
+summary:hover {
+  color: var(--accent);
+}
+
+.details-content {
+  padding: 0 24px 20px;
+}
+
+.details-content p {
+  margin-bottom: 0;
+  font-size: 0.95rem;
+}
+
 /* =====================================================
    Login View
    ===================================================== */
@@ -751,6 +817,52 @@ body::after {
 /* =====================================================
    Audit Log
    ===================================================== */
+
+.audit-filters {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.audit-filters input {
+  flex: 2;
+  min-width: 200px;
+  height: 46px;
+  padding: 0 16px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.9rem;
+  outline: none;
+  transition: all var(--transition);
+}
+
+.audit-filters input:focus {
+  border-color: var(--border-focus);
+}
+
+.audit-filters select {
+  flex: 1;
+  min-width: 150px;
+  height: 46px;
+  padding: 0 16px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.9rem;
+  outline: none;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.audit-filters select:focus {
+  border-color: var(--border-focus);
+}
 
 .audit-table {
   width: 100%;
