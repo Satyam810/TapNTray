@@ -17,25 +17,67 @@
 
   <!-- ===== LOGIN VIEW ===== -->
   <div id="login-view">
-    <div class="login-card">
-      <div class="logo">
-        <h1><i data-lucide="store"></i> Tap<span>N</span>Tray</h1>
-        <p>Vendor Dashboard</p>
+    <!-- Header Navigation -->
+    <div class="login-header">
+      <div class="brand">
+        <h1>Tap<span>N</span>Tray</h1>
       </div>
+      <a href="mailto:team.satyamvatsa@gmail.com?subject=Vendor%20Access%20Request" class="request-link" target="_blank">New outlet? <span>Request access →</span></a>
+    </div>
+
+    <!-- Background blurred mock order cards -->
+    <div class="login-bg-cards">
+      <div class="bg-card">
+        <span class="card-num">#118</span>
+        <p>2x Veg Momos<br>1x Cold Coffee</p>
+        <span class="card-status">READY</span>
+      </div>
+      <div class="bg-card">
+        <span class="card-num">#119</span>
+        <p>1x Paneer Paratha<br>2x Samosa</p>
+        <span class="card-status">READY</span>
+      </div>
+      <div class="bg-card">
+        <span class="card-num">#120</span>
+        <p>1x Masala Dosa<br>1x Coffee</p>
+        <span class="card-status">READY</span>
+      </div>
+    </div>
+
+    <!-- Login card -->
+    <div class="login-card">
+      <span class="card-subtitle">COUNTER ACCESS</span>
+      <h2>Vendor sign in</h2>
+      <p class="card-desc">Your queue is waiting — sign in to pick it up.</p>
+      
       <div id="login-error" class="login-error hidden"></div>
+      
       <form id="login-form">
-        <div class="form-group">
-          <label for="username">Username</label>
-          <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+        <div class="form-group" style="text-align: left;">
+          <label for="username" style="display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.08em;">Username</label>
+          <input type="text" id="username" name="username" placeholder="e.g. foodcourt2.lpu" autocomplete="username" required autofocus style="width: 100%;">
         </div>
-        <div class="form-group">
-          <label for="password">Password</label>
-          <input type="password" id="password" name="password" autocomplete="current-password" required>
+        <div class="form-group" style="text-align: left;">
+          <label for="password" style="display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.08em;">Password</label>
+          <input type="password" id="password" name="password" placeholder="••••••••" autocomplete="current-password" required style="width: 100%;">
         </div>
-        <button type="submit" class="btn btn-primary" id="login-btn">
-          Sign In
+        
+        <div class="form-actions">
+          <label class="checkbox-container">
+            <input type="checkbox" name="remember" id="remember" style="margin-right: 6px; cursor: pointer;">
+            Keep me signed in
+          </label>
+          <a href="mailto:team.satyamvatsa@gmail.com?subject=Password%20Reset%20Request" class="forgot-link" target="_blank">Forgot?</a>
+        </div>
+        
+        <button type="submit" class="btn btn-primary" id="login-btn" style="width: 100%; height: 52px; font-weight: 700;">
+          Open my counter
         </button>
       </form>
+
+      <div class="card-footer">
+        <a href="mailto:team.satyamvatsa@gmail.com?subject=Vendor%20Access%20Request" class="footer-link" target="_blank">New outlet partner? <span>Request access →</span></a>
+      </div>
     </div>
   </div>
 
