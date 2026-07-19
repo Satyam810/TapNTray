@@ -223,22 +223,28 @@
       margin-top: 4px;
     }
 
-    .chat-opt-btn {
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      color: #166534;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: left;
-      transition: all 0.2s ease;
+    /* Typing Indicator Animation */
+    .typing-indicator-bubble {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 12px 18px;
+      width: fit-content;
     }
+    .typing-indicator-bubble .dot {
+      width: 6px;
+      height: 6px;
+      background: #8892b0;
+      border-radius: 50%;
+      animation: typingBounce 1.4s infinite both;
+      display: inline-block;
+    }
+    .typing-indicator-bubble .dot:nth-child(2) { animation-delay: .2s; }
+    .typing-indicator-bubble .dot:nth-child(3) { animation-delay: .4s; }
 
-    .chat-opt-btn:hover {
-      background: #dcfce7;
-      border-color: #86efac;
+    @keyframes typingBounce {
+      0%, 80%, 100% { transform: scale(0.3); opacity: 0.4; }
+      40% { transform: scale(1.1); opacity: 1; }
     }
     
     .features-section {
@@ -407,116 +413,36 @@
   </div>
 
   <script>
-    // Clickable interactive WhatsApp chat mockup simulator
+    // Animated dynamic WhatsApp chat mockup simulator (Auto-playing product walkthrough)
     const chat = document.getElementById('simulator-chat');
     
-    const steps = {
-      start: {
-        messages: [
-          { sender: 'bot', text: 'Welcome to TapNTray! 🥪\nChoose a Food Court to view menu:\n\n1. Central Canteen\n2. Block 34 Food Court', options: [
-            { text: '1. Central Canteen', next: 'central_canteen' },
-            { text: '2. Block 34 Food Court', next: 'block_34' }
-          ]}
-        ]
-      },
-      central_canteen: {
-        messages: [
-          { sender: 'student', text: '1' },
-          { sender: 'bot', text: 'Central Canteen Shops:\n\n1. Bakehouse\n2. Burger Point', options: [
-            { text: '1. Bakehouse', next: 'bakehouse' },
-            { text: '2. Burger Point', next: 'burger_point' }
-          ]}
-        ]
-      },
-      block_34: {
-        messages: [
-          { sender: 'student', text: '2' },
-          { sender: 'bot', text: 'Block 34 Shops:\n\n1. Spice Garden', options: [
-            { text: '1. Spice Garden', next: 'spice_garden' }
-          ]}
-        ]
-      },
-      bakehouse: {
-        messages: [
-          { sender: 'student', text: '1' },
-          { sender: 'bot', text: '🧁 Bakehouse Menu:\n\n1. Chocolate Croissant (Rs. 60)\n2. Blueberry Muffin (Rs. 50)\n\nReply with item number and quantity (e.g., "1 x2" to order 2 Croissants).', options: [
-            { text: 'Order 2 Croissants ("1 x2")', next: 'croissants' }
-          ]}
-        ]
-      },
-      burger_point: {
-        messages: [
-          { sender: 'student', text: '2' },
-          { sender: 'bot', text: '🍔 Burger Point Menu:\n\n1. Cheese Burger (Rs. 80)\n2. Veg Burger (Rs. 60)\n\nReply with item number and quantity (e.g. "1 x1").', options: [
-            { text: 'Order 1 Veg Burger ("2 x1")', next: 'veg_burger' }
-          ]}
-        ]
-      },
-      spice_garden: {
-        messages: [
-          { sender: 'student', text: '1' },
-          { sender: 'bot', text: '🌶️ Spice Garden Menu:\n\n1. Paneer Tikka (Rs. 120)\n2. Dal Makhani (Rs. 100)\n\nReply with item number and quantity.', options: [
-            { text: 'Order 1 Paneer Tikka ("1 x1")', next: 'paneer_tikka' }
-          ]}
-        ]
-      },
-      croissants: {
-        messages: [
-          { sender: 'student', text: '1 x2' },
-          { sender: 'bot', text: '🛒 Your Cart:\n- Chocolate Croissant × 2 = Rs. 120.00\n\nReply:\n- "done" to finalize order\n- Item number to add more', options: [
-            { text: 'Finalize Order ("done")', next: 'finalize_croissants' }
-          ]}
-        ]
-      },
-      veg_burger: {
-        messages: [
-          { sender: 'student', text: '2 x1' },
-          { sender: 'bot', text: '🛒 Your Cart:\n- Veg Burger × 1 = Rs. 60.00\n\nReply:\n- "done" to finalize order\n- Item number to add more', options: [
-            { text: 'Finalize Order ("done")', next: 'finalize_veg_burger' }
-          ]}
-        ]
-      },
-      paneer_tikka: {
-        messages: [
-          { sender: 'student', text: '1 x1' },
-          { sender: 'bot', text: '🛒 Your Cart:\n- Paneer Tikka × 1 = Rs. 120.00\n\nReply:\n- "done" to finalize order\n- Item number to add more', options: [
-            { text: 'Finalize Order ("done")', next: 'finalize_paneer_tikka' }
-          ]}
-        ]
-      },
-      finalize_croissants: {
-        messages: [
-          { sender: 'student', text: 'done' },
-          { sender: 'bot', text: 'Confirm placing pre-order for 2x Chocolate Croissant (Total: Rs. 120.00) at Bakehouse?\n\nReply:\n- YES to confirm\n- NO to clear cart', options: [
-            { text: 'Confirm pre-order ("YES")', next: 'placed' }
-          ]}
-        ]
-      },
-      finalize_veg_burger: {
-        messages: [
-          { sender: 'student', text: 'done' },
-          { sender: 'bot', text: 'Confirm placing pre-order for 1x Veg Burger (Total: Rs. 60.00) at Burger Point?\n\nReply:\n- YES to confirm\n- NO to clear cart', options: [
-            { text: 'Confirm pre-order ("YES")', next: 'placed' }
-          ]}
-        ]
-      },
-      finalize_paneer_tikka: {
-        messages: [
-          { sender: 'student', text: 'done' },
-          { sender: 'bot', text: 'Confirm placing pre-order for 1x Paneer Tikka (Total: Rs. 120.00) at Spice Garden?\n\nReply:\n- YES to confirm\n- NO to clear cart', options: [
-            { text: 'Confirm pre-order ("YES")', next: 'placed' }
-          ]}
-        ]
-      },
-      placed: {
-        messages: [
-          { sender: 'student', text: 'YES' },
-          { sender: 'bot', text: '🎉 Order placed successfully!\nYour reference is #A72D91.\n\nWe have notified the outlet. You will receive a link to pay once they accept your order.', options: [
-            { text: 'Restart Demo 🔄', next: 'start' }
-          ]}
-        ]
-      }
-    };
+    const demoSteps = [
+      { sender: 'student', text: 'Hii' },
+      { sender: 'bot', text: 'Welcome to TapNTray! 🥪\nSelect a Food Court by replying with its number:\n\n1. 34 Block food court\n2. Academic Block court\n3. College Cafe' },
+      { sender: 'student', text: '2' },
+      { sender: 'bot', text: 'Academic Block court Shops:\n\n1. 27 Block Gupta\n2. 28 Block Canteen\n3. 36 Block Canteen' },
+      { sender: 'student', text: '1' },
+      { sender: 'bot', text: '🍛 27 Block Gupta Menu:\n\n1. Paneer Paratha - Rs. 40.00\n2. Samosa - Rs. 15.00\n3. Special Thali - Rs. 80.00\n\nReply with item number and quantity (e.g. "1 x2" to order 2 Paneer Parathas).' },
+      { sender: 'student', text: '1 x2' },
+      { sender: 'bot', text: '🛒 Your Cart:\n- Paneer Paratha × 2 = Rs. 80.00\n\nReply:\n- "done" to finalize order\n- Item number to add more' },
+      { sender: 'student', text: 'done' },
+      { sender: 'bot', text: 'Confirm placing pre-order for 2x Paneer Paratha (Total: Rs. 80.00) at 27 Block Gupta?\n\nReply:\n- YES to confirm\n- NO to clear cart' },
+      { sender: 'student', text: 'YES' },
+      { sender: 'bot', text: '🎉 Order placed successfully!\nYour reference is #B79F21.\n\nWe have notified the outlet. You will receive a link to pay once they accept your order.' }
+    ];
+
+    function clearChat() {
+      chat.innerHTML = '';
+    }
+
+    function showTypingIndicator() {
+      const indicator = document.createElement('div');
+      indicator.className = 'chat-bubble bot typing-indicator-bubble';
+      indicator.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+      chat.appendChild(indicator);
+      chat.scrollTop = chat.scrollHeight;
+      return indicator;
+    }
 
     function addMessageBubble(sender, text) {
       const bubble = document.createElement('div');
@@ -526,43 +452,33 @@
       chat.scrollTop = chat.scrollHeight;
     }
 
-    function renderStep(stepKey) {
-      const step = steps[stepKey];
-      
-      // Remove any existing option buttons
-      const oldOptions = document.querySelector('.chat-options');
-      if (oldOptions) oldOptions.remove();
+    async function playDemo() {
+      while (true) {
+        clearChat();
+        await new Promise(r => setTimeout(r, 1000));
 
-      let delay = 0;
-      step.messages.forEach((msg, idx) => {
-        setTimeout(() => {
-          addMessageBubble(msg.sender, msg.text);
-          
-          // Render option buttons after the last message bubble has finished appearing
-          if (idx === step.messages.length - 1 && msg.options) {
-            const optionsContainer = document.createElement('div');
-            optionsContainer.className = 'chat-options';
-            msg.options.forEach(opt => {
-              const optBtn = document.createElement('button');
-              optBtn.className = 'chat-opt-btn';
-              optBtn.textContent = opt.text;
-              optBtn.onclick = () => {
-                optBtn.disabled = true;
-                renderStep(opt.next);
-              };
-              optionsContainer.appendChild(optBtn);
-            });
-            chat.appendChild(optionsContainer);
-            chat.scrollTop = chat.scrollHeight;
+        for (let step of demoSteps) {
+          if (step.sender === 'student') {
+            // Simulate student writing and sending
+            await new Promise(r => setTimeout(r, 1200));
+            addMessageBubble('student', step.text);
+          } else {
+            // Simulate bot typing indicator then displaying text
+            await new Promise(r => setTimeout(r, 600));
+            const indicator = showTypingIndicator();
+            await new Promise(r => setTimeout(r, 1500));
+            indicator.remove();
+            addMessageBubble('bot', step.text);
           }
-        }, delay);
-        delay += 500;
-      });
+        }
+
+        // Wait at the end of the demo flow before restarting the loop
+        await new Promise(r => setTimeout(r, 6000));
+      }
     }
 
-    // Auto-start on load
     document.addEventListener('DOMContentLoaded', () => {
-      renderStep('start');
+      playDemo();
     });
   </script>
 </body>
