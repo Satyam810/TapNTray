@@ -17,37 +17,23 @@
 
   <!-- ===== LOGIN VIEW ===== -->
   <div id="login-view">
-    <!-- Glowing Accent Orbs in Background -->
-    <div class="login-bg-glow glow-1"></div>
-    <div class="login-bg-glow glow-2"></div>
-    <div class="login-bg-glow glow-3"></div>
-
     <div class="login-card">
       <div class="logo">
-        <div class="logo-icon-wrapper">
-          <i data-lucide="store" style="width: 28px; height: 28px;"></i>
-        </div>
-        <h1>Tap<span>N</span>Tray</h1>
+        <h1><i data-lucide="store"></i> Tap<span>N</span>Tray</h1>
         <p>Vendor Dashboard</p>
       </div>
       <div id="login-error" class="login-error hidden"></div>
       <form id="login-form">
         <div class="form-group">
           <label for="username">Username</label>
-          <div class="input-wrapper">
-            <i data-lucide="user" class="input-icon"></i>
-            <input type="text" id="username" name="username" placeholder="Enter your username" autocomplete="username" required autofocus>
-          </div>
+          <input type="text" id="username" name="username" autocomplete="username" required autofocus>
         </div>
         <div class="form-group">
           <label for="password">Password</label>
-          <div class="input-wrapper">
-            <i data-lucide="lock" class="input-icon"></i>
-            <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
-          </div>
+          <input type="password" id="password" name="password" autocomplete="current-password" required>
         </div>
-        <button type="submit" id="login-btn">
-          Sign In <i data-lucide="arrow-right" style="width: 18px; height: 18px;"></i>
+        <button type="submit" class="btn btn-primary" id="login-btn">
+          Sign In
         </button>
       </form>
     </div>
