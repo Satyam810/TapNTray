@@ -23,19 +23,21 @@
     }
     
     .brand h1 {
-      font-size: 1.6rem;
+      font-size: 1.8rem;
       font-weight: 800;
       letter-spacing: -0.03em;
     }
     
     .brand h1 span {
-      color: var(--accent);
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
     
     .nav-btn {
       height: 44px;
-      padding: 0 20px;
-      font-size: 0.88rem;
+      padding: 0 22px;
+      font-size: 0.9rem;
       border-radius: var(--radius-sm);
       text-decoration: none;
       background: var(--bg-card);
@@ -50,7 +52,8 @@
     .nav-btn:hover {
       border-color: var(--border-focus);
       background: var(--bg-card-hover);
-      box-shadow: 0 0 15px var(--accent-glow);
+      box-shadow: 0 0 20px var(--accent-glow);
+      transform: translateY(-1px);
     }
     
     /* Hero layout split */
@@ -58,8 +61,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 60px;
-      padding: 80px 0;
+      gap: 80px;
+      padding: 100px 0 80px;
       flex-wrap: wrap;
     }
     
@@ -68,25 +71,25 @@
     }
     
     .hero-text h2 {
-      font-size: 3.5rem;
+      font-size: 3.8rem;
       font-weight: 800;
-      line-height: 1.1;
-      letter-spacing: -0.03em;
-      margin-bottom: 24px;
+      line-height: 1.15;
+      letter-spacing: -0.04em;
+      margin-bottom: 28px;
       color: #fff;
     }
     
     .hero-text h2 span {
-      background: linear-gradient(135deg, var(--accent), #8f85ff);
+      background: var(--accent-gradient);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
     
     .hero-text p {
-      font-size: 1.2rem;
+      font-size: 1.25rem;
       color: var(--text-secondary);
       line-height: 1.7;
-      margin-bottom: 40px;
+      margin-bottom: 44px;
     }
     
     .hero-cta {
@@ -94,23 +97,24 @@
       align-items: center;
       gap: 12px;
       background: var(--green);
-      color: #0b0c10;
+      color: #08090c;
       padding: 18px 36px;
       border-radius: var(--radius-sm);
       font-weight: 800;
       font-size: 1.1rem;
       text-decoration: none;
       transition: all var(--transition);
-      box-shadow: 0 6px 24px rgba(45, 212, 168, 0.25);
+      box-shadow: 0 6px 24px rgba(16, 185, 129, 0.25);
     }
     
     .hero-cta:hover {
-      background: #25be93;
+      background: #0ea5e9;
+      color: #fff;
       transform: translateY(-3px);
-      box-shadow: 0 10px 30px rgba(45, 212, 168, 0.35);
+      box-shadow: 0 10px 30px rgba(14, 165, 233, 0.3);
     }
 
-    /* WhatsApp Phone Mockup Widget */
+    /* Interactive WhatsApp Simulator Widget */
     .hero-widget {
       flex: 1 1 400px;
       display: flex;
@@ -119,12 +123,12 @@
     }
 
     .phone-container {
-      width: 320px;
-      height: 520px;
+      width: 340px;
+      height: 540px;
       background: #000;
-      border: 10px solid #222;
-      border-radius: 40px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 20px rgba(108, 99, 255, 0.1);
+      border: 12px solid #1f222b;
+      border-radius: 44px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.8), 0 0 30px rgba(108, 99, 255, 0.12);
       position: relative;
       overflow: hidden;
       display: flex;
@@ -133,23 +137,23 @@
 
     .phone-header {
       background: #075e54;
-      padding: 24px 16px 8px;
+      padding: 28px 16px 12px;
       display: flex;
       align-items: center;
-      gap: 8px;
-      border-bottom: 1px solid rgba(0,0,0,0.1);
+      gap: 10px;
+      border-bottom: 1px solid rgba(0,0,0,0.15);
     }
 
     .phone-header .avatar {
-      width: 32px;
-      height: 32px;
+      width: 36px;
+      height: 36px;
       background: #128c7e;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       color: #fff;
-      font-size: 0.9rem;
+      font-size: 1rem;
       font-weight: 700;
     }
 
@@ -158,80 +162,100 @@
     }
 
     .phone-header .info h4 {
-      font-size: 0.85rem;
+      font-size: 0.9rem;
       font-weight: 700;
     }
 
     .phone-header .info p {
-      font-size: 0.65rem;
-      opacity: 0.8;
+      font-size: 0.7rem;
+      opacity: 0.85;
     }
 
     .phone-chat {
       flex: 1;
-      background: #ece5dd;
-      padding: 16px;
-      overflow: hidden;
+      background: #e5ddd5;
+      background-image: radial-gradient(rgba(0,0,0,0.04) 15%, transparent 16%);
+      background-size: 16px 16px;
+      padding: 18px;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
+      scroll-behavior: smooth;
     }
 
-    /* Chat bubble animations */
     .chat-bubble {
       max-width: 85%;
-      padding: 10px 12px;
+      padding: 10px 14px;
       border-radius: 12px;
-      font-size: 0.8rem;
-      line-height: 1.4;
+      font-size: 0.85rem;
+      line-height: 1.45;
       opacity: 0;
-      transform: translateY(10px);
-      animation: bubbleShow 16s infinite;
+      transform: translateY(12px);
+      animation: bubbleFadeIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
       white-space: pre-line;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
     }
 
     .chat-bubble.student {
-      background: #dcf8c6;
-      color: #303030;
+      background: #e2f7cb;
+      color: #1f2937;
       align-self: flex-end;
       border-top-right-radius: 0;
     }
 
     .chat-bubble.bot {
-      background: #fff;
-      color: #303030;
+      background: #ffffff;
+      color: #1f2937;
       align-self: flex-start;
       border-top-left-radius: 0;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
     }
 
-    /* Conversation flow timings */
-    .bubble-1 { animation-delay: 1s; }
-    .bubble-2 { animation-delay: 3s; }
-    .bubble-3 { animation-delay: 6s; }
-    .bubble-4 { animation-delay: 9s; }
-    .bubble-5 { animation-delay: 12s; }
+    @keyframes bubbleFadeIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
 
-    @keyframes bubbleShow {
-      0%, 100% { opacity: 0; transform: translateY(10px); }
-      3%, 95% { opacity: 1; transform: translateY(0); }
+    /* Interactive Options */
+    .chat-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .chat-opt-btn {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+    }
+
+    .chat-opt-btn:hover {
+      background: #dcfce7;
+      border-color: #86efac;
     }
     
     .features-section {
-      padding: 60px 0 80px;
+      padding: 80px 0;
     }
     
     .features-section h3 {
       text-align: center;
-      font-size: 2rem;
+      font-size: 2.2rem;
       font-weight: 800;
-      margin-bottom: 48px;
+      margin-bottom: 54px;
       letter-spacing: -0.02em;
     }
     
     .features-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
       gap: 32px;
     }
     
@@ -239,55 +263,58 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 40px 32px;
+      padding: 44px 36px;
       text-align: center;
       transition: all var(--transition);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
     }
     
     .feature-card:hover {
       border-color: var(--border-focus);
-      transform: translateY(-4px);
+      transform: translateY(-5px);
+      box-shadow: 0 12px 30px rgba(108, 99, 255, 0.08);
     }
     
     .feature-icon {
-      font-size: 2.5rem;
-      margin-bottom: 20px;
+      font-size: 2.8rem;
+      margin-bottom: 24px;
       display: inline-block;
     }
     
     .feature-card h4 {
-      font-size: 1.25rem;
+      font-size: 1.35rem;
       font-weight: 700;
       margin-bottom: 12px;
       color: var(--text-primary);
     }
     
     .feature-card p {
-      font-size: 0.95rem;
+      font-size: 0.98rem;
       color: var(--text-secondary);
-      line-height: 1.6;
+      line-height: 1.7;
     }
     
     footer {
       border-top: 1px solid var(--border);
-      padding: 48px 0;
+      padding: 54px 0;
       text-align: center;
-      font-size: 0.88rem;
+      font-size: 0.9rem;
       color: var(--text-muted);
     }
     
     .footer-links {
       display: flex;
       justify-content: center;
-      gap: 32px;
-      margin-bottom: 20px;
+      gap: 36px;
+      margin-bottom: 24px;
       flex-wrap: wrap;
     }
     
     .footer-links a {
       color: var(--text-secondary);
       text-decoration: none;
-      font-weight: 600;
+      font-weight: 700;
       transition: color var(--transition);
     }
     
@@ -299,10 +326,10 @@
       .hero-split {
         flex-direction: column;
         text-align: center;
-        padding: 50px 0;
+        padding: 60px 0;
       }
       .hero-text h2 {
-        font-size: 2.8rem;
+        font-size: 3rem;
       }
     }
   </style>
@@ -323,11 +350,11 @@
         <h2>Skip the Queue.<br>Pre-order on <span>WhatsApp</span>.</h2>
         <p>TapNTray connects you directly with campus food outlets. Browse menus, customize items, and pay securely via payment links — all inside WhatsApp. We notify you when it's ready for pickup.</p>
         <a href="https://wa.me/#" class="hero-cta" target="_blank">
-          💬 Order Now on WhatsApp
+          💬 Try on WhatsApp
         </a>
       </div>
       
-      <!-- Interactive Phone Mockup -->
+      <!-- Clickable WhatsApp Simulator -->
       <div class="hero-widget">
         <div class="phone-container">
           <div class="phone-header">
@@ -337,27 +364,8 @@
               <p>Online</p>
             </div>
           </div>
-          <div class="phone-chat">
-            <div class="chat-bubble student bubble-1">
-              Hi!
-            </div>
-            <div class="chat-bubble bot bubble-2">
-              Welcome to TapNTray! 🥪
-              Choose a Food Court:
-              1. Central Canteen
-              2. Block 34 Food Court
-            </div>
-            <div class="chat-bubble student bubble-3">
-              1
-            </div>
-            <div class="chat-bubble bot bubble-4">
-              Central Canteen outlets:
-              1. Bakehouse
-              2. Burger Point
-            </div>
-            <div class="chat-bubble student bubble-5">
-              1
-            </div>
+          <div class="phone-chat" id="simulator-chat">
+            <!-- Dynamic Bubbles will be injected here -->
           </div>
         </div>
       </div>
@@ -397,5 +405,165 @@
       <p>&copy; 2026 TapNTray Food Solutions. All rights reserved.</p>
     </footer>
   </div>
+
+  <script>
+    // Clickable interactive WhatsApp chat mockup simulator
+    const chat = document.getElementById('simulator-chat');
+    
+    const steps = {
+      start: {
+        messages: [
+          { sender: 'bot', text: 'Welcome to TapNTray! 🥪\nChoose a Food Court to view menu:\n\n1. Central Canteen\n2. Block 34 Food Court', options: [
+            { text: '1. Central Canteen', next: 'central_canteen' },
+            { text: '2. Block 34 Food Court', next: 'block_34' }
+          ]}
+        ]
+      },
+      central_canteen: {
+        messages: [
+          { sender: 'student', text: '1' },
+          { sender: 'bot', text: 'Central Canteen Shops:\n\n1. Bakehouse\n2. Burger Point', options: [
+            { text: '1. Bakehouse', next: 'bakehouse' },
+            { text: '2. Burger Point', next: 'burger_point' }
+          ]}
+        ]
+      },
+      block_34: {
+        messages: [
+          { sender: 'student', text: '2' },
+          { sender: 'bot', text: 'Block 34 Shops:\n\n1. Spice Garden', options: [
+            { text: '1. Spice Garden', next: 'spice_garden' }
+          ]}
+        ]
+      },
+      bakehouse: {
+        messages: [
+          { sender: 'student', text: '1' },
+          { sender: 'bot', text: '🧁 Bakehouse Menu:\n\n1. Chocolate Croissant (Rs. 60)\n2. Blueberry Muffin (Rs. 50)\n\nReply with item number and quantity (e.g., "1 x2" to order 2 Croissants).', options: [
+            { text: 'Order 2 Croissants ("1 x2")', next: 'croissants' }
+          ]}
+        ]
+      },
+      burger_point: {
+        messages: [
+          { sender: 'student', text: '2' },
+          { sender: 'bot', text: '🍔 Burger Point Menu:\n\n1. Cheese Burger (Rs. 80)\n2. Veg Burger (Rs. 60)\n\nReply with item number and quantity (e.g. "1 x1").', options: [
+            { text: 'Order 1 Veg Burger ("2 x1")', next: 'veg_burger' }
+          ]}
+        ]
+      },
+      spice_garden: {
+        messages: [
+          { sender: 'student', text: '1' },
+          { sender: 'bot', text: '🌶️ Spice Garden Menu:\n\n1. Paneer Tikka (Rs. 120)\n2. Dal Makhani (Rs. 100)\n\nReply with item number and quantity.', options: [
+            { text: 'Order 1 Paneer Tikka ("1 x1")', next: 'paneer_tikka' }
+          ]}
+        ]
+      },
+      croissants: {
+        messages: [
+          { sender: 'student', text: '1 x2' },
+          { sender: 'bot', text: '🛒 Your Cart:\n- Chocolate Croissant × 2 = Rs. 120.00\n\nReply:\n- "done" to finalize order\n- Item number to add more', options: [
+            { text: 'Finalize Order ("done")', next: 'finalize_croissants' }
+          ]}
+        ]
+      },
+      veg_burger: {
+        messages: [
+          { sender: 'student', text: '2 x1' },
+          { sender: 'bot', text: '🛒 Your Cart:\n- Veg Burger × 1 = Rs. 60.00\n\nReply:\n- "done" to finalize order\n- Item number to add more', options: [
+            { text: 'Finalize Order ("done")', next: 'finalize_veg_burger' }
+          ]}
+        ]
+      },
+      paneer_tikka: {
+        messages: [
+          { sender: 'student', text: '1 x1' },
+          { sender: 'bot', text: '🛒 Your Cart:\n- Paneer Tikka × 1 = Rs. 120.00\n\nReply:\n- "done" to finalize order\n- Item number to add more', options: [
+            { text: 'Finalize Order ("done")', next: 'finalize_paneer_tikka' }
+          ]}
+        ]
+      },
+      finalize_croissants: {
+        messages: [
+          { sender: 'student', text: 'done' },
+          { sender: 'bot', text: 'Confirm placing pre-order for 2x Chocolate Croissant (Total: Rs. 120.00) at Bakehouse?\n\nReply:\n- YES to confirm\n- NO to clear cart', options: [
+            { text: 'Confirm pre-order ("YES")', next: 'placed' }
+          ]}
+        ]
+      },
+      finalize_veg_burger: {
+        messages: [
+          { sender: 'student', text: 'done' },
+          { sender: 'bot', text: 'Confirm placing pre-order for 1x Veg Burger (Total: Rs. 60.00) at Burger Point?\n\nReply:\n- YES to confirm\n- NO to clear cart', options: [
+            { text: 'Confirm pre-order ("YES")', next: 'placed' }
+          ]}
+        ]
+      },
+      finalize_paneer_tikka: {
+        messages: [
+          { sender: 'student', text: 'done' },
+          { sender: 'bot', text: 'Confirm placing pre-order for 1x Paneer Tikka (Total: Rs. 120.00) at Spice Garden?\n\nReply:\n- YES to confirm\n- NO to clear cart', options: [
+            { text: 'Confirm pre-order ("YES")', next: 'placed' }
+          ]}
+        ]
+      },
+      placed: {
+        messages: [
+          { sender: 'student', text: 'YES' },
+          { sender: 'bot', text: '🎉 Order placed successfully!\nYour reference is #A72D91.\n\nWe have notified the outlet. You will receive a link to pay once they accept your order.', options: [
+            { text: 'Restart Demo 🔄', next: 'start' }
+          ]}
+        ]
+      }
+    };
+
+    function addMessageBubble(sender, text) {
+      const bubble = document.createElement('div');
+      bubble.className = `chat-bubble ${sender}`;
+      bubble.textContent = text;
+      chat.appendChild(bubble);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function renderStep(stepKey) {
+      const step = steps[stepKey];
+      
+      // Remove any existing option buttons
+      const oldOptions = document.querySelector('.chat-options');
+      if (oldOptions) oldOptions.remove();
+
+      let delay = 0;
+      step.messages.forEach((msg, idx) => {
+        setTimeout(() => {
+          addMessageBubble(msg.sender, msg.text);
+          
+          // Render option buttons after the last message bubble has finished appearing
+          if (idx === step.messages.length - 1 && msg.options) {
+            const optionsContainer = document.createElement('div');
+            optionsContainer.className = 'chat-options';
+            msg.options.forEach(opt => {
+              const optBtn = document.createElement('button');
+              optBtn.className = 'chat-opt-btn';
+              optBtn.textContent = opt.text;
+              optBtn.onclick = () => {
+                optBtn.disabled = true;
+                renderStep(opt.next);
+              };
+              optionsContainer.appendChild(optBtn);
+            });
+            chat.appendChild(optionsContainer);
+            chat.scrollTop = chat.scrollHeight;
+          }
+        }, delay);
+        delay += 500;
+      });
+    }
+
+    // Auto-start on load
+    document.addEventListener('DOMContentLoaded', () => {
+      renderStep('start');
+    });
+  </script>
 </body>
 </html>
