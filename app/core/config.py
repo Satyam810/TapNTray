@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     PAYMENT_WINDOW_MINUTES: int = 3
     ENV: str = "production"
 
+    AISENSY_PROJECT_ID: str = "placeholder"
+    AISENSY_PROJECT_API_PASSWORD: str = "placeholder"
+
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def convert_to_async_driver(cls, v: str) -> str:

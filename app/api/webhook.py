@@ -23,15 +23,75 @@ router = APIRouter(prefix="/webhook", tags=["Webhook"])
 def parse_whatsapp_payload(payload: dict) -> Tuple[str, str]:
     """
     Parses the incoming WhatsApp provider payload.
-    Isolated for easy replacement when integrating with AiSensy or other providers.
+    Compatible with AiSensy's message.created webhook payload as well as legacy/mock formats.
     Returns:
         tuple: (phone_number, message_text)
     """
-    phone_number = payload.get("phone_number")
-    message_text = payload.get("message_text")
+    phone_number = None
+    message_text = None
+
+    # 1. Check AiSensy topic-based message.created structure
+    data = payload.get("data", {})
+    if isinstance(data, dict) and data:
+        message_obj = data.get("message", {})
+        if isinstance(message_obj, dict) and message_obj:
+            # Try to get sender phone
+            sender = message_obj.get("sender", {})
+            if isinstance(sender, dict):
+                phone_number = sender.get("phone")
+            
+            # Try to get text content
+            text_val = message_obj.get("text")
+            if text_val is not None:
+                if isinstance(text_val, dict):
+                    message_text = text_val.get("body")
+                else:
+                    message_text = text_val
+                    
+        # Fallback to data.contact.phone
+        if not phone_number:
+            contact = data.get("contact", {})
+            if isinstance(contact, dict):
+                phone_number = contact.get("phone")
+
+    # 2. Check legacy/mock request body structure
+    if not phone_number:
+        phone_number = payload.get("phone_number")
+    if message_text is None:
+        message_text = payload.get("message_text")
+
+    # 3. Check standard Meta WhatsApp Cloud API changes list
     if not phone_number or message_text is None:
-        raise ValueError("Invalid webhook payload: phone_number and message_text are required")
-    return str(phone_number).strip(), str(message_text).strip()
+        try:
+            entry = payload.get("entry", [])[0]
+            change = entry.get("changes", [])[0]
+            val = change.get("value", {})
+            msg = val.get("messages", [])[0]
+            phone_number = msg.get("from")
+            
+            # Extract text body
+            msg_type = msg.get("type")
+            if msg_type == "text":
+                message_text = msg.get("text", {}).get("body")
+            elif msg_type == "interactive":
+                # Fallback for buttons if needed
+                interactive = msg.get("interactive", {})
+                if interactive.get("type") == "button_reply":
+                    message_text = interactive.get("button_reply", {}).get("title")
+        except (IndexError, KeyError, TypeError):
+            pass
+
+    # Ensure validation passes
+    if not phone_number or message_text is None:
+        raise ValueError("Invalid webhook payload: phone_number and message_text/text could not be parsed")
+
+    # Add country code leading '+' if not present (excluding potential mock numbers that aren't strictly numbers)
+    phone_str = str(phone_number).strip()
+    if phone_str.isdigit() and not phone_str.startswith("+"):
+        phone_str = "+" + phone_str
+
+    return phone_str, str(message_text).strip()
+
 
 def parse_item_selection(text: str) -> Optional[Tuple[int, int]]:
     """
