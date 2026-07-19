@@ -7,25 +7,25 @@
   <title>TapNTray — Campus Pre-Ordering Made Simple</title>
   <link rel="stylesheet" href="/index.css">
   <style>
-    /* Custom Hero & Landing Page Styles */
+    /* Premium Landing Page Styles */
     .landing-wrapper {
-      max-width: 1100px;
+      max-width: 1200px;
       margin: 0 auto;
-      padding: 0 20px;
+      padding: 0 24px;
     }
     
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 24px 0;
+      padding: 32px 0;
       border-bottom: 1px solid var(--border);
     }
     
     .brand h1 {
-      font-size: 1.5rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
     }
     
     .brand h1 span {
@@ -33,9 +33,9 @@
     }
     
     .nav-btn {
-      height: 40px;
-      padding: 0 16px;
-      font-size: 0.85rem;
+      height: 44px;
+      padding: 0 20px;
+      font-size: 0.88rem;
       border-radius: var(--radius-sm);
       text-decoration: none;
       background: var(--bg-card);
@@ -43,42 +43,50 @@
       border: 1px solid var(--border);
       display: inline-flex;
       align-items: center;
-      font-weight: 600;
+      font-weight: 700;
       transition: all var(--transition);
     }
     
     .nav-btn:hover {
       border-color: var(--border-focus);
       background: var(--bg-card-hover);
+      box-shadow: 0 0 15px var(--accent-glow);
     }
     
-    .hero {
-      text-align: center;
-      padding: 80px 0 60px;
-      max-width: 800px;
-      margin: 0 auto;
+    /* Hero layout split */
+    .hero-split {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 60px;
+      padding: 80px 0;
+      flex-wrap: wrap;
     }
     
-    .hero h2 {
-      font-size: 3rem;
+    .hero-text {
+      flex: 1 1 500px;
+    }
+    
+    .hero-text h2 {
+      font-size: 3.5rem;
       font-weight: 800;
-      line-height: 1.15;
+      line-height: 1.1;
       letter-spacing: -0.03em;
       margin-bottom: 24px;
       color: #fff;
     }
     
-    .hero h2 span {
+    .hero-text h2 span {
       background: linear-gradient(135deg, var(--accent), #8f85ff);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
     
-    .hero p {
-      font-size: 1.15rem;
+    .hero-text p {
+      font-size: 1.2rem;
       color: var(--text-secondary);
-      line-height: 1.6;
-      margin-bottom: 36px;
+      line-height: 1.7;
+      margin-bottom: 40px;
     }
     
     .hero-cta {
@@ -86,19 +94,127 @@
       align-items: center;
       gap: 12px;
       background: var(--green);
-      color: #0f1117;
-      padding: 16px 32px;
+      color: #0b0c10;
+      padding: 18px 36px;
       border-radius: var(--radius-sm);
-      font-weight: 700;
-      font-size: 1.05rem;
+      font-weight: 800;
+      font-size: 1.1rem;
       text-decoration: none;
       transition: all var(--transition);
-      box-shadow: 0 4px 20px rgba(45, 212, 168, 0.25);
+      box-shadow: 0 6px 24px rgba(45, 212, 168, 0.25);
     }
     
     .hero-cta:hover {
       background: #25be93;
-      transform: translateY(-2px);
+      transform: translateY(-3px);
+      box-shadow: 0 10px 30px rgba(45, 212, 168, 0.35);
+    }
+
+    /* WhatsApp Phone Mockup Widget */
+    .hero-widget {
+      flex: 1 1 400px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .phone-container {
+      width: 320px;
+      height: 520px;
+      background: #000;
+      border: 10px solid #222;
+      border-radius: 40px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 20px rgba(108, 99, 255, 0.1);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .phone-header {
+      background: #075e54;
+      padding: 24px 16px 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid rgba(0,0,0,0.1);
+    }
+
+    .phone-header .avatar {
+      width: 32px;
+      height: 32px;
+      background: #128c7e;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .phone-header .info {
+      color: #fff;
+    }
+
+    .phone-header .info h4 {
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .phone-header .info p {
+      font-size: 0.65rem;
+      opacity: 0.8;
+    }
+
+    .phone-chat {
+      flex: 1;
+      background: #ece5dd;
+      padding: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Chat bubble animations */
+    .chat-bubble {
+      max-width: 85%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      line-height: 1.4;
+      opacity: 0;
+      transform: translateY(10px);
+      animation: bubbleShow 16s infinite;
+      white-space: pre-line;
+    }
+
+    .chat-bubble.student {
+      background: #dcf8c6;
+      color: #303030;
+      align-self: flex-end;
+      border-top-right-radius: 0;
+    }
+
+    .chat-bubble.bot {
+      background: #fff;
+      color: #303030;
+      align-self: flex-start;
+      border-top-left-radius: 0;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+
+    /* Conversation flow timings */
+    .bubble-1 { animation-delay: 1s; }
+    .bubble-2 { animation-delay: 3s; }
+    .bubble-3 { animation-delay: 6s; }
+    .bubble-4 { animation-delay: 9s; }
+    .bubble-5 { animation-delay: 12s; }
+
+    @keyframes bubbleShow {
+      0%, 100% { opacity: 0; transform: translateY(10px); }
+      3%, 95% { opacity: 1; transform: translateY(0); }
     }
     
     .features-section {
@@ -107,69 +223,71 @@
     
     .features-section h3 {
       text-align: center;
-      font-size: 1.8rem;
-      font-weight: 700;
-      margin-bottom: 40px;
-      letter-spacing: -0.01em;
+      font-size: 2rem;
+      font-weight: 800;
+      margin-bottom: 48px;
+      letter-spacing: -0.02em;
     }
     
     .features-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 24px;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 32px;
     }
     
     .feature-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 32px;
+      padding: 40px 32px;
       text-align: center;
-      transition: border-color var(--transition);
+      transition: all var(--transition);
     }
     
     .feature-card:hover {
       border-color: var(--border-focus);
+      transform: translateY(-4px);
     }
     
     .feature-icon {
-      font-size: 2.2rem;
-      margin-bottom: 16px;
+      font-size: 2.5rem;
+      margin-bottom: 20px;
       display: inline-block;
     }
     
     .feature-card h4 {
-      font-size: 1.15rem;
-      font-weight: 600;
+      font-size: 1.25rem;
+      font-weight: 700;
       margin-bottom: 12px;
       color: var(--text-primary);
     }
     
     .feature-card p {
-      font-size: 0.92rem;
+      font-size: 0.95rem;
       color: var(--text-secondary);
       line-height: 1.6;
     }
     
     footer {
       border-top: 1px solid var(--border);
-      padding: 40px 0;
+      padding: 48px 0;
       text-align: center;
-      font-size: 0.85rem;
+      font-size: 0.88rem;
       color: var(--text-muted);
     }
     
     .footer-links {
       display: flex;
       justify-content: center;
-      gap: 24px;
-      margin-bottom: 16px;
+      gap: 32px;
+      margin-bottom: 20px;
       flex-wrap: wrap;
     }
     
     .footer-links a {
       color: var(--text-secondary);
       text-decoration: none;
+      font-weight: 600;
       transition: color var(--transition);
     }
     
@@ -177,12 +295,14 @@
       color: var(--accent);
     }
 
-    @media (max-width: 768px) {
-      .hero h2 {
-        font-size: 2.2rem;
+    @media (max-width: 992px) {
+      .hero-split {
+        flex-direction: column;
+        text-align: center;
+        padding: 50px 0;
       }
-      .hero {
-        padding: 50px 0 40px;
+      .hero-text h2 {
+        font-size: 2.8rem;
       }
     }
   </style>
@@ -198,12 +318,49 @@
     </header>
 
     <!-- Hero Section -->
-    <section class="hero">
-      <h2>Skip the Queue.<br>Pre-order on <span>WhatsApp</span>.</h2>
-      <p>TapNTray connects you directly with campus food outlets. Browse menus, customize items, and pay securely via payment links — all inside WhatsApp. We notify you when it's ready for pickup.</p>
-      <a href="https://wa.me/#" class="hero-cta" target="_blank">
-        💬 Order Now on WhatsApp
-      </a>
+    <section class="hero-split">
+      <div class="hero-text">
+        <h2>Skip the Queue.<br>Pre-order on <span>WhatsApp</span>.</h2>
+        <p>TapNTray connects you directly with campus food outlets. Browse menus, customize items, and pay securely via payment links — all inside WhatsApp. We notify you when it's ready for pickup.</p>
+        <a href="https://wa.me/#" class="hero-cta" target="_blank">
+          💬 Order Now on WhatsApp
+        </a>
+      </div>
+      
+      <!-- Interactive Phone Mockup -->
+      <div class="hero-widget">
+        <div class="phone-container">
+          <div class="phone-header">
+            <div class="avatar">T</div>
+            <div class="info">
+              <h4>TapNTray Bot</h4>
+              <p>Online</p>
+            </div>
+          </div>
+          <div class="phone-chat">
+            <div class="chat-bubble student bubble-1">
+              Hi!
+            </div>
+            <div class="chat-bubble bot bubble-2">
+              Welcome to TapNTray! 🥪
+              Choose a Food Court:
+              1. Central Canteen
+              2. Block 34 Food Court
+            </div>
+            <div class="chat-bubble student bubble-3">
+              1
+            </div>
+            <div class="chat-bubble bot bubble-4">
+              Central Canteen outlets:
+              1. Bakehouse
+              2. Burger Point
+            </div>
+            <div class="chat-bubble student bubble-5">
+              1
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- How It Works Section -->

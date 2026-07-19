@@ -383,15 +383,30 @@ async function refreshOrders() {
           }
         }
       }
-      previousPendingIds = currentIds;
 
       if (pendingOrders.length === 0) {
         pendingList.innerHTML = '';
         pendingList.appendChild(pendingEmpty);
         pendingEmpty.classList.remove('hidden');
       } else {
-        pendingList.innerHTML = pendingOrders.map(o => renderOrderCard(o, 'pending')).join('');
+        // Keep tracker of existing card DOM elements to prevent layout redraws
+        const fragment = document.createDocumentFragment();
+        pendingOrders.forEach(o => {
+          const cardHtml = renderOrderCard(o, 'pending');
+          const temp = document.createElement('div');
+          temp.innerHTML = cardHtml;
+          const cardEl = temp.firstElementChild;
+          
+          if (!previousPendingIds.has(o.id) && previousPendingIds.size > 0) {
+            cardEl.classList.add('anim-enter');
+            setTimeout(() => cardEl.classList.remove('anim-enter'), 50);
+          }
+          fragment.appendChild(cardEl);
+        });
+        pendingList.innerHTML = '';
+        pendingList.appendChild(fragment);
       }
+      previousPendingIds = currentIds;
     }
 
     if (confirmedResp.ok) {
@@ -407,7 +422,16 @@ async function refreshOrders() {
         confirmedList.appendChild(confirmedEmpty);
         confirmedEmpty.classList.remove('hidden');
       } else {
-        confirmedList.innerHTML = confirmedOrders.map(o => renderOrderCard(o, 'confirmed')).join('');
+        const fragment = document.createDocumentFragment();
+        confirmedOrders.forEach(o => {
+          const cardHtml = renderOrderCard(o, 'confirmed');
+          const temp = document.createElement('div');
+          temp.innerHTML = cardHtml;
+          const cardEl = temp.firstElementChild;
+          fragment.appendChild(cardEl);
+        });
+        confirmedList.innerHTML = '';
+        confirmedList.appendChild(fragment);
       }
     }
   } catch (err) {
@@ -417,61 +441,70 @@ async function refreshOrders() {
 
 // ── Order Actions ────────────────────────────────────────
 
-async function acceptOrder(orderId) {
+async function animateExitAndRun(orderId, actionFn) {
   const card = document.getElementById(`order-${orderId}`);
-  if (card) card.style.opacity = '0.5';
-  try {
-    const resp = await apiFetch(`/orders/${orderId}/accept`, { method: 'POST' });
-    if (resp.ok) {
-      showToast('Order accepted ✓', 'success');
-      await refreshOrders();
-    } else {
-      const data = await resp.json().catch(() => ({}));
-      showToast(data.detail || 'Failed to accept', 'error');
-      if (card) card.style.opacity = '1';
-    }
-  } catch (_) {
-    showToast('Network error', 'error');
-    if (card) card.style.opacity = '1';
+  if (card) {
+    card.classList.add('anim-exit');
+    await new Promise(r => setTimeout(r, 250));
   }
+  await actionFn();
+}
+
+async function acceptOrder(orderId) {
+  await animateExitAndRun(orderId, async () => {
+    try {
+      const resp = await apiFetch(`/orders/${orderId}/accept`, { method: 'POST' });
+      if (resp.ok) {
+        showToast('Order accepted ✓', 'success');
+        await refreshOrders();
+      } else {
+        const data = await resp.json().catch(() => ({}));
+        showToast(data.detail || 'Failed to accept', 'error');
+        await refreshOrders();
+      }
+    } catch (_) {
+      showToast('Network error', 'error');
+      await refreshOrders();
+    }
+  });
 }
 
 async function rejectOrder(orderId) {
-  const card = document.getElementById(`order-${orderId}`);
-  if (card) card.style.opacity = '0.5';
-  try {
-    const resp = await apiFetch(`/orders/${orderId}/reject`, { method: 'POST' });
-    if (resp.ok) {
-      showToast('Order rejected', 'info');
+  await animateExitAndRun(orderId, async () => {
+    try {
+      const resp = await apiFetch(`/orders/${orderId}/reject`, { method: 'POST' });
+      if (resp.ok) {
+        showToast('Order rejected', 'info');
+        await refreshOrders();
+      } else {
+        const data = await resp.json().catch(() => ({}));
+        showToast(data.detail || 'Failed to reject', 'error');
+        await refreshOrders();
+      }
+    } catch (_) {
+      showToast('Network error', 'error');
       await refreshOrders();
-    } else {
-      const data = await resp.json().catch(() => ({}));
-      showToast(data.detail || 'Failed to reject', 'error');
-      if (card) card.style.opacity = '1';
     }
-  } catch (_) {
-    showToast('Network error', 'error');
-    if (card) card.style.opacity = '1';
-  }
+  });
 }
 
 async function markReady(orderId) {
-  const card = document.getElementById(`order-${orderId}`);
-  if (card) card.style.opacity = '0.5';
-  try {
-    const resp = await apiFetch(`/orders/${orderId}/mark-ready`, { method: 'POST' });
-    if (resp.ok) {
-      showToast('Order marked ready 🔔', 'success');
+  await animateExitAndRun(orderId, async () => {
+    try {
+      const resp = await apiFetch(`/orders/${orderId}/mark-ready`, { method: 'POST' });
+      if (resp.ok) {
+        showToast('Order marked ready 🔔', 'success');
+        await refreshOrders();
+      } else {
+        const data = await resp.json().catch(() => ({}));
+        showToast(data.detail || 'Failed to mark ready', 'error');
+        await refreshOrders();
+      }
+    } catch (_) {
+      showToast('Network error', 'error');
       await refreshOrders();
-    } else {
-      const data = await resp.json().catch(() => ({}));
-      showToast(data.detail || 'Failed to mark ready', 'error');
-      if (card) card.style.opacity = '1';
     }
-  } catch (_) {
-    showToast('Network error', 'error');
-    if (card) card.style.opacity = '1';
-  }
+  });
 }
 
 // ── Tabs ─────────────────────────────────────────────────
