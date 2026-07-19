@@ -1,0 +1,112 @@
+import httpx
+import uuid
+import logging
+from decimal import Decimal
+from app.core.config import settings
+
+logger = logging.getLogger("app.services.payment")
+
+def is_placeholder_credentials() -> bool:
+    """
+    Checks if Razorpay credentials are unset or remain as placeholder values.
+    """
+    return (
+        not settings.RAZORPAY_KEY_ID
+        or settings.RAZORPAY_KEY_ID == "rzp_test_placeholder"
+        or not settings.RAZORPAY_KEY_SECRET
+        or settings.RAZORPAY_KEY_SECRET == "rzp_secret_placeholder"
+    )
+
+def calculate_checkout_amount(item_total: Decimal) -> Decimal:
+    """
+    Calculates checkout_amount = item_total / (1 - PAYMENT_GATEWAY_FEE_RATE),
+    rounded to 2 decimal places.
+    """
+    rate = Decimal(str(settings.PAYMENT_GATEWAY_FEE_RATE))
+    factor = Decimal("1") - rate
+    if factor <= Decimal("0"):
+        raise ValueError("Invalid PAYMENT_GATEWAY_FEE_RATE: factor is zero or negative.")
+    checkout = item_total / factor
+    return round(checkout, 2)
+
+async def create_razorpay_payment_link(
+    order_id: uuid.UUID,
+    item_total: Decimal,
+    checkout_amount: Decimal,
+    phone_number: str,
+    razorpay_account_id: str | None = None
+) -> tuple[str, str]:
+    """
+    Calls Razorpay's Payment Links API to create a payment link.
+    If credentials are placeholders, falls back to a mock generated link.
+    """
+    if is_placeholder_credentials():
+        mock_id = f"plink_mock_{uuid.uuid4().hex[:12]}"
+        mock_url = f"https://rzp.io/i/mock_{uuid.uuid4().hex[:8]}"
+        logger.info(f"[Razorpay Mock Fallback] Created mock payment link {mock_id} for order {order_id}")
+        return mock_id, mock_url
+
+    url = "https://api.razorpay.com/v1/payment_links"
+    checkout_amount_paise = int(round(checkout_amount * Decimal("100")))
+    
+    payload = {
+        "amount": checkout_amount_paise,
+        "currency": "INR",
+        "accept_partial": False,
+        "reference_id": str(order_id),
+        "description": f"Payment for Order #{str(order_id)[-6:].upper()}",
+        "customer": {
+            "contact": phone_number
+        },
+        "notify": {
+            "sms": False,
+            "email": False
+        },
+        "reminder_enable": False,
+        "notes": {
+            "order_id": str(order_id)
+        }
+    }
+    
+    # Injects Route transfer array if Linked Account details are onboarding complete
+    if razorpay_account_id:
+        transfer_amount_paise = int(round(item_total * Decimal("100")))
+        payload["options"] = {
+            "order": {
+                "transfers": [
+                    {
+                        "account": razorpay_account_id,
+                        "amount": transfer_amount_paise,
+                        "currency": "INR",
+                        "on_hold": False
+                    }
+                ]
+            }
+        }
+        
+    auth = (settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
+    
+    async with httpx.AsyncClient() as client:
+        resp = await client.post(url, json=payload, auth=auth, timeout=10.0)
+        if resp.status_code not in (200, 201):
+            logger.error(f"Razorpay Payment Link creation failed: {resp.status_code} - {resp.text}")
+            resp.raise_for_status()
+            
+        data = resp.json()
+        return data["id"], data["short_url"]
+
+async def cancel_razorpay_payment_link(payment_link_id: str) -> None:
+    """
+    Cancels the payment link on Razorpay.
+    """
+    if is_placeholder_credentials() or payment_link_id.startswith("plink_mock_"):
+        logger.info(f"[Razorpay Mock Fallback] Cancelled mock payment link {payment_link_id}")
+        return
+
+    url = f"https://api.razorpay.com/v1/payment_links/{payment_link_id}/cancel"
+    auth = (settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
+    
+    async with httpx.AsyncClient() as client:
+        resp = await client.post(url, auth=auth, timeout=10.0)
+        if resp.status_code not in (200, 201):
+            logger.warning(f"Failed to cancel Razorpay payment link {payment_link_id}: {resp.status_code} - {resp.text}")

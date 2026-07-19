@@ -1,0 +1,43 @@
+import uuid
+from decimal import Decimal
+from sqlalchemy import ForeignKey, Integer, Numeric
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.sql import text
+from app.models.base import Base
+
+class OrderItem(Base):
+    __tablename__ = "order_items"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()")
+    )
+    order_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("orders.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+    menu_item_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("menu_items.id", ondelete="RESTRICT"),  # Prevent deleting menu items that are ordered
+        nullable=False,
+        index=True
+    )
+    qty: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=1,
+        server_default=text("1")
+    )
+    price_at_order_time: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2),
+        nullable=False
+    )
+
+    # Relationships
+    order: Mapped["Order"] = relationship(back_populates="order_items")
+    menu_item: Mapped["MenuItem"] = relationship(back_populates="order_items")

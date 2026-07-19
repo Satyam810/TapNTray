@@ -1,0 +1,126 @@
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone, timedelta
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from sqlalchemy import select
+
+from app.core.config import settings
+from app.core.database import AsyncSessionLocal
+from app.models import Order, OrderStatus, AuditLog
+from app.services.whatsapp import send_whatsapp_message
+from app.services.payment import cancel_razorpay_payment_link
+
+# Import routers
+from app.api.health import router as health_router
+from app.api.webhook import router as webhook_router
+from app.api.auth import router as auth_router
+from app.api.orders import router as orders_router
+from app.api.shop import router as shop_router
+from app.api.audit_log import router as audit_log_router
+
+
+async def auto_expire_orders():
+    """
+    Background job that runs periodically to:
+    1. Check for orders with status pending_vendor created more than 2 minutes ago, and marks them as auto-expired.
+    2. Check for orders with status awaiting_payment whose payment window has closed (updated_at > PAYMENT_WINDOW_MINUTES),
+       marks them payment_expired, and cancels their Razorpay payment links.
+    """
+    now_utc = datetime.now(timezone.utc)
+    cutoff_vendor = now_utc - timedelta(minutes=2)
+    cutoff_payment = now_utc - timedelta(minutes=settings.PAYMENT_WINDOW_MINUTES)
+    
+    async with AsyncSessionLocal() as db:
+        try:
+            # 1. Vendor Expiry Check
+            stmt_vendor = select(Order).where(
+                Order.status == OrderStatus.pending_vendor,
+                Order.created_at < cutoff_vendor
+            )
+            res_vendor = await db.execute(stmt_vendor)
+            expired_vendor_orders = res_vendor.scalars().all()
+            
+            for order in expired_vendor_orders:
+                order.status = OrderStatus.vendor_expired
+                audit = AuditLog(
+                    order_id=order.id,
+                    staff_id=None,
+                    action="auto_expired"
+                )
+                db.add(audit)
+                
+                student_phone = order.phone_number or "+19876543210"
+                msg = f"Your order #{str(order.id)[-6:].upper()} has expired as the shop did not accept it within 2 minutes."
+                await send_whatsapp_message(student_phone, msg)
+                
+            if expired_vendor_orders:
+                print(f"Auto-expired {len(expired_vendor_orders)} pending vendor orders.")
+
+            # 2. Payment Window Expiry Check
+            stmt_payment = select(Order).where(
+                Order.status == OrderStatus.awaiting_payment,
+                Order.updated_at < cutoff_payment
+            )
+            res_payment = await db.execute(stmt_payment)
+            expired_payment_orders = res_payment.scalars().all()
+            
+            for order in expired_payment_orders:
+                order.status = OrderStatus.payment_expired
+                audit = AuditLog(
+                    order_id=order.id,
+                    staff_id=None,
+                    action="payment_expired"
+                )
+                db.add(audit)
+                
+                # Attempt to cancel Razorpay payment link
+                if order.razorpay_payment_link_id:
+                    try:
+                        await cancel_razorpay_payment_link(order.razorpay_payment_link_id)
+                    except Exception as e:
+                        print(f"Failed to cancel payment link {order.razorpay_payment_link_id} for order {order.id}: {e}")
+                
+                student_phone = order.phone_number or "+19876543210"
+                msg = f"Your payment window for order #{str(order.id)[-6:].upper()} has closed. Please re-order if you still wish to purchase."
+                await send_whatsapp_message(student_phone, msg)
+                
+            if expired_payment_orders:
+                print(f"Auto-expired {len(expired_payment_orders)} unpaid orders.")
+                
+            if expired_vendor_orders or expired_payment_orders:
+                await db.commit()
+                
+        except Exception as e:
+            print(f"Error in auto_expiry job: {e}")
+            await db.rollback()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Initialize and start APScheduler on application startup
+    scheduler = AsyncIOScheduler()
+    scheduler.add_job(auto_expire_orders, "interval", seconds=30)
+    scheduler.start()
+    
+    yield
+    
+    # Shutdown scheduler on application shutdown
+    scheduler.shutdown()
+
+app = FastAPI(
+    title="TapNTray Backend API",
+    description="WhatsApp-based food pre-ordering backend for college campus",
+    version="0.1.0",
+    lifespan=lifespan
+)
+
+# Register endpoints
+app.include_router(health_router)
+app.include_router(webhook_router)
+app.include_router(auth_router)
+app.include_router(orders_router)
+app.include_router(shop_router)
+app.include_router(audit_log_router)
+
+# Mount static files last so API routes take priority
+app.mount("/", StaticFiles(directory="static", html=True), name="static")

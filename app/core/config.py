@@ -1,0 +1,38 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import field_validator
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", extra="ignore"
+    )
+
+    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/tapntray"
+    JWT_SECRET: str = "supersecretkeychangeitlater"
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24 hours
+    RAZORPAY_KEY_ID: str = "rzp_test_placeholder"
+    RAZORPAY_KEY_SECRET: str = "rzp_secret_placeholder"
+    RAZORPAY_WEBHOOK_SECRET: str = "rzp_webhook_placeholder"
+    PAYMENT_GATEWAY_FEE_RATE: float = 0.0236
+    PAYMENT_WINDOW_MINUTES: int = 3
+    ENV: str = "production"
+
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def convert_to_async_driver(cls, v: str) -> str:
+        if v and v.startswith("postgresql://"):
+            v = v.replace("postgresql://", "postgresql+asyncpg://", 1)
+        # Strip parameters unsupported by asyncpg
+        if v and "?" in v:
+            base, query = v.split("?", 1)
+            params = [
+                p for p in query.split("&")
+                if not p.startswith("sslmode=") and not p.startswith("channel_binding=")
+            ]
+            if params:
+                v = base + "?" + "&".join(params)
+            else:
+                v = base
+        return v
+
+settings = Settings()

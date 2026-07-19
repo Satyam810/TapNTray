@@ -1,0 +1,37 @@
+from pydantic import BaseModel
+from decimal import Decimal
+from datetime import datetime
+from uuid import UUID
+
+class MenuItemResponse(BaseModel):
+    id: UUID
+    name: str
+
+    class Config:
+        from_attributes = True
+
+class OrderItemResponse(BaseModel):
+    id: UUID
+    qty: int
+    price_at_order_time: Decimal
+    menu_item: MenuItemResponse
+
+    class Config:
+        from_attributes = True
+
+class OrderResponse(BaseModel):
+    id: UUID
+    student_reg_no: str
+    phone_number: str | None
+    shop_id: UUID
+    status: str
+    pickup_code: str | None
+    pickup_time: datetime | None
+    razorpay_payment_link_id: str | None
+    checkout_amount: Decimal | None
+    created_at: datetime
+    updated_at: datetime
+    order_items: list[OrderItemResponse]
+
+    class Config:
+        from_attributes = True

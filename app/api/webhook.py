@@ -1,0 +1,431 @@
+import re
+import uuid
+import logging
+import hmac
+import hashlib
+from typing import Any, Tuple, Dict, Optional
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, delete
+from sqlalchemy.orm import selectinload
+
+from app.core.config import settings
+from app.core.database import get_db
+from app.models import FoodCourt, Shop, MenuItem, Order, OrderStatus, OrderItem, ConversationState, AuditLog
+from app.services.whatsapp import send_whatsapp_message
+
+# Setup logger
+logger = logging.getLogger("app.api.webhook")
+
+router = APIRouter(prefix="/webhook", tags=["Webhook"])
+
+def parse_whatsapp_payload(payload: dict) -> Tuple[str, str]:
+    """
+    Parses the incoming WhatsApp provider payload.
+    Isolated for easy replacement when integrating with AiSensy or other providers.
+    Returns:
+        tuple: (phone_number, message_text)
+    """
+    phone_number = payload.get("phone_number")
+    message_text = payload.get("message_text")
+    if not phone_number or message_text is None:
+        raise ValueError("Invalid webhook payload: phone_number and message_text are required")
+    return str(phone_number).strip(), str(message_text).strip()
+
+def parse_item_selection(text: str) -> Optional[Tuple[int, int]]:
+    """
+    Parses selection strings like "2", "2 x3", "2x3", "2*3", "2 * 3".
+    Returns:
+        tuple: (item_index, quantity) or None if invalid
+    """
+    cleaned = text.strip().lower()
+    # Match an item index number optionally followed by x, X or * and a quantity number
+    match = re.match(r"^(\d+)(?:\s*[x\*]\s*(\d+))?$", cleaned)
+    if not match:
+        return None
+    try:
+        item_idx = int(match.group(1))
+        qty = int(match.group(2)) if match.group(2) else 1
+        if item_idx <= 0 or qty <= 0:
+            return None
+        return item_idx, qty
+    except ValueError:
+        return None
+
+async def handle_welcome_flow(phone_number: str, db: AsyncSession) -> str:
+    """
+    Welcome flow: Lists all active food courts and resets the user's state.
+    """
+    # Fetch active food courts sorted by name
+    stmt = select(FoodCourt).order_by(FoodCourt.name)
+    courts = (await db.execute(stmt)).scalars().all()
+
+    if not courts:
+        reply = "Welcome to TapNTray! Currently, there are no active food courts on campus. Please try again later."
+        await send_whatsapp_message(phone_number, reply)
+        return reply
+
+    reply = "Welcome to TapNTray!\nSelect a food court by replying with its number:\n\n"
+    for idx, court in enumerate(courts, 1):
+        reply += f"{idx}. {court.name}\n"
+
+    # Save or update state
+    state_stmt = select(ConversationState).where(ConversationState.phone_number == phone_number)
+    state = (await db.execute(state_stmt)).scalar_one_or_none()
+
+    if state:
+        state.current_step = "awaiting_food_court"
+        state.selected_food_court_id = None
+        state.selected_shop_id = None
+        state.cart_json = None
+    else:
+        state = ConversationState(
+            phone_number=phone_number,
+            current_step="awaiting_food_court",
+            selected_food_court_id=None,
+            selected_shop_id=None,
+            cart_json=None
+        )
+        db.add(state)
+
+    await db.commit()
+    await send_whatsapp_message(phone_number, reply)
+    return reply
+
+@router.post("/whatsapp")
+async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db)):
+    """
+    Main webhook endpoint for handling incoming WhatsApp messages.
+    """
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Payload must be valid JSON"
+        )
+
+    try:
+        phone_number, message_text = parse_whatsapp_payload(payload)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
+
+    # 1. Fetch user's conversation state
+    state_stmt = select(ConversationState).where(ConversationState.phone_number == phone_number)
+    state = (await db.execute(state_stmt)).scalar_one_or_none()
+
+    # If no state or completed/stale, send welcome message and food courts list
+    if not state or state.current_step == "completed":
+        reply = await handle_welcome_flow(phone_number, db)
+        return {"status": "ok", "response": reply}
+
+    current_step = state.current_step
+
+    # 2. State Machine Logic
+    if current_step == "awaiting_food_court":
+        # Parse food court index selection
+        selection = parse_item_selection(message_text)
+        stmt = select(FoodCourt).order_by(FoodCourt.name)
+        courts = (await db.execute(stmt)).scalars().all()
+
+        if not selection or selection[0] > len(courts):
+            # Invalid input: Reprompt
+            reply = "Invalid selection. Please select a food court by replying with a valid number from the list:\n\n"
+            for idx, court in enumerate(courts, 1):
+                reply += f"{idx}. {court.name}\n"
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        selected_court = courts[selection[0] - 1]
+        state.selected_food_court_id = selected_court.id
+
+        # Query active shops in that food court
+        shop_stmt = select(Shop).where(
+            Shop.food_court_id == selected_court.id,
+            Shop.is_active == True,
+            Shop.is_accepting_orders == True
+        ).order_by(Shop.name)
+        shops = (await db.execute(shop_stmt)).scalars().all()
+
+        if not shops:
+            # Re-prompt food court selection if no shops are active
+            reply = f"No active shops found in {selected_court.name}. Please select another food court:\n\n"
+            for idx, court in enumerate(courts, 1):
+                reply += f"{idx}. {court.name}\n"
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        reply = f"Great! Select a shop in {selected_court.name} by replying with its number:\n\n"
+        for idx, shop in enumerate(shops, 1):
+            reply += f"{idx}. {shop.name}\n"
+
+        state.current_step = "awaiting_shop"
+        await db.commit()
+        await send_whatsapp_message(phone_number, reply)
+        return {"status": "ok", "response": reply}
+
+    elif current_step == "awaiting_shop":
+        # Query active shops to validate selection
+        shop_stmt = select(Shop).where(
+            Shop.food_court_id == state.selected_food_court_id,
+            Shop.is_active == True,
+            Shop.is_accepting_orders == True
+        ).order_by(Shop.name)
+        shops = (await db.execute(shop_stmt)).scalars().all()
+
+        selection = parse_item_selection(message_text)
+        if not selection or selection[0] > len(shops):
+            # Invalid input: Reprompt
+            reply = "Invalid selection. Please select a shop by replying with a valid number from the list:\n\n"
+            for idx, shop in enumerate(shops, 1):
+                reply += f"{idx}. {shop.name}\n"
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        selected_shop = shops[selection[0] - 1]
+        state.selected_shop_id = selected_shop.id
+
+        # Fetch active menu items for selected shop
+        menu_stmt = select(MenuItem).where(MenuItem.shop_id == selected_shop.id, MenuItem.is_active == True).order_by(MenuItem.name)
+        items = (await db.execute(menu_stmt)).scalars().all()
+
+        if not items:
+            reply = f"No active items found on the menu for {selected_shop.name}. Please select another shop:\n\n"
+            for idx, shop in enumerate(shops, 1):
+                reply += f"{idx}. {shop.name}\n"
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        reply = f"Here is the menu for {selected_shop.name}. Reply with the item number and optionally quantity (e.g. '2' or '2 x3') to add to cart:\n\n"
+        for idx, item in enumerate(items, 1):
+            reply += f"{idx}. {item.name} - Rs. {item.current_price:.2f}\n"
+
+        state.current_step = "awaiting_menu_selection"
+        state.cart_json = {}
+        await db.commit()
+        await send_whatsapp_message(phone_number, reply)
+        return {"status": "ok", "response": reply}
+
+    elif current_step == "awaiting_menu_selection":
+        # Fetch active menu items to validate selections
+        menu_stmt = select(MenuItem).where(MenuItem.shop_id == state.selected_shop_id, MenuItem.is_active == True).order_by(MenuItem.name)
+        items = (await db.execute(menu_stmt)).scalars().all()
+
+        # Handle 'done' to finalize ordering phase
+        if message_text.strip().lower() == "done":
+            cart = state.cart_json or {}
+            if not cart:
+                reply = "Your cart is empty! Select at least one item by number first, or reply 'done' to cancel."
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            # Generate order summary
+            summary = "Order Summary:\n"
+            total = 0.0
+            
+            # Fetch shop details
+            shop = await db.get(Shop, state.selected_shop_id)
+            shop_name = shop.name if shop else "Shop"
+
+            for item_id_str, qty in cart.items():
+                item = await db.get(MenuItem, uuid.UUID(item_id_str))
+                if item:
+                    item_total = float(item.current_price) * qty
+                    total += item_total
+                    summary += f"- {qty} x {item.name} (@ Rs. {item.current_price:.2f}) = Rs. {item_total:.2f}\n"
+
+            summary += f"\nTotal: Rs. {total:.2f}\n"
+            summary += "\nReply YES to place this order, or reply with anything else to cancel."
+
+            state.current_step = "awaiting_confirmation"
+            await db.commit()
+            await send_whatsapp_message(phone_number, summary)
+            return {"status": "ok", "response": summary}
+
+        # Else, try to parse item selection
+        selection = parse_item_selection(message_text)
+        if not selection or selection[0] > len(items):
+            reply = "Invalid selection. Reply with the item number and optional quantity (e.g. '2' or '2 x3'), or reply 'done' to review cart:\n\n"
+            for idx, item in enumerate(items, 1):
+                reply += f"{idx}. {item.name} - Rs. {item.current_price:.2f}\n"
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        selected_item = items[selection[0] - 1]
+        qty = selection[1]
+
+        # Add to cart
+        cart = dict(state.cart_json or {})
+        item_id_str = str(selected_item.id)
+        cart[item_id_str] = cart.get(item_id_str, 0) + qty
+        state.cart_json = cart
+        await db.commit()
+
+        reply = f"Added {qty} x {selected_item.name} to your cart.\nReply with another item number and quantity, or reply 'done' to confirm your order."
+        await send_whatsapp_message(phone_number, reply)
+        return {"status": "ok", "response": reply}
+
+    elif current_step == "awaiting_confirmation":
+        if message_text.strip().lower() == "yes":
+            cart = state.cart_json or {}
+            if not cart:
+                # Fallback: cart empty
+                await handle_welcome_flow(phone_number, db)
+                return {"status": "ok"}
+
+            # Create Order
+            new_order = Order(
+                student_reg_no="PLACEHOLDER_REG_NO",
+                phone_number=phone_number,
+                shop_id=state.selected_shop_id,
+                status=OrderStatus.pending_vendor
+            )
+            db.add(new_order)
+            await db.flush() # Populate new_order.id
+
+            # Write initial audit log for placement
+            placement_audit = AuditLog(
+                order_id=new_order.id,
+                staff_id=None,
+                action="placed"
+            )
+            db.add(placement_audit)
+
+            # Create OrderItems copying current prices
+            for item_id_str, qty in cart.items():
+                item = await db.get(MenuItem, uuid.UUID(item_id_str))
+                if item:
+                    order_item = OrderItem(
+                        order_id=new_order.id,
+                        menu_item_id=item.id,
+                        qty=qty,
+                        price_at_order_time=item.current_price
+                    )
+                    db.add(order_item)
+
+            # Delete conversation state
+            await db.delete(state)
+            await db.commit()
+
+            ref = str(new_order.id)[-6:].upper()
+            reply = f"Order placed successfully!\nYour order reference is #{ref}.\nWe have notified the shop. You will receive a notification once the shop accepts your order."
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+        else:
+            # Reset conversation state and go back to welcome
+            await handle_welcome_flow(phone_number, db)
+            return {"status": "ok"}
+
+    return {"status": "ok"}
+
+@router.post("/razorpay")
+async def razorpay_webhook(
+    request: Request,
+    db: AsyncSession = Depends(get_db)
+):
+    # Retrieve signature
+    signature = request.headers.get("X-Razorpay-Signature")
+    if not signature:
+        logger.warning("Missing X-Razorpay-Signature header in webhook")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Missing signature header"
+        )
+        
+    body_bytes = await request.body()
+    
+    # Calculate computed signature
+    computed_signature = hmac.new(
+        settings.RAZORPAY_WEBHOOK_SECRET.encode("utf-8"),
+        body_bytes,
+        hashlib.sha256
+    ).hexdigest()
+    
+    if not hmac.compare_digest(computed_signature, signature):
+        logger.warning("Invalid Razorpay webhook signature detected")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid signature"
+        )
+        
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid JSON payload"
+        )
+        
+    event_type = payload.get("event")
+    if event_type not in ("payment_link.paid", "payment.captured"):
+        return {"status": "ignored", "reason": f"Event type {event_type} ignored"}
+        
+    # Extract identifiers
+    plink_id = payload.get("payload", {}).get("payment_link", {}).get("entity", {}).get("id")
+    ref_id = payload.get("payload", {}).get("payment_link", {}).get("entity", {}).get("reference_id")
+    pay_order_id = payload.get("payload", {}).get("payment", {}).get("entity", {}).get("notes", {}).get("order_id")
+    
+    order = None
+    # 1. Search by reference_id
+    if ref_id:
+        try:
+            order_uuid = uuid.UUID(ref_id)
+            stmt = (
+                select(Order)
+                .where(Order.id == order_uuid)
+                .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
+            )
+            order = (await db.execute(stmt)).scalar_one_or_none()
+        except ValueError:
+            pass
+            
+    # 2. Search by pay_order_id
+    if not order and pay_order_id:
+        try:
+            order_uuid = uuid.UUID(pay_order_id)
+            stmt = (
+                select(Order)
+                .where(Order.id == order_uuid)
+                .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
+            )
+            order = (await db.execute(stmt)).scalar_one_or_none()
+        except ValueError:
+            pass
+            
+    # 3. Search by payment_link_id
+    if not order and plink_id:
+        stmt = (
+            select(Order)
+            .where(Order.razorpay_payment_link_id == plink_id)
+            .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
+        )
+        order = (await db.execute(stmt)).scalar_one_or_none()
+        
+    if not order:
+        logger.warning(f"No matching order found for Razorpay webhook: plink_id={plink_id}, ref_id={ref_id}")
+        return {"status": "ok", "detail": "Order not found"}
+        
+    if order.status != OrderStatus.awaiting_payment:
+        return {"status": "ok", "detail": f"Order status is {order.status.value}, ignored"}
+        
+    # Transition status
+    order.status = OrderStatus.confirmed
+    
+    # Write audit log
+    audit = AuditLog(
+        order_id=order.id,
+        staff_id=None,
+        action="payment_confirmed"
+    )
+    db.add(audit)
+    await db.commit()
+    
+    # Notify student
+    student_phone = order.phone_number or "+19876543210"
+    msg = f"Your payment has been successfully verified! Your order #{str(order.id)[-6:].upper()} is now confirmed and being prepared."
+    await send_whatsapp_message(student_phone, msg)
+    
+    return {"status": "ok", "detail": "Payment confirmed successfully"}
