@@ -6,6 +6,9 @@
   <meta name="description" content="TapNTray Vendor Dashboard — manage incoming food orders in real-time.">
   <title>TapNTray — Vendor Dashboard</title>
   <link rel="stylesheet" href="/index.css">
+  <!-- Lucide Icons & Chart.js CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
 
@@ -16,7 +19,7 @@
   <div id="login-view">
     <div class="login-card">
       <div class="logo">
-        <h1>Tap<span>N</span>Tray</h1>
+        <h1><i data-lucide="store"></i> Tap<span>N</span>Tray</h1>
         <p>Vendor Dashboard</p>
       </div>
       <div id="login-error" class="login-error hidden"></div>
@@ -29,7 +32,9 @@
           <label for="password">Password</label>
           <input type="password" id="password" name="password" autocomplete="current-password" required>
         </div>
-        <button type="submit" class="btn btn-primary" id="login-btn">Sign In</button>
+        <button type="submit" class="btn btn-primary" id="login-btn">
+          Sign In
+        </button>
       </form>
     </div>
   </div>
@@ -51,14 +56,15 @@
             <span class="toggle-slider"></span>
           </label>
         </div>
-        <button class="btn btn-logout" id="logout-btn">Logout</button>
+        <button class="btn btn-logout" id="logout-btn"><i data-lucide="log-out"></i> Logout</button>
       </div>
     </div>
 
     <!-- Tab Bar -->
     <div class="tab-bar">
-      <button class="tab-btn active" data-tab="tab-orders" id="tab-btn-orders">Live Orders</button>
-      <button class="tab-btn" data-tab="tab-audit" id="tab-btn-audit">Audit Log</button>
+      <button class="tab-btn active" data-tab="tab-orders" id="tab-btn-orders"><i data-lucide="list-todo"></i> Live Orders</button>
+      <button class="tab-btn" data-tab="tab-analytics" id="tab-btn-analytics"><i data-lucide="bar-chart-3"></i> Analytics</button>
+      <button class="tab-btn" data-tab="tab-audit" id="tab-btn-audit"><i data-lucide="history"></i> Audit Log</button>
     </div>
 
     <!-- Tab: Live Orders -->
@@ -67,29 +73,47 @@
         <!-- Pending Column -->
         <div>
           <div class="section-title">
-            <h3>🔔 Pending Orders</h3>
+            <h3><i data-lucide="bell" class="icon-orange"></i> Pending Orders</h3>
             <span class="badge badge-orange" id="pending-count">0</span>
           </div>
           <div class="order-list" id="pending-orders-list">
-            <div class="empty-state" id="pending-empty">
-              <div class="empty-icon">📭</div>
-              <p>No pending orders right now</p>
-            </div>
+            <!-- Skeletons will show initially -->
           </div>
         </div>
 
         <!-- Confirmed / Preparing Column -->
         <div>
           <div class="section-title">
-            <h3>🍳 Preparing</h3>
+            <h3><i data-lucide="cooking-pot" class="icon-green"></i> Preparing</h3>
             <span class="badge badge-green" id="confirmed-count">0</span>
           </div>
           <div class="order-list" id="confirmed-orders-list">
-            <div class="empty-state" id="confirmed-empty">
-              <div class="empty-icon">✨</div>
-              <p>No orders being prepared</p>
-            </div>
+            <!-- Skeletons will show initially -->
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Analytics -->
+    <div class="tab-content" id="tab-analytics">
+      <div class="analytics-grid">
+        <div class="analytics-card">
+          <h4>Total Revenue</h4>
+          <p class="stat" id="stat-revenue">₹0.00</p>
+        </div>
+        <div class="analytics-card">
+          <h4>Total Orders</h4>
+          <p class="stat" id="stat-orders">0</p>
+        </div>
+      </div>
+      <div class="charts-container">
+        <div class="chart-card">
+          <h4>Daily Volume (Last 7 Days)</h4>
+          <canvas id="volumeChart"></canvas>
+        </div>
+        <div class="chart-card">
+          <h4>Order Status Breakdown</h4>
+          <canvas id="statusChart"></canvas>
         </div>
       </div>
     </div>
@@ -111,7 +135,7 @@
         </table>
       </div>
       <div class="empty-state hidden" id="audit-empty">
-        <div class="empty-icon">📋</div>
+        <div class="empty-icon"><i data-lucide="clipboard-list"></i></div>
         <p>No audit log entries yet</p>
       </div>
     </div>
@@ -119,14 +143,27 @@
 
 <script>
 /* ==========================================================
-   TapNTray Vendor Dashboard — Vanilla JS
+   TapNTray Vendor Dashboard — Vanilla JS (Top 1% UI/UX)
    ========================================================== */
 
 const API = '';
 let token = localStorage.getItem('tapntray_token');
 let previousPendingIds = new Set();
-let pollInterval = null;
 let audioCtx = null;
+let eventSource = null;
+
+// Chart references
+let volumeChartObj = null;
+let statusChartObj = null;
+
+// Skeletons HTML
+const skeletonHtml = `
+  <div class="skeleton-card">
+    <div class="skeleton-line header"></div>
+    <div class="skeleton-line body"></div>
+    <div class="skeleton-line footer"></div>
+  </div>
+`;
 
 // ── Helpers ──────────────────────────────────────────────
 
@@ -175,6 +212,12 @@ function shortRef(id) {
   return '#' + id.slice(-6).toUpperCase();
 }
 
+// Show animated skeletons in list holders
+function showSkeletons() {
+  document.getElementById('pending-orders-list').innerHTML = skeletonHtml + skeletonHtml;
+  document.getElementById('confirmed-orders-list').innerHTML = skeletonHtml + skeletonHtml;
+}
+
 // ── Audio Alert ──────────────────────────────────────────
 
 function playBeep() {
@@ -190,11 +233,36 @@ function playBeep() {
     gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
     osc.start(audioCtx.currentTime);
     osc.stop(audioCtx.currentTime + 0.4);
-  } catch (_) { /* audio not available */ }
+  } catch (_) {}
 
   try {
     if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-  } catch (_) { /* vibrate not supported */ }
+  } catch (_) {}
+}
+
+// ── Real-Time SSE Setup ──────────────────────────────────
+
+function setupEventSource() {
+  if (eventSource) {
+    eventSource.close();
+  }
+  
+  // Establish native EventSource with token passed via query parameter
+  eventSource = new EventSource(`${API}/orders/events?token=${encodeURIComponent(token)}`);
+  
+  eventSource.onmessage = (event) => {
+    if (event.data === "refresh") {
+      refreshOrders();
+      // If we are currently on the analytics tab, refresh it too
+      const activeTab = document.querySelector('.tab-btn.active').dataset.tab;
+      if (activeTab === 'tab-analytics') loadAnalytics();
+      if (activeTab === 'tab-audit') loadAuditLog();
+    }
+  };
+
+  eventSource.onerror = () => {
+    console.warn("Real-time SSE disconnected. Reconnecting...");
+  };
 }
 
 // ── Auth ─────────────────────────────────────────────────
@@ -214,7 +282,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
   }
 
   const btn = document.getElementById('login-btn');
-  btn.textContent = 'Signing in…';
+  btn.innerHTML = `<span class="spinner"></span>`;
   btn.disabled = true;
 
   try {
@@ -246,7 +314,7 @@ function logout() {
   token = null;
   localStorage.removeItem('tapntray_token');
   previousPendingIds = new Set();
-  if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
+  if (eventSource) { eventSource.close(); eventSource = null; }
   document.getElementById('dashboard-view').classList.add('hidden');
   document.getElementById('login-view').classList.remove('hidden');
   document.getElementById('username').value = '';
@@ -261,14 +329,14 @@ async function showDashboard() {
   document.getElementById('login-view').classList.add('hidden');
   document.getElementById('dashboard-view').classList.remove('hidden');
 
-  // Resume AudioContext on user gesture
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 
+  lucide.createIcons();
+  showSkeletons();
+  
   await loadShopStatus();
   await refreshOrders();
-
-  if (pollInterval) clearInterval(pollInterval);
-  pollInterval = setInterval(refreshOrders, 10000);
+  setupEventSource();
 }
 
 async function loadShopStatus() {
@@ -367,12 +435,10 @@ async function refreshOrders() {
     if (pendingResp.ok) {
       const pendingOrders = await pendingResp.json();
       const pendingList = document.getElementById('pending-orders-list');
-      const pendingEmpty = document.getElementById('pending-empty');
       const pendingCount = document.getElementById('pending-count');
 
       pendingCount.textContent = pendingOrders.length;
 
-      // Detect new orders
       const currentIds = new Set(pendingOrders.map(o => o.id));
       if (previousPendingIds.size > 0) {
         for (const id of currentIds) {
@@ -385,11 +451,14 @@ async function refreshOrders() {
       }
 
       if (pendingOrders.length === 0) {
-        pendingList.innerHTML = '';
-        pendingList.appendChild(pendingEmpty);
-        pendingEmpty.classList.remove('hidden');
+        pendingList.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon"><i data-lucide="package-open"></i></div>
+            <p>No pending orders right now</p>
+          </div>
+        `;
+        lucide.createIcons();
       } else {
-        // Keep tracker of existing card DOM elements to prevent layout redraws
         const fragment = document.createDocumentFragment();
         pendingOrders.forEach(o => {
           const cardHtml = renderOrderCard(o, 'pending');
@@ -412,15 +481,18 @@ async function refreshOrders() {
     if (confirmedResp.ok) {
       const confirmedOrders = await confirmedResp.json();
       const confirmedList = document.getElementById('confirmed-orders-list');
-      const confirmedEmpty = document.getElementById('confirmed-empty');
       const confirmedCount = document.getElementById('confirmed-count');
 
       confirmedCount.textContent = confirmedOrders.length;
 
       if (confirmedOrders.length === 0) {
-        confirmedList.innerHTML = '';
-        confirmedList.appendChild(confirmedEmpty);
-        confirmedEmpty.classList.remove('hidden');
+        confirmedList.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon"><i data-lucide="chef-hat"></i></div>
+            <p>No orders being prepared</p>
+          </div>
+        `;
+        lucide.createIcons();
       } else {
         const fragment = document.createDocumentFragment();
         confirmedOrders.forEach(o => {
@@ -435,15 +507,21 @@ async function refreshOrders() {
       }
     }
   } catch (err) {
-    console.error('Poll error:', err);
+    console.error('Refresh error:', err);
   }
 }
 
-// ── Order Actions ────────────────────────────────────────
+// ── Order Actions with Loaders ───────────────────────────
 
-async function animateExitAndRun(orderId, actionFn) {
+async function animateExitAndRun(orderId, btnClass, actionFn) {
   const card = document.getElementById(`order-${orderId}`);
   if (card) {
+    // Show spinner inside clicked button
+    const btn = card.querySelector(`.${btnClass}`);
+    if (btn) {
+      btn.innerHTML = `<span class="spinner"></span>`;
+      btn.disabled = true;
+    }
     card.classList.add('anim-exit');
     await new Promise(r => setTimeout(r, 250));
   }
@@ -451,7 +529,7 @@ async function animateExitAndRun(orderId, actionFn) {
 }
 
 async function acceptOrder(orderId) {
-  await animateExitAndRun(orderId, async () => {
+  await animateExitAndRun(orderId, 'btn-accept', async () => {
     try {
       const resp = await apiFetch(`/orders/${orderId}/accept`, { method: 'POST' });
       if (resp.ok) {
@@ -470,7 +548,7 @@ async function acceptOrder(orderId) {
 }
 
 async function rejectOrder(orderId) {
-  await animateExitAndRun(orderId, async () => {
+  await animateExitAndRun(orderId, 'btn-reject', async () => {
     try {
       const resp = await apiFetch(`/orders/${orderId}/reject`, { method: 'POST' });
       if (resp.ok) {
@@ -489,7 +567,7 @@ async function rejectOrder(orderId) {
 }
 
 async function markReady(orderId) {
-  await animateExitAndRun(orderId, async () => {
+  await animateExitAndRun(orderId, 'btn-ready', async () => {
     try {
       const resp = await apiFetch(`/orders/${orderId}/mark-ready`, { method: 'POST' });
       if (resp.ok) {
@@ -516,9 +594,85 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.classList.add('active');
     document.getElementById(btn.dataset.tab).classList.add('active');
 
+    if (btn.dataset.tab === 'tab-analytics') loadAnalytics();
     if (btn.dataset.tab === 'tab-audit') loadAuditLog();
   });
 });
+
+// ── Analytics ────────────────────────────────────────────
+
+async function loadAnalytics() {
+  try {
+    const resp = await apiFetch('/shop/analytics');
+    if (!resp.ok) return;
+    const data = await resp.json();
+
+    // Render Stats
+    document.getElementById('stat-revenue').textContent = `₹${data.total_revenue.toFixed(2)}`;
+    document.getElementById('stat-orders').textContent = data.total_orders;
+
+    // Draw Volume Chart
+    const volCtx = document.getElementById('volumeChart').getContext('2d');
+    if (volumeChartObj) volumeChartObj.destroy();
+    volumeChartObj = new Chart(volCtx, {
+      type: 'line',
+      data: {
+        labels: data.daily_volume.labels,
+        datasets: [{
+          label: 'Order Count',
+          data: data.daily_volume.counts,
+          borderColor: '#6c63ff',
+          backgroundColor: 'rgba(108, 99, 255, 0.1)',
+          fill: true,
+          tension: 0.3,
+          borderWidth: 3
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
+          x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+        }
+      }
+    });
+
+    // Draw Distribution Chart
+    const distCtx = document.getElementById('statusChart').getContext('2d');
+    if (statusChartObj) statusChartObj.destroy();
+    
+    const sc = data.status_counts;
+    const statuses = ['Pending', 'Preparing', 'Ready', 'Rejected'];
+    const counts = [
+      sc.pending_vendor || 0,
+      sc.confirmed || 0,
+      sc.ready || 0,
+      sc.rejected || 0
+    ];
+
+    statusChartObj = new Chart(distCtx, {
+      type: 'doughnut',
+      data: {
+        labels: statuses,
+        datasets: [{
+          data: counts,
+          backgroundColor: ['#f59e0b', '#10b981', '#3b82f6', '#f43f5e'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: 'bottom', labels: { color: '#94a3b8' } }
+        }
+      }
+    });
+
+  } catch (err) {
+    console.error('Analytics load error:', err);
+  }
+}
 
 // ── Audit Log ────────────────────────────────────────────
 

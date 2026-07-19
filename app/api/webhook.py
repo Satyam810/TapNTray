@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.models import FoodCourt, Shop, MenuItem, Order, OrderStatus, OrderItem, ConversationState, AuditLog
 from app.services.whatsapp import send_whatsapp_message
+from app.core.events import manager
 
 # Setup logger
 logger = logging.getLogger("app.api.webhook")
@@ -310,6 +311,9 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             await db.delete(state)
             await db.commit()
 
+            # Trigger real-time dashboard notification
+            manager.notify(new_order.shop_id, "refresh")
+
             ref = str(new_order.id)[-6:].upper()
             reply = f"Order placed successfully!\nYour order reference is #{ref}.\nWe have notified the shop. You will receive a notification once the shop accepts your order."
             await send_whatsapp_message(phone_number, reply)
@@ -422,6 +426,9 @@ async def razorpay_webhook(
     )
     db.add(audit)
     await db.commit()
+    
+    # Trigger real-time dashboard notification
+    manager.notify(order.shop_id, "refresh")
     
     # Notify student
     student_phone = order.phone_number or "+19876543210"

@@ -1,30 +1,40 @@
 import jwt
 import uuid
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, status, Query
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Optional
 
 from app.core.database import get_db
 from app.core.config import settings
 from app.models import Staff
 
-# Initialize security bearer scheme
-security_scheme = HTTPBearer()
+# Initialize security bearer scheme (auto_error=False to allow query fallback)
+security_scheme = HTTPBearer(auto_error=False)
 
 async def get_current_staff(
-    credentials: HTTPAuthorizationCredentials = Depends(security_scheme),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_scheme),
+    token_query: Optional[str] = Query(None, alias="token"),
     db: AsyncSession = Depends(get_db)
 ) -> Staff:
     """
-    Dependency that extracts the JWT from the Authorization Bearer header,
+    Dependency that extracts the JWT from either the Authorization Bearer header or the query parameter,
     validates the signature and expiration, and fetches the associated Staff member.
     """
-    token = credentials.credentials
+    token = None
+    if credentials:
+        token = credentials.credentials
+    elif token_query:
+        token = token_query
+
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
+    
+    if not token:
+        raise credentials_exception
     
     try:
         payload = jwt.decode(

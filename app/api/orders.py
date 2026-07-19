@@ -12,6 +12,9 @@ from app.api.deps import get_current_staff
 from app.schemas.order import OrderResponse
 from app.services.whatsapp import send_whatsapp_message
 from app.services.payment import calculate_checkout_amount, create_razorpay_payment_link
+from app.core.events import manager
+from fastapi.responses import StreamingResponse
+import asyncio
 
 router = APIRouter(prefix="/orders", tags=["Orders"])
 
@@ -50,6 +53,29 @@ async def get_pending_orders(
     res = await db.execute(stmt)
     orders = res.scalars().all()
     return orders
+
+@router.get("/events")
+async def get_live_events(
+    staff: Staff = Depends(get_current_staff)
+):
+    """
+    Server-Sent Events (SSE) endpoint streaming real-time alerts
+    to connected vendor dashboards.
+    """
+    async def event_generator():
+        queue = manager.subscribe(staff.shop_id)
+        try:
+            yield "data: connected\n\n"
+            while True:
+                try:
+                    message = await asyncio.wait_for(queue.get(), timeout=15.0)
+                    yield f"data: {message}\n\n"
+                except asyncio.TimeoutError:
+                    yield ": ping\n\n"
+        finally:
+            manager.unsubscribe(staff.shop_id, queue)
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
 
 @router.get("/confirmed", response_model=list[OrderResponse])
 async def get_confirmed_orders(
@@ -137,6 +163,9 @@ async def accept_order(
     db.add(audit)
     await db.commit()
     
+    # Notify live dashboard of changes
+    manager.notify(order.shop_id, "refresh")
+    
     # Re-query order to reload expired attributes and relations
     stmt = (
         select(Order)
@@ -202,6 +231,9 @@ async def reject_order(
     db.add(audit)
     await db.commit()
     
+    # Notify live dashboard of changes
+    manager.notify(order.shop_id, "refresh")
+    
     # Re-query order to reload expired attributes and relations
     stmt = (
         select(Order)
@@ -258,6 +290,9 @@ async def mark_order_ready(
     )
     db.add(audit)
     await db.commit()
+    
+    # Notify live dashboard of changes
+    manager.notify(order.shop_id, "refresh")
     
     # Re-query order to reload expired attributes and relations
     stmt = (
@@ -322,6 +357,9 @@ async def dev_mark_order_paid(
     )
     db.add(audit)
     await db.commit()
+    
+    # Notify live dashboard of changes
+    manager.notify(order.shop_id, "refresh")
     
     # Re-query order to reload expired attributes and relations
     stmt = (
