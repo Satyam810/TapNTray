@@ -1221,6 +1221,15 @@ summary:hover {
   }
 }
 
+@media (max-width: 768px) {
+  .login-bg-cards {
+    display: none !important;
+  }
+  .login-header {
+    padding: 0 20px !important;
+  }
+}
+
 @media (max-width: 480px) {
   .login-card {
     padding: 40px 24px;

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="TapNTray Vendor Dashboard — manage incoming food orders in real-time.">
   <title>TapNTray — Vendor Dashboard</title>
-  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/index.css?v=3">
   <!-- Lucide Icons & Chart.js CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -18,7 +18,7 @@
   <!-- ===== LOGIN VIEW ===== -->
   <div id="login-view">
     <!-- Header Navigation -->
-    <div class="login-header">
+    <div class="login-header" style="position: absolute; top: 0; left: 0; right: 0; height: 80px; padding: 0 40px; display: flex; flex-direction: row; align-items: center; justify-content: space-between; z-index: 2; width: 100%; max-width: 1200px; margin: 0 auto; box-sizing: border-box;">
       <div class="brand">
         <h1>Tap<span>N</span>Tray</h1>
       </div>
@@ -26,21 +26,21 @@
     </div>
 
     <!-- Background blurred mock order cards -->
-    <div class="login-bg-cards">
-      <div class="bg-card">
-        <span class="card-num">#118</span>
-        <p>2x Veg Momos<br>1x Cold Coffee</p>
-        <span class="card-status">READY</span>
+    <div class="login-bg-cards" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%; max-width: 900px; display: flex; flex-direction: row; justify-content: space-between; gap: 30px; opacity: 0.12; filter: blur(3px); pointer-events: none; z-index: 0; box-sizing: border-box;">
+      <div class="bg-card" style="flex: 1; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 24px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;">
+        <span class="card-num" style="font-family: monospace; font-weight: 700; color: var(--text-secondary);">#118</span>
+        <p style="color: var(--text-primary); font-size: 0.9rem; line-height: 1.5; margin: 0; text-align: left;">2x Veg Momos<br>1x Cold Coffee</p>
+        <span class="card-status" style="align-self: flex-start; font-size: 0.7rem; font-weight: 800; padding: 4px 8px; border-radius: 4px; background: rgba(16, 185, 129, 0.1); color: #10b981;">READY</span>
       </div>
-      <div class="bg-card">
-        <span class="card-num">#119</span>
-        <p>1x Paneer Paratha<br>2x Samosa</p>
-        <span class="card-status">READY</span>
+      <div class="bg-card" style="flex: 1; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 24px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;">
+        <span class="card-num" style="font-family: monospace; font-weight: 700; color: var(--text-secondary);">#119</span>
+        <p style="color: var(--text-primary); font-size: 0.9rem; line-height: 1.5; margin: 0; text-align: left;">1x Paneer Paratha<br>2x Samosa</p>
+        <span class="card-status" style="align-self: flex-start; font-size: 0.7rem; font-weight: 800; padding: 4px 8px; border-radius: 4px; background: rgba(16, 185, 129, 0.1); color: #10b981;">READY</span>
       </div>
-      <div class="bg-card">
-        <span class="card-num">#120</span>
-        <p>1x Masala Dosa<br>1x Coffee</p>
-        <span class="card-status">READY</span>
+      <div class="bg-card" style="flex: 1; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 24px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;">
+        <span class="card-num" style="font-family: monospace; font-weight: 700; color: var(--text-secondary);">#120</span>
+        <p style="color: var(--text-primary); font-size: 0.9rem; line-height: 1.5; margin: 0; text-align: left;">1x Masala Dosa<br>1x Coffee</p>
+        <span class="card-status" style="align-self: flex-start; font-size: 0.7rem; font-weight: 800; padding: 4px 8px; border-radius: 4px; background: rgba(16, 185, 129, 0.1); color: #10b981;">READY</span>
       </div>
     </div>
 
@@ -53,18 +53,18 @@
       <div id="login-error" class="login-error hidden"></div>
       
       <form id="login-form">
-        <div class="form-group" style="text-align: left;">
+        <div class="form-group" style="text-align: left; margin-bottom: 24px;">
           <label for="username" style="display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.08em;">Username</label>
           <input type="text" id="username" name="username" placeholder="e.g. foodcourt2.lpu" autocomplete="username" required autofocus style="width: 100%;">
         </div>
-        <div class="form-group" style="text-align: left;">
+        <div class="form-group" style="text-align: left; margin-bottom: 24px;">
           <label for="password" style="display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.08em;">Password</label>
           <input type="password" id="password" name="password" placeholder="••••••••" autocomplete="current-password" required style="width: 100%;">
         </div>
         
-        <div class="form-actions">
-          <label class="checkbox-container">
-            <input type="checkbox" name="remember" id="remember" style="margin-right: 6px; cursor: pointer;">
+        <div class="form-actions" style="display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 30px; font-size: 0.85rem;">
+          <label class="checkbox-container" style="display: flex; align-items: center; gap: 8px; color: var(--text-secondary); cursor: pointer; user-select: none;">
+            <input type="checkbox" name="remember" id="remember" style="cursor: pointer;">
             Keep me signed in
           </label>
           <a href="mailto:team.satyamvatsa@gmail.com?subject=Password%20Reset%20Request" class="forgot-link" target="_blank">Forgot?</a>
