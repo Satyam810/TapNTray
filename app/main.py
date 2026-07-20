@@ -109,7 +109,7 @@ async def lifespan(app: FastAPI):
     scheduler.shutdown()
 
 app = FastAPI(
-    title="TapNTray Backend API",
+    title="Tap N Tray Backend API",
     description="WhatsApp-based food pre-ordering backend for college campus",
     version="0.1.0",
     lifespan=lifespan

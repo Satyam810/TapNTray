@@ -116,11 +116,11 @@ async def handle_welcome_flow(phone_number: str, db: AsyncSession) -> str:
     courts = (await db.execute(stmt)).scalars().all()
 
     if not courts:
-        reply = "Welcome to TapNTray! Currently, there are no active food courts on campus. Please try again later."
+        reply = "Welcome to Tap N Tray! Currently, there are no active food courts on campus. Please try again later."
         await send_whatsapp_message(phone_number, reply)
         return reply
 
-    reply = "Welcome to TapNTray!\nSelect a food court by replying with its number:\n\n"
+    reply = "Welcome to Tap N Tray!\nSelect a food court by replying with its number:\n\n"
     for idx, court in enumerate(courts, 1):
         reply += f"{idx}. {court.name}\n"
 
