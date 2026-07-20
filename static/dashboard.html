@@ -306,11 +306,16 @@ function authHeaders() {
 }
 
 async function apiFetch(path, opts = {}) {
+  const mergedHeaders = {
+    ...authHeaders(),
+    ...(opts.headers || {})
+  };
   const resp = await fetch(`${API}${path}`, {
-    headers: authHeaders(),
-    ...opts
+    ...opts,
+    headers: mergedHeaders
   });
   if (resp.status === 401) {
+    showToast('Session expired, please log in again', 'error');
     logout();
     throw new Error('Session expired');
   }
@@ -893,6 +898,7 @@ async function loadMenuItems() {
     menuItems = await resp.json();
     renderMenuTable(menuItems);
   } catch (err) {
+    if (err.message === 'Session expired') return;
     console.error('Menu load error:', err);
     showToast('Failed to load menu items', 'error');
   }
@@ -1061,6 +1067,7 @@ async function saveMenuItem(event) {
       showToast(err.detail || 'Failed to save item', 'error');
     }
   } catch (err) {
+    if (err.message === 'Session expired') return;
     console.error('Save error:', err);
     showToast('Network error saving item', 'error');
   }
@@ -1080,6 +1087,7 @@ async function toggleItemStatus(id, newStatus) {
       showToast('Failed to toggle status', 'error');
     }
   } catch (err) {
+    if (err.message === 'Session expired') return;
     console.error('Toggle status error:', err);
   }
 }
@@ -1103,6 +1111,7 @@ async function deleteMenuItem(id) {
       showToast('Failed to delete menu item', 'error');
     }
   } catch (err) {
+    if (err.message === 'Session expired') return;
     console.error('Delete error:', err);
     showToast('Network error deleting item', 'error');
   }
