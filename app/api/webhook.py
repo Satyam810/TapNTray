@@ -4,7 +4,8 @@ import logging
 import hmac
 import hashlib
 from typing import Any, Tuple, Dict, Optional
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status, Query
+from fastapi.responses import PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete
 from sqlalchemy.orm import selectinload
@@ -22,37 +23,31 @@ router = APIRouter(prefix="/webhook", tags=["Webhook"])
 
 def parse_whatsapp_payload(payload: dict) -> Tuple[str, str]:
     """
-    Parses the incoming WhatsApp provider payload.
-    Compatible with AiSensy's message.created webhook payload as well as legacy/mock formats.
-    Returns:
-        tuple: (phone_number, message_text)
+    Parses incoming WhatsApp webhook payload.
+    Prioritizes Meta WhatsApp Cloud API webhook shape.
+    Falls back to legacy/mock formats (phone_number, message_text).
     """
     phone_number = None
     message_text = None
 
-    # 1. Check AiSensy topic-based message.created structure
-    data = payload.get("data", {})
-    if isinstance(data, dict) and data:
-        message_obj = data.get("message", {})
-        if isinstance(message_obj, dict) and message_obj:
-            # Try to get sender phone
-            sender = message_obj.get("sender", {})
-            if isinstance(sender, dict):
-                phone_number = sender.get("phone")
-            
-            # Try to get text content
-            text_val = message_obj.get("text")
-            if text_val is not None:
-                if isinstance(text_val, dict):
-                    message_text = text_val.get("body")
-                else:
-                    message_text = text_val
-                    
-        # Fallback to data.contact.phone
-        if not phone_number:
-            contact = data.get("contact", {})
-            if isinstance(contact, dict):
-                phone_number = contact.get("phone")
+    # 1. Direct check for Meta Cloud API format (entry -> changes -> value -> messages)
+    try:
+        entry = payload.get("entry", [])[0]
+        change = entry.get("changes", [])[0]
+        val = change.get("value", {})
+        msg = val.get("messages", [])[0]
+        phone_number = msg.get("from")
+        
+        msg_type = msg.get("type")
+        if msg_type == "text":
+            message_text = msg.get("text", {}).get("body")
+        elif msg_type == "interactive":
+            interactive = msg.get("interactive", {})
+            if interactive.get("type") == "button_reply":
+                button_reply = interactive.get("button_reply", {})
+                message_text = button_reply.get("title") or button_reply.get("id")
+    except (IndexError, KeyError, TypeError):
+        pass
 
     # 2. Check legacy/mock request body structure
     if not phone_number:
@@ -60,30 +55,29 @@ def parse_whatsapp_payload(payload: dict) -> Tuple[str, str]:
     if message_text is None:
         message_text = payload.get("message_text")
 
-    # 3. Check standard Meta WhatsApp Cloud API changes list
+    # 3. Check legacy AiSensy format as a third fallback
     if not phone_number or message_text is None:
-        try:
-            entry = payload.get("entry", [])[0]
-            change = entry.get("changes", [])[0]
-            val = change.get("value", {})
-            msg = val.get("messages", [])[0]
-            phone_number = msg.get("from")
-            
-            # Extract text body
-            msg_type = msg.get("type")
-            if msg_type == "text":
-                message_text = msg.get("text", {}).get("body")
-            elif msg_type == "interactive":
-                # Fallback for buttons if needed
-                interactive = msg.get("interactive", {})
-                if interactive.get("type") == "button_reply":
-                    message_text = interactive.get("button_reply", {}).get("title")
-        except (IndexError, KeyError, TypeError):
-            pass
+        data = payload.get("data", {})
+        if isinstance(data, dict) and data:
+            message_obj = data.get("message", {})
+            if isinstance(message_obj, dict) and message_obj:
+                sender = message_obj.get("sender", {})
+                if isinstance(sender, dict):
+                    phone_number = sender.get("phone")
+                text_val = message_obj.get("text")
+                if text_val is not None:
+                    if isinstance(text_val, dict):
+                        message_text = text_val.get("body")
+                    else:
+                        message_text = text_val
+            if not phone_number:
+                contact = data.get("contact", {})
+                if isinstance(contact, dict):
+                    phone_number = contact.get("phone")
 
     # Ensure validation passes
     if not phone_number or message_text is None:
-        raise ValueError("Invalid webhook payload: phone_number and message_text/text could not be parsed")
+        raise ValueError("Invalid webhook payload: phone_number and message_text could not be parsed")
 
     # Add country code leading '+' if not present (excluding potential mock numbers that aren't strictly numbers)
     phone_str = str(phone_number).strip()
@@ -152,6 +146,25 @@ async def handle_welcome_flow(phone_number: str, db: AsyncSession) -> str:
     await db.commit()
     await send_whatsapp_message(phone_number, reply)
     return reply
+
+@router.get("/whatsapp")
+async def verify_whatsapp_webhook(
+    mode: str = Query(None, alias="hub.mode"),
+    token: str = Query(None, alias="hub.verify_token"),
+    challenge: str = Query(None, alias="hub.challenge")
+):
+    """
+    GET verification endpoint for Meta WhatsApp Cloud API webhooks.
+    """
+    if mode == "subscribe" and token == settings.WHATSAPP_WEBHOOK_VERIFY_TOKEN:
+        logger.info("Webhook verified successfully by Meta.")
+        return PlainTextResponse(content=challenge)
+    
+    logger.warning(f"Webhook verification failed. Token mismatch: received={token}, expected={settings.WHATSAPP_WEBHOOK_VERIFY_TOKEN}")
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Verification token mismatch"
+    )
 
 @router.post("/whatsapp")
 async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db)):

@@ -17,8 +17,10 @@ class Settings(BaseSettings):
     PAYMENT_WINDOW_MINUTES: int = 3
     ENV: str = "production"
 
-    AISENSY_PROJECT_ID: str = "placeholder"
-    AISENSY_PROJECT_API_PASSWORD: str = "placeholder"
+    WHATSAPP_PHONE_NUMBER_ID: str = "placeholder"
+    WHATSAPP_BUSINESS_ACCOUNT_ID: str = "placeholder"
+    WHATSAPP_ACCESS_TOKEN: str = "placeholder"
+    WHATSAPP_WEBHOOK_VERIFY_TOKEN: str = "placeholder"
 
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
