@@ -21,6 +21,45 @@ logger = logging.getLogger("app.api.webhook")
 
 router = APIRouter(prefix="/webhook", tags=["Webhook"])
 
+VISHAL_DHABA_ID = uuid.UUID("904e943a-4f67-442d-86a9-89f8c35850dd")
+
+CATEGORIES = {
+    "1": "NORTH INDIAN CUISINE",
+    "2": "SOUTH INDIAN CUISINE",
+    "3": "SNACKS",
+    "4": "OTHER ITEMS"
+}
+
+CATEGORY_MAPPING = {
+    # North Indian
+    "Thali": "1", "Special Thali": "1", "Dal/Channa with Rice": "1", "Karhi/Rajmah with Rice": "1",
+    "Poori Channa": "1", "Channa Bhatura": "1", "Paneer Gravy": "1", "Paneer Bhurji": "1",
+    "Seasonal Dry Veg/Gravy": "1", "Plain Parantha (1 Piece, Without Butter)": "1",
+    "Parantha Stuffed - Aloo": "1", "Parantha Stuffed - Gobhi": "1", "Parantha Stuffed- Onion": "1",
+    "Parantha Stuffed - Paneer": "1", "Rice Bowl": "1",
+    
+    # South Indian
+    "Plain Dosa": "2", "Masala Dosa (Aloo)": "2", "Masala Dosa (Paneer)": "2",
+    "Flavoured Rice (Lemon Tomato": "2", "Sambar Rice (1 Plate)": "2", "Sambar Vada (2 Vada)": "2",
+    "Punugullu (10pc)": "2",
+    
+    # Snacks
+    "Samosa (1pc)": "3", "Bread Pakora (1pc)": "3", "Bread Roll (1pc)": "3",
+    "Channa Samosa + Chutney (2pcs)": "3", "Jumbo Grilled Sandwich": "3",
+    "Patties - Aloo": "3", "Patties - Paneer": "3", "Kachori": "3",
+}
+
+def get_item_category(item_name: str) -> str:
+    return CATEGORY_MAPPING.get(item_name, "4")
+
+def get_cart_items(cart_json: dict | None) -> dict:
+    if not cart_json:
+        return {}
+    if "items" in cart_json and isinstance(cart_json["items"], dict):
+        return cart_json["items"]
+    return cart_json
+
+
 def parse_whatsapp_payload(payload: dict) -> Tuple[str, str]:
     """
     Parses incoming WhatsApp webhook payload.
@@ -262,7 +301,19 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         selected_shop = shops[selection[0] - 1]
         state.selected_shop_id = selected_shop.id
 
-        # Fetch active menu items for selected shop
+        # Check if selected shop is Vishal Dhaba (requires category selection flow)
+        if selected_shop.id == VISHAL_DHABA_ID:
+            reply = f"Great! Select a category in {selected_shop.name} by replying with its number:\n\n"
+            for k, v in CATEGORIES.items():
+                reply += f"{k}. {v}\n"
+
+            state.current_step = "awaiting_category"
+            state.cart_json = {}
+            await db.commit()
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        # Fetch active menu items for other shops
         menu_stmt = select(MenuItem).where(MenuItem.shop_id == selected_shop.id, MenuItem.is_active == True).order_by(MenuItem.name)
         items = (await db.execute(menu_stmt)).scalars().all()
 
@@ -283,15 +334,65 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         await send_whatsapp_message(phone_number, reply)
         return {"status": "ok", "response": reply}
 
-    elif current_step == "awaiting_menu_selection":
-        # Fetch active menu items to validate selections
+    elif current_step == "awaiting_category":
+        cat_key = message_text.strip()
+        if cat_key not in CATEGORIES:
+            reply = "Invalid selection. Please select a category by replying with a valid number from the list:\n\n"
+            for k, v in CATEGORIES.items():
+                reply += f"{k}. {v}\n"
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        category_name = CATEGORIES[cat_key]
+
+        # Store selected category in cart_json
+        cart = dict(state.cart_json or {})
+        cart["selected_category"] = cat_key
+        if "items" not in cart:
+            cart["items"] = {}
+        state.cart_json = cart
+
+        # Fetch active menu items for selected shop
         menu_stmt = select(MenuItem).where(MenuItem.shop_id == state.selected_shop_id, MenuItem.is_active == True).order_by(MenuItem.name)
-        items = (await db.execute(menu_stmt)).scalars().all()
+        all_items = (await db.execute(menu_stmt)).scalars().all()
+        
+        # Filter items for selected category
+        category_items = [item for item in all_items if get_item_category(item.name) == cat_key]
+
+        if not category_items:
+            reply = f"No items found in {category_name}. Select another category by replying with its number:\n\n"
+            for k, v in CATEGORIES.items():
+                reply += f"{k}. {v}\n"
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        reply = f"Here is the menu for {category_name} at Vishal Dhaba (Block No. 27). Reply with the item number and optionally quantity (e.g. '2' or '2 x3') to add to cart:\n\n"
+        for idx, item in enumerate(category_items, 1):
+            reply += f"{idx}. {item.name} - Rs. {item.current_price:.2f}\n"
+
+        state.current_step = "awaiting_menu_selection"
+        await db.commit()
+        await send_whatsapp_message(phone_number, reply)
+        return {"status": "ok", "response": reply}
+
+    elif current_step == "awaiting_menu_selection":
+        # Fetch active menu items
+        menu_stmt = select(MenuItem).where(MenuItem.shop_id == state.selected_shop_id, MenuItem.is_active == True).order_by(MenuItem.name)
+        all_items = (await db.execute(menu_stmt)).scalars().all()
+
+        cart = dict(state.cart_json or {})
+        selected_cat = cart.get("selected_category")
+        
+        # Filter items if categorized flow is active
+        if state.selected_shop_id == VISHAL_DHABA_ID and selected_cat:
+            items = [item for item in all_items if get_item_category(item.name) == selected_cat]
+        else:
+            items = all_items
 
         # Handle 'done' to finalize ordering phase
         if message_text.strip().lower() == "done":
-            cart = state.cart_json or {}
-            if not cart:
+            active_cart = get_cart_items(state.cart_json)
+            if not active_cart:
                 reply = "Your cart is empty! Select at least one item by number first, or reply 'done' to cancel."
                 await send_whatsapp_message(phone_number, reply)
                 return {"status": "ok", "response": reply}
@@ -304,7 +405,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             shop = await db.get(Shop, state.selected_shop_id)
             shop_name = shop.name if shop else "Shop"
 
-            for item_id_str, qty in cart.items():
+            for item_id_str, qty in active_cart.items():
                 item = await db.get(MenuItem, uuid.UUID(item_id_str))
                 if item:
                     item_total = float(item.current_price) * qty
@@ -332,9 +433,14 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         qty = selection[1]
 
         # Add to cart
-        cart = dict(state.cart_json or {})
         item_id_str = str(selected_item.id)
-        cart[item_id_str] = cart.get(item_id_str, 0) + qty
+        if "items" in cart or state.selected_shop_id == VISHAL_DHABA_ID:
+            if "items" not in cart:
+                cart["items"] = {}
+            cart["items"][item_id_str] = cart["items"].get(item_id_str, 0) + qty
+        else:
+            cart[item_id_str] = cart.get(item_id_str, 0) + qty
+
         state.cart_json = cart
         await db.commit()
 
@@ -344,8 +450,8 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
     elif current_step == "awaiting_confirmation":
         if message_text.strip().lower() == "yes":
-            cart = state.cart_json or {}
-            if not cart:
+            active_cart = get_cart_items(state.cart_json)
+            if not active_cart:
                 # Fallback: cart empty
                 await handle_welcome_flow(phone_number, db)
                 return {"status": "ok"}
@@ -369,7 +475,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             db.add(placement_audit)
 
             # Create OrderItems copying current prices
-            for item_id_str, qty in cart.items():
+            for item_id_str, qty in active_cart.items():
                 item = await db.get(MenuItem, uuid.UUID(item_id_str))
                 if item:
                     order_item = OrderItem(
@@ -378,6 +484,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                         qty=qty,
                         price_at_order_time=item.current_price
                     )
+
                     db.add(order_item)
 
             # Delete conversation state
