@@ -725,7 +725,7 @@ async def get_receipt(order_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
         </div>
         
         <script>
-            const qrVal = {json.dumps({"order_id": str(order.id), "token": order.pickup_token})};
+            const qrVal = JSON.stringify({json.dumps({"order_id": str(order.id), "token": order.pickup_token})});
             if (document.getElementById('qr-code')) {{
                 new QRious({{
                     element: document.getElementById('qr-code'),
