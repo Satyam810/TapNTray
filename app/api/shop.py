@@ -78,13 +78,20 @@ async def get_shop_analytics(
         if os.value not in status_counts:
             status_counts[os.value] = 0
 
-    # 2. Fetch total revenue (sum of item_total for confirmed/ready orders)
+    # 2. Fetch total revenue (sum of item_total for paid/completed/fulfilled orders)
+    paid_statuses = [
+        OrderStatus.confirmed,
+        OrderStatus.preparing,
+        OrderStatus.ready,
+        OrderStatus.picked_up,
+        OrderStatus.abandoned
+    ]
     rev_stmt = (
         select(func.sum(OrderItem.qty * OrderItem.price_at_order_time))
         .join(Order)
         .where(
             Order.shop_id == staff.shop_id,
-            Order.status.in_([OrderStatus.confirmed, OrderStatus.ready])
+            Order.status.in_(paid_statuses)
         )
     )
     rev_res = await db.execute(rev_stmt)

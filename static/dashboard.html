@@ -885,14 +885,17 @@ async function loadAnalytics() {
     const distCtx = document.getElementById('statusChart').getContext('2d');
     if (statusChartObj) statusChartObj.destroy();
     
-    const sc = data.status_counts;
-    const statuses = ['Pending', 'Preparing', 'Ready', 'Rejected'];
-    const counts = [
-      sc.pending_vendor || 0,
-      sc.confirmed || 0,
-      sc.ready || 0,
-      sc.rejected || 0
-    ];
+    const sc = data.status_counts || {};
+    const pendingCount = sc.pending_vendor || 0;
+    const preparingCount = (sc.confirmed || 0) + (sc.preparing || 0);
+    const readyCount = sc.ready || 0;
+    const pickedUpCount = sc.picked_up || 0;
+    const abandonedCount = sc.abandoned || 0;
+    const expiredCount = (sc.rejected || 0) + (sc.vendor_expired || 0) + (sc.payment_expired || 0);
+
+    const statuses = ['Pending', 'Preparing', 'Ready', 'Picked Up', 'Abandoned', 'Expired/Rejected'];
+    const counts = [pendingCount, preparingCount, readyCount, pickedUpCount, abandonedCount, expiredCount];
+    const colors = ['#f59e0b', '#3b82f6', '#8b5cf6', '#10b981', '#f43f5e', '#64748b'];
 
     statusChartObj = new Chart(distCtx, {
       type: 'doughnut',
@@ -900,14 +903,22 @@ async function loadAnalytics() {
         labels: statuses,
         datasets: [{
           data: counts,
-          backgroundColor: ['#f59e0b', '#10b981', '#3b82f6', '#f43f5e'],
+          backgroundColor: colors,
           borderWidth: 0
         }]
       },
       options: {
         responsive: true,
+        maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'bottom', labels: { color: '#94a3b8', font: { family: 'Outfit' } } },
+          legend: {
+            position: 'bottom',
+            labels: {
+              color: '#94a3b8',
+              font: { family: 'Outfit', size: 12 },
+              padding: 16
+            }
+          },
           tooltip: tooltipOptions
         }
       }
