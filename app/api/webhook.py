@@ -314,7 +314,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             return {"status": "ok", "response": reply}
 
         # Fetch active menu items for other shops
-        menu_stmt = select(MenuItem).where(MenuItem.shop_id == selected_shop.id, MenuItem.is_active == True).order_by(MenuItem.name)
+        menu_stmt = select(MenuItem).where(MenuItem.shop_id == selected_shop.id, MenuItem.is_active == True).order_by(MenuItem.created_at)
         items = (await db.execute(menu_stmt)).scalars().all()
 
         if not items:
@@ -353,7 +353,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         state.cart_json = cart
 
         # Fetch active menu items for selected shop
-        menu_stmt = select(MenuItem).where(MenuItem.shop_id == state.selected_shop_id, MenuItem.is_active == True).order_by(MenuItem.name)
+        menu_stmt = select(MenuItem).where(MenuItem.shop_id == state.selected_shop_id, MenuItem.is_active == True).order_by(MenuItem.created_at)
         all_items = (await db.execute(menu_stmt)).scalars().all()
         
         # Filter items for selected category
@@ -377,7 +377,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
     elif current_step == "awaiting_menu_selection":
         # Fetch active menu items
-        menu_stmt = select(MenuItem).where(MenuItem.shop_id == state.selected_shop_id, MenuItem.is_active == True).order_by(MenuItem.name)
+        menu_stmt = select(MenuItem).where(MenuItem.shop_id == state.selected_shop_id, MenuItem.is_active == True).order_by(MenuItem.created_at)
         all_items = (await db.execute(menu_stmt)).scalars().all()
 
         cart = dict(state.cart_json or {})
