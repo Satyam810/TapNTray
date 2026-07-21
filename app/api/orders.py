@@ -329,7 +329,7 @@ async def mark_order_ready(
     
     # Notify student
     student_phone = order.phone_number or "+19876543210"
-    receipt_url = f"https://tapntray.onrender.com/receipt/{order.id}"
+    receipt_url = f"https://tapntray.onrender.com/orders/receipt/{order.id}"
     msg = (
         f"Your order #{order.order_number} is ready!\n"
         f"Show this QR code to collect your food:\n{receipt_url}"

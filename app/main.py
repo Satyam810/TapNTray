@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone, timedelta
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -154,6 +155,10 @@ app.include_router(orders_router)
 app.include_router(shop_router)
 app.include_router(audit_log_router)
 app.include_router(menu_router)
+
+@app.get("/receipt/{order_id}", include_in_schema=False)
+async def redirect_receipt(order_id: str):
+    return RedirectResponse(url=f"/orders/receipt/{order_id}")
 
 # Mount static files last so API routes take priority
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
