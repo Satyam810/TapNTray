@@ -3,15 +3,16 @@ import uuid
 import logging
 import hmac
 import hashlib
+import copy
+from datetime import datetime, timezone, timedelta
 from typing import Any, Tuple, Dict, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, status, Query
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete
 from sqlalchemy.orm import selectinload
-
-import copy
 from sqlalchemy.orm.attributes import flag_modified
+
 from app.core.config import settings
 from app.core.database import get_db
 from app.models import FoodCourt, Shop, MenuItem, Order, OrderStatus, OrderItem, ConversationState, AuditLog
@@ -32,6 +33,9 @@ CATEGORIES = {
     "3": "SNACKS",
     "4": "OTHER ITEMS"
 }
+
+GREETINGS = {"hi", "hii", "hiii", "hello", "hey", "start", "restart", "menu"}
+
 
 CATEGORY_MAPPING = {
     # North Indian
@@ -229,14 +233,34 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             detail=str(e)
         )
 
+    clean_text = message_text.strip().lower()
+
     # 1. Fetch user's conversation state
     state_stmt = select(ConversationState).where(ConversationState.phone_number == phone_number)
     state = (await db.execute(state_stmt)).scalar_one_or_none()
 
-    # If no state or completed/stale, send welcome message and food courts list
+    # If message is a greeting keyword, ALWAYS reset to welcome flow
+    if clean_text in GREETINGS:
+        logger.info(f"[{phone_number}] Greeting received ('{message_text}'). Resetting to welcome flow.")
+        reply = await handle_welcome_flow(phone_number, db)
+        return {"status": "ok", "response": reply}
+
+    # If no state or completed step, send welcome message and food courts list
     if not state or state.current_step == "completed":
         reply = await handle_welcome_flow(phone_number, db)
         return {"status": "ok", "response": reply}
+
+    # Check 15-minute staleness timeout
+    if state.updated_at:
+        now = datetime.now(timezone.utc)
+        state_time = state.updated_at
+        if state_time.tzinfo is None:
+            state_time = state_time.replace(tzinfo=timezone.utc)
+        if (now - state_time) > timedelta(minutes=15):
+            logger.info(f"[{phone_number}] Conversation state is stale ({now - state_time} > 15 mins). Resetting to welcome flow.")
+            reply = await handle_welcome_flow(phone_number, db)
+            return {"status": "ok", "response": reply}
+
 
     current_step = state.current_step
     logger.info(f"[{phone_number}] Processing step '{current_step}' | text='{message_text}' | cart_json={state.cart_json}")
