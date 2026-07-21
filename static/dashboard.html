@@ -150,14 +150,27 @@
 
     <!-- Tab: Analytics -->
     <div class="tab-content" id="tab-analytics">
+      <div class="analytics-filter-bar">
+        <button class="filter-btn active" id="btn-range-today" onclick="setAnalyticsRange('today')">Today</button>
+        <button class="filter-btn" id="btn-range-week" onclick="setAnalyticsRange('week')">This Week</button>
+        <button class="filter-btn" id="btn-range-month" onclick="setAnalyticsRange('month')">This Month</button>
+        <button class="filter-btn" id="btn-range-all" onclick="setAnalyticsRange('all')">All Time</button>
+      </div>
+
       <div class="analytics-grid">
         <div class="analytics-card">
           <h4>Total Revenue</h4>
-          <p class="stat" id="stat-revenue">₹0.00</p>
+          <div class="stat-container">
+            <p class="stat" id="stat-revenue">₹0.00</p>
+            <span class="delta-badge hidden" id="delta-revenue"></span>
+          </div>
         </div>
         <div class="analytics-card">
           <h4>Total Orders</h4>
-          <p class="stat" id="stat-orders">0</p>
+          <div class="stat-container">
+            <p class="stat" id="stat-orders">0</p>
+            <span class="delta-badge hidden" id="delta-orders"></span>
+          </div>
         </div>
       </div>
       <div class="charts-container">
@@ -827,15 +840,58 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 
 // ── Analytics ────────────────────────────────────────────
 
+let currentAnalyticsRange = 'today';
+
+function setAnalyticsRange(rangeType) {
+  currentAnalyticsRange = rangeType;
+  ['today', 'week', 'month', 'all'].forEach(r => {
+    const btn = document.getElementById(`btn-range-${r}`);
+    if (btn) {
+      if (r === rangeType) btn.classList.add('active');
+      else btn.classList.remove('active');
+    }
+  });
+  loadAnalytics();
+}
+
 async function loadAnalytics() {
   try {
-    const resp = await apiFetch('/shop/analytics');
+    const resp = await apiFetch(`/shop/analytics?range=${currentAnalyticsRange}`);
     if (!resp.ok) return;
     const data = await resp.json();
 
     // Render Stats
     document.getElementById('stat-revenue').textContent = `₹${data.total_revenue.toFixed(2)}`;
     document.getElementById('stat-orders').textContent = data.total_orders;
+
+    // Render Deltas
+    const deltaRevEl = document.getElementById('delta-revenue');
+    const deltaOrdersEl = document.getElementById('delta-orders');
+
+    const periodLabelMap = {
+      'today': 'vs yesterday',
+      'week': 'vs last week',
+      'month': 'vs last month'
+    };
+    const periodLabel = periodLabelMap[currentAnalyticsRange] || '';
+
+    if (data.revenue_change !== null && data.revenue_change !== undefined && periodLabel) {
+      const val = data.revenue_change;
+      const sign = val > 0 ? '+' : '';
+      deltaRevEl.textContent = `${sign}₹${val.toFixed(2)} ${periodLabel}`;
+      deltaRevEl.className = 'delta-badge ' + (val > 0 ? 'delta-pos' : (val < 0 ? 'delta-neg' : 'delta-neu'));
+    } else {
+      deltaRevEl.className = 'delta-badge hidden';
+    }
+
+    if (data.orders_change !== null && data.orders_change !== undefined && periodLabel) {
+      const val = data.orders_change;
+      const sign = val > 0 ? '+' : '';
+      deltaOrdersEl.textContent = `${sign}${val} ${periodLabel}`;
+      deltaOrdersEl.className = 'delta-badge ' + (val > 0 ? 'delta-pos' : (val < 0 ? 'delta-neg' : 'delta-neu'));
+    } else {
+      deltaOrdersEl.className = 'delta-badge hidden';
+    }
 
     // Dark-themed premium Chart.js tooltips configuration
     const tooltipOptions = {
