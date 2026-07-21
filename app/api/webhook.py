@@ -685,7 +685,7 @@ async def razorpay_webhook(
     
     # Notify student
     student_phone = order.phone_number or "+19876543210"
-    msg = f"Your payment has been successfully verified! Your order #{str(order.id)[-6:].upper()} is now confirmed and being prepared."
+    msg = f"Payment verified! Order #{order.order_number} is confirmed and preparing. 🍳"
     await send_whatsapp_message(student_phone, msg)
     
     return {"status": "ok", "detail": "Payment confirmed successfully"}
