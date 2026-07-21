@@ -23,6 +23,30 @@ from app.core.events import manager
 # Setup logger
 logger = logging.getLogger("app.api.webhook")
 
+import secrets
+from zoneinfo import ZoneInfo
+from sqlalchemy import func
+
+IST = ZoneInfo("Asia/Kolkata")
+
+async def get_next_order_number(db: AsyncSession, shop_id: uuid.UUID) -> int:
+    """
+    Computes the next daily order number (starting at 1) for a shop in IST timezone.
+    """
+    now_ist = datetime.now(IST)
+    start_of_today_ist = now_ist.replace(hour=0, minute=0, second=0, microsecond=0)
+    start_of_today_utc = start_of_today_ist.astimezone(timezone.utc)
+    
+    stmt = (
+        select(func.max(Order.order_number))
+        .where(
+            Order.shop_id == shop_id,
+            Order.created_at >= start_of_today_utc
+        )
+    )
+    max_num = (await db.execute(stmt)).scalar()
+    return (max_num or 0) + 1
+
 router = APIRouter(prefix="/webhook", tags=["Webhook"])
 
 VISHAL_DHABA_ID = uuid.UUID("904e943a-4f67-442d-86a9-89f8c35850dd")
@@ -504,11 +528,14 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                 return {"status": "ok"}
 
             # Create Order
+            next_num = await get_next_order_number(db, state.selected_shop_id)
             new_order = Order(
                 student_reg_no="PLACEHOLDER_REG_NO",
                 phone_number=phone_number,
                 shop_id=state.selected_shop_id,
-                status=OrderStatus.pending_vendor
+                status=OrderStatus.pending_vendor,
+                order_number=next_num,
+                pickup_token=secrets.token_urlsafe(32)
             )
             db.add(new_order)
             await db.flush() # Populate new_order.id
@@ -541,8 +568,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             # Trigger real-time dashboard notification
             manager.notify(new_order.shop_id, "refresh")
 
-            ref = str(new_order.id)[-6:].upper()
-            reply = f"Order placed successfully!\nYour order reference is #{ref}.\nWe have notified the shop. You will receive a notification once the shop accepts your order."
+            reply = f"Order placed successfully!\nYour order number is #{new_order.order_number}.\nWe have notified the shop. You will receive a notification once the shop accepts your order."
             await send_whatsapp_message(phone_number, reply)
             return {"status": "ok", "response": reply}
         else:

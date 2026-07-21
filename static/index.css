@@ -1405,3 +1405,124 @@ summary:hover {
 .modal-close:hover {
   color: #fff;
 }
+
+/* ===== QR Scanner Modal Overlay ===== */
+.scanner-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 11, 17, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  animation: scaleIn 0.25s ease;
+}
+
+.scanner-content {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  width: 90%;
+  max-width: 450px;
+  overflow: hidden;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+}
+
+.scanner-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.scanner-header h4 {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.01em;
+}
+
+.scanner-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 1.8rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.scanner-close-btn:hover {
+  color: #fff;
+}
+
+#qr-reader-container {
+  width: 100%;
+  padding: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+#qr-reader {
+  width: 100% !important;
+  max-width: 320px;
+  border: none !important;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+}
+
+#qr-reader video {
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+/* Green Flash Visual Success Cue */
+.flash-success::after {
+  content: '';
+  position: absolute;
+  inset: 24px;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.25);
+  border: 4px solid var(--green);
+  z-index: 10;
+  pointer-events: none;
+  animation: fadeOutFlash 0.8s ease forwards;
+}
+
+@keyframes fadeOutFlash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.scanner-footer {
+  padding: 20px 24px;
+  background: rgba(0, 0, 0, 0.2);
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+.status-text {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.status-text.success {
+  color: var(--green);
+}
+
+.status-text.error {
+  color: var(--red);
+}
+
+.status-text.loading {
+  color: var(--blue);
+}

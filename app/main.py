@@ -56,12 +56,12 @@ async def auto_expire_orders():
                 db.add(audit)
                 
                 student_phone = order.phone_number or "+19876543210"
-                msg = f"Your order #{str(order.id)[-6:].upper()} has expired as the shop did not accept it within 2 minutes."
+                msg = f"Your order #{order.order_number} has expired as the shop did not accept it within 2 minutes."
                 await send_whatsapp_message(student_phone, msg)
                 
             if expired_vendor_orders:
                 print(f"Auto-expired {len(expired_vendor_orders)} pending vendor orders.")
-
+ 
             # 2. Payment Window Expiry Check
             stmt_payment = select(Order).where(
                 Order.status == OrderStatus.awaiting_payment,
@@ -87,12 +87,12 @@ async def auto_expire_orders():
                         print(f"Failed to cancel payment link {order.razorpay_payment_link_id} for order {order.id}: {e}")
                 
                 student_phone = order.phone_number or "+19876543210"
-                msg = f"Your payment window for order #{str(order.id)[-6:].upper()} has closed. Please re-order if you still wish to purchase."
+                msg = f"Your payment window for order #{order.order_number} has closed. Please re-order if you still wish to purchase."
                 await send_whatsapp_message(student_phone, msg)
                 
             if expired_payment_orders:
                 print(f"Auto-expired {len(expired_payment_orders)} unpaid orders.")
-
+ 
             # 3. Pickup Timeout Expiry Check (Abandoned)
             stmt_pickup = select(Order).where(
                 Order.status == OrderStatus.ready,
@@ -114,8 +114,7 @@ async def auto_expire_orders():
                 manager.notify(order.shop_id, "refresh")
                 
                 student_phone = order.phone_number or "+19876543210"
-                order_ref = str(order.id)[-6:].upper()
-                msg = f"Your order #{order_ref} was not collected within the pickup window and has been marked as unclaimed. Please contact the shop if this is a mistake."
+                msg = f"Your order #{order.order_number} was not collected within the pickup window and has been marked as unclaimed. Please contact the shop if this is a mistake."
                 await send_whatsapp_message(student_phone, msg)
                 
             if abandoned_orders:

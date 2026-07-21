@@ -9,6 +9,7 @@
   <!-- Lucide Icons & Chart.js CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
 </head>
 <body>
 
@@ -139,7 +140,12 @@
         <div>
           <div class="section-title">
             <h3><i data-lucide="check-circle-2" class="icon-blue"></i> Ready for Pickup</h3>
-            <span class="badge badge-blue" id="ready-count">0</span>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <button class="btn btn-scan-qr" onclick="openScanner()" style="display: flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 0.8rem; background: var(--blue); color: #fff; border: none; border-radius: 6px; font-weight: 700; cursor: pointer;">
+                <i data-lucide="scan" style="width: 14px; height: 14px; stroke-width: 2.5;"></i> Scan QR
+              </button>
+              <span class="badge badge-blue" id="ready-count">0</span>
+            </div>
           </div>
           <div class="order-list" id="ready-orders-list">
             <!-- Skeletons will show initially -->
@@ -535,7 +541,7 @@ document.getElementById('accepting-checkbox').addEventListener('change', async (
 // ── Order Rendering ──────────────────────────────────────
 
 function renderOrderCard(order, type) {
-  const ref = shortRef(order.id);
+  const ref = order.order_number ? '#' + order.order_number : shortRef(order.id);
   const time = formatTime(order.created_at);
   const items = order.order_items || [];
   const total = items.reduce((s, i) => s + i.qty * parseFloat(i.price_at_order_time), 0);
@@ -1273,6 +1279,135 @@ async function deleteMenuItem(id) {
   }
 }
 
+// ── QR Code Camera Scanner ────────────────────────────────
+
+let html5QrScanner = null;
+let recentlyScannedTokens = new Set();
+let isScanProcessing = false;
+
+function playSuccessBeep() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1000, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.12);
+  } catch (_) {}
+}
+
+function openScanner() {
+  document.getElementById('scanner-modal').style.display = 'flex';
+  document.getElementById('scanner-status').textContent = 'Initialising camera...';
+  document.getElementById('scanner-status').className = 'status-text';
+  
+  recentlyScannedTokens.clear();
+  isScanProcessing = false;
+
+  html5QrScanner = new Html5Qrcode("qr-reader");
+  const config = { 
+    fps: 15, 
+    qrbox: { width: 250, height: 250 },
+    aspectRatio: 1.0
+  };
+
+  html5QrScanner.start(
+    { facingMode: "environment" }, 
+    config, 
+    onScanSuccess,
+    onScanFailure
+  ).then(() => {
+    document.getElementById('scanner-status').textContent = 'Camera active. Point at receipt QR.';
+  }).catch(err => {
+    console.error("Camera open error:", err);
+    document.getElementById('scanner-status').textContent = 'Camera permission denied or not found.';
+    document.getElementById('scanner-status').className = 'status-text error';
+  });
+}
+
+function closeScanner() {
+  if (html5QrScanner) {
+    html5QrScanner.stop().then(() => {
+      html5QrScanner = null;
+      document.getElementById('scanner-modal').style.display = 'none';
+    }).catch(err => {
+      console.error("Camera stop error:", err);
+      html5QrScanner = null;
+      document.getElementById('scanner-modal').style.display = 'none';
+    });
+  } else {
+    document.getElementById('scanner-modal').style.display = 'none';
+  }
+}
+
+async function onScanSuccess(decodedText, decodedResult) {
+  if (isScanProcessing) return;
+
+  let payload;
+  try {
+    payload = JSON.parse(decodedText);
+    if (!payload.order_id || !payload.token) throw new Error("Missing params");
+  } catch (e) {
+    return; // Ignore non-receipt QR codes
+  }
+
+  if (recentlyScannedTokens.has(payload.token)) {
+    return;
+  }
+  recentlyScannedTokens.add(payload.token);
+
+  isScanProcessing = true;
+  document.getElementById('scanner-status').textContent = 'Verifying security token...';
+  document.getElementById('scanner-status').className = 'status-text loading';
+
+  playSuccessBeep();
+
+  const container = document.getElementById('qr-reader-container');
+  container.classList.add('flash-success');
+  setTimeout(() => container.classList.remove('flash-success'), 1000);
+
+  try {
+    const resp = await apiFetch('/orders/verify-pickup', {
+      method: 'POST',
+      body: JSON.stringify({ order_id: payload.order_id, token: payload.token })
+    });
+
+    if (resp.ok) {
+      const result = await resp.json();
+      document.getElementById('scanner-status').textContent = `Success! Order #${result.order_number} verified.`;
+      document.getElementById('scanner-status').className = 'status-text success';
+      showToast(`Order #${result.order_number} verified & picked up!`, 'success');
+      refreshOrders();
+    } else {
+      const errData = await resp.json().catch(() => ({}));
+      const msg = errData.detail || 'Verification failed';
+      document.getElementById('scanner-status').textContent = msg;
+      document.getElementById('scanner-status').className = 'status-text error';
+      showToast(msg, 'error');
+    }
+  } catch (err) {
+    document.getElementById('scanner-status').textContent = 'Network connection error';
+    document.getElementById('scanner-status').className = 'status-text error';
+    showToast('Network error verifying pickup', 'error');
+  }
+
+  setTimeout(() => {
+    isScanProcessing = false;
+    if (html5QrScanner) {
+      document.getElementById('scanner-status').textContent = 'Point at next receipt QR.';
+      document.getElementById('scanner-status').className = 'status-text';
+    }
+  }, 1500);
+}
+
+function onScanFailure(error) {
+  // Frame decoding failed, normal behaviour
+}
+
 // ── Init on page load ────────────────────────────────────
 
 (function init() {
@@ -1282,5 +1417,21 @@ async function deleteMenuItem(id) {
 })();
 
 </script>
+<!-- ===== QR Scanner Modal Overlay ===== -->
+<div id="scanner-modal" class="scanner-modal" style="display: none;">
+  <div class="scanner-content">
+    <div class="scanner-header">
+      <h4>Scan Student Receipt QR</h4>
+      <button class="scanner-close-btn" onclick="closeScanner()">×</button>
+    </div>
+    <div id="qr-reader-container">
+      <div id="qr-reader"></div>
+    </div>
+    <div class="scanner-footer">
+      <p id="scanner-status">Point camera at receipt QR code</p>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>

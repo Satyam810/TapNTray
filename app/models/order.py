@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from sqlalchemy import String, DateTime, ForeignKey, Enum, Numeric
+from sqlalchemy import String, DateTime, ForeignKey, Enum, Numeric, Integer
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text, func
@@ -45,6 +45,9 @@ class Order(Base):
         server_default=func.now(),
         onupdate=func.now()
     )
+
+    order_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    pickup_token: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
 
     # Relationships
     shop: Mapped["Shop"] = relationship(back_populates="orders")

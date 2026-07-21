@@ -205,7 +205,7 @@ async def accept_order(
     # Notify student
     fee = checkout_amount - item_total
     msg = (
-        f"Your order #{str(order.id)[-6:].upper()} has been accepted!\n"
+        f"Your order #{order.order_number} has been accepted!\n"
         f"Item total: Rs. {item_total:.2f} + payment processing fee: Rs. {fee:.2f} = Rs. {checkout_amount:.2f}.\n"
         f"Pay here: {short_url}\n"
         f"This link expires in {settings.PAYMENT_WINDOW_MINUTES} minutes."
@@ -269,7 +269,7 @@ async def reject_order(
     
     # Notify student
     student_phone = order.phone_number or "+19876543210"
-    msg = f"Sorry, your order #{str(order.id)[-6:].upper()} has been rejected by the vendor."
+    msg = f"Sorry, your order #{order.order_number} has been rejected by the vendor."
     await send_whatsapp_message(student_phone, msg)
     
     return order
@@ -329,7 +329,11 @@ async def mark_order_ready(
     
     # Notify student
     student_phone = order.phone_number or "+19876543210"
-    msg = f"Your order #{str(order.id)[-6:].upper()} is ready! Please collect it from the counter."
+    receipt_url = f"https://tapntray.onrender.com/receipt/{order.id}"
+    msg = (
+        f"Your order #{order.order_number} is ready!\n"
+        f"Show this QR code to collect your food:\n{receipt_url}"
+    )
     await send_whatsapp_message(student_phone, msg)
     
     return order
@@ -389,9 +393,8 @@ async def mark_order_picked_up(
     
     # Notify student with TWO separate sequential WhatsApp messages
     student_phone = order.phone_number or "+19876543210"
-    order_ref = str(order.id)[-6:].upper()
     
-    msg1 = f"Your order #{order_ref} has been successfully picked up. Thanks for using TapNTray!"
+    msg1 = f"Your order #{order.order_number} has been successfully picked up. Thanks for using TapNTray!"
     msg2 = "Enjoy your meal! 🍽️ Hope to see you again soon."
     
     await send_whatsapp_message(student_phone, msg1)
@@ -454,8 +457,7 @@ async def mark_order_abandoned(
     
     # Notify student
     student_phone = order.phone_number or "+19876543210"
-    order_ref = str(order.id)[-6:].upper()
-    msg = f"Your order #{order_ref} was not collected within the pickup window and has been marked as unclaimed. Please contact the shop if this is a mistake."
+    msg = f"Your order #{order.order_number} was not collected within the pickup window and has been marked as unclaimed. Please contact the shop if this is a mistake."
     await send_whatsapp_message(student_phone, msg)
     
     return order
@@ -521,3 +523,288 @@ async def dev_mark_order_paid(
     order = (await db.execute(stmt)).scalar_one()
     
     return order
+
+# ── PUBLIC RECEIPT & QR VERIFICATION ENDPOINTS ───────────────────
+
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel
+import json
+
+class VerifyPickupPayload(BaseModel):
+    order_id: uuid.UUID
+    token: str
+
+@router.get("/receipt/{order_id}", response_class=HTMLResponse)
+async def get_receipt(order_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+    """
+    Public student receipt page displaying order items and a dynamic QR code for pickup verification.
+    """
+    stmt = (
+        select(Order)
+        .where(Order.id == order_id)
+        .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item), selectinload(Order.shop))
+    )
+    order = (await db.execute(stmt)).scalar_one_or_none()
+    if not order:
+        return HTMLResponse("<h1>Order not found</h1>", status_code=404)
+        
+    items_html = ""
+    subtotal = Decimal("0.0")
+    for item in order.order_items:
+        item_total = item.qty * item.price_at_order_time
+        subtotal += item_total
+        items_html += f"""
+        <div class="item-row">
+            <span class="item-name">{item.menu_item.name} <span class="item-qty">x {item.qty}</span></span>
+            <span class="item-price">₹{item_total:.2f}</span>
+        </div>
+        """
+        
+    html_content = f"""
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Order Receipt - Tap N Tray</title>
+        <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+        <style>
+            :root {{
+                --bg: #090b11;
+                --bg-card: #151821;
+                --text: #ffffff;
+                --text-muted: #94a3b8;
+                --accent: #10b981;
+                --border: rgba(255, 255, 255, 0.08);
+            }}
+            * {{
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }}
+            body {{
+                font-family: 'Outfit', sans-serif;
+                background-color: var(--bg);
+                color: var(--text);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                min-height: 100vh;
+                padding: 20px;
+            }}
+            .receipt-card {{
+                background-color: var(--bg-card);
+                border: 1px solid var(--border);
+                border-radius: 20px;
+                padding: 32px 24px;
+                width: 100%;
+                max-width: 400px;
+                box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                position: relative;
+            }}
+            .brand-logo {{
+                font-size: 1.4rem;
+                font-weight: 800;
+                color: var(--accent);
+                margin-bottom: 24px;
+                letter-spacing: -0.02em;
+            }}
+            .qr-container {{
+                background: #ffffff;
+                padding: 16px;
+                border-radius: 16px;
+                margin-bottom: 24px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }}
+            .order-number {{
+                font-size: 2.2rem;
+                font-weight: 800;
+                color: #ffffff;
+                margin-bottom: 4px;
+                letter-spacing: -0.03em;
+            }}
+            .shop-name {{
+                font-size: 1rem;
+                color: var(--text-muted);
+                margin-bottom: 28px;
+                font-weight: 600;
+            }}
+            .divider {{
+                width: 100%;
+                height: 1px;
+                border-top: 1px dashed var(--border);
+                margin: 20px 0;
+            }}
+            .items-list {{
+                width: 100%;
+                margin-bottom: 16px;
+            }}
+            .item-row {{
+                display: flex;
+                justify-content: space-between;
+                font-size: 0.95rem;
+                margin-bottom: 12px;
+                color: var(--text-muted);
+            }}
+            .item-name {{
+                color: #e2e8f0;
+            }}
+            .item-qty {{
+                font-weight: 600;
+                color: var(--accent);
+                margin-left: 6px;
+            }}
+            .total-row {{
+                width: 100%;
+                display: flex;
+                justify-content: space-between;
+                font-size: 1.2rem;
+                font-weight: 800;
+                color: #ffffff;
+            }}
+            .status-badge {{
+                margin-top: 24px;
+                background: rgba(16, 185, 129, 0.1);
+                border: 1px solid rgba(16, 185, 129, 0.2);
+                color: var(--accent);
+                padding: 8px 16px;
+                border-radius: 50px;
+                font-size: 0.85rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+            }}
+            .status-badge.picked-up {{
+                background: rgba(148, 163, 184, 0.1);
+                border: 1px solid rgba(148, 163, 184, 0.2);
+                color: var(--text-muted);
+            }}
+            .status-badge.abandoned {{
+                background: rgba(244, 63, 94, 0.1);
+                border: 1px solid rgba(244, 63, 94, 0.2);
+                color: #f43f5e;
+            }}
+        </style>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    </head>
+    <body>
+        <div class="receipt-card">
+            <div class="brand-logo">TAP N TRAY</div>
+            
+            {"<div class='qr-container'><canvas id='qr-code'></canvas></div>" if order.status == OrderStatus.ready else ""}
+            
+            <div class="order-number">Order #{order.order_number or "N/A"}</div>
+            <div class="shop-name">{order.shop.name}</div>
+            
+            <div class="divider"></div>
+            
+            <div class="items-list">
+                {items_html}
+            </div>
+            
+            <div class="divider"></div>
+            
+            <div class="total-row">
+                <span>Total Amount</span>
+                <span>₹{subtotal:.2f}</span>
+            </div>
+            
+            <div class="status-badge {order.status.value.replace('_', '-')}">
+                {order.status.value.replace('_', ' ')}
+            </div>
+        </div>
+        
+        <script>
+            const qrVal = {json.dumps({"order_id": str(order.id), "token": order.pickup_token})};
+            if (document.getElementById('qr-code')) {{
+                new QRious({{
+                    element: document.getElementById('qr-code'),
+                    value: qrVal,
+                    size: 200,
+                    background: '#ffffff',
+                    foreground: '#090b11',
+                    level: 'H'
+                }});
+            }}
+        </script>
+    </body>
+    </html>
+    """
+    return HTMLResponse(content=html_content)
+
+@router.post("/verify-pickup")
+async def verify_pickup_order(
+    payload: VerifyPickupPayload,
+    staff: Staff = Depends(get_current_staff),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Verifies a pickup QR token for a ready order.
+    Requires authenticated staff member. Transitions status to picked_up and commits.
+    """
+    stmt = (
+        select(Order)
+        .where(Order.id == payload.order_id)
+        .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
+    )
+    order = (await db.execute(stmt)).scalar_one_or_none()
+    
+    if not order:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Order not found"
+        )
+        
+    verify_order_ownership(order, staff)
+    
+    if order.status == OrderStatus.picked_up:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Order has already been picked up!"
+        )
+        
+    if order.status != OrderStatus.ready:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cannot verify pickup. Order is currently {order.status.value}."
+        )
+        
+    if not order.pickup_token or order.pickup_token != payload.token:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid pickup token! Security verification failed."
+        )
+        
+    order.status = OrderStatus.picked_up
+    
+    # Write audit log
+    audit = AuditLog(
+        order_id=order.id,
+        staff_id=staff.id,
+        action="picked_up"
+    )
+    db.add(audit)
+    await db.commit()
+    
+    # Notify live dashboard of changes
+    manager.notify(order.shop_id, "refresh")
+    
+    # Send closing messages via WhatsApp
+    student_phone = order.phone_number or "+19876543210"
+    msg1 = f"Your order #{order.order_number} has been successfully picked up. Thanks for using TapNTray!"
+    msg2 = "Enjoy your meal! 🍽️ Hope to see you again soon."
+    
+    await send_whatsapp_message(student_phone, msg1)
+    await send_whatsapp_message(student_phone, msg2)
+    
+    return {
+        "status": "success",
+        "order_number": order.order_number,
+        "items": [f"{i.qty}x {i.menu_item.name}" for i in order.order_items]
+    }
