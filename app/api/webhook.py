@@ -180,6 +180,8 @@ async def handle_welcome_flow(phone_number: str, db: AsyncSession) -> str:
         state.selected_shop_id = None
         state.cart_json = None
         state.updated_at = datetime.now(timezone.utc)
+        flag_modified(state, "updated_at")
+        flag_modified(state, "current_step")
     else:
         state = ConversationState(
             phone_number=phone_number,
@@ -266,6 +268,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
     # Touch updated_at for active interaction
     state.updated_at = datetime.now(timezone.utc)
+    flag_modified(state, "updated_at")
 
     current_step = state.current_step
     logger.info(f"[{phone_number}] Processing step '{current_step}' | text='{message_text}' | cart_json={state.cart_json}")
@@ -309,6 +312,8 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             reply += f"{idx}. {shop.name}\n"
 
         state.current_step = "awaiting_shop"
+        flag_modified(state, "current_step")
+        flag_modified(state, "selected_food_court_id")
         await db.commit()
         await send_whatsapp_message(phone_number, reply)
         return {"status": "ok", "response": reply}
@@ -333,6 +338,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
         selected_shop = shops[selection[0] - 1]
         state.selected_shop_id = selected_shop.id
+        flag_modified(state, "selected_shop_id")
 
         # Check if selected shop is Vishal Dhaba (requires category selection flow)
         if selected_shop.id == VISHAL_DHABA_ID:
@@ -407,6 +413,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             reply += f"{idx}. {item.name} - Rs. {item.current_price:.2f}\n"
 
         state.current_step = "awaiting_menu_selection"
+        flag_modified(state, "current_step")
         await db.commit()
         await send_whatsapp_message(phone_number, reply)
         return {"status": "ok", "response": reply}
@@ -453,6 +460,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             summary += "\nReply YES to place this order, or reply with anything else to cancel."
 
             state.current_step = "awaiting_confirmation"
+            flag_modified(state, "current_step")
             await db.commit()
             await send_whatsapp_message(phone_number, summary)
             return {"status": "ok", "response": summary}
@@ -484,9 +492,6 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         logger.info(f"[{phone_number}] Added item {selected_item.name} (qty={qty}). Updated cart_json={state.cart_json}")
 
         reply = f"Added {qty} x {selected_item.name} to your cart.\nReply with another item number and quantity, or reply 'done' to confirm your order."
-        await send_whatsapp_message(phone_number, reply)
-        return {"status": "ok", "response": reply}
-
         await send_whatsapp_message(phone_number, reply)
         return {"status": "ok", "response": reply}
 
