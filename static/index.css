@@ -867,7 +867,7 @@ summary:hover {
   -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 28px;
+  padding: 16px 20px;
   transition: all var(--transition);
   opacity: 1;
   transform: translateY(0);
@@ -895,86 +895,65 @@ summary:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
   flex-wrap: wrap;
   gap: 8px;
 }
 
 .order-ref {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 800;
   color: var(--accent);
   font-family: monospace;
 }
 
 .order-time {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
 }
 
-.order-items-list {
-  list-style: none;
-  margin-bottom: 24px;
-}
-
-.order-items-list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-  font-size: 0.98rem;
-}
-
-.order-items-list li:last-child {
-  border-bottom: none;
-}
-
-.item-name {
+.order-items-summary {
+  font-size: 0.92rem;
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.4;
+  margin-bottom: 14px;
+}
+
+.item-summary-tag {
+  color: #e2e8f0;
 }
 
 .item-qty {
-  color: var(--text-secondary);
-  font-weight: 500;
+  color: var(--accent);
+  font-weight: 700;
 }
 
-.item-price {
-  color: var(--text-secondary);
-  font-weight: 500;
-}
-
-.order-total {
+.order-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: 18px;
+  padding-top: 12px;
   border-top: 1px solid var(--border);
-  margin-bottom: 24px;
+  margin-top: 12px;
 }
 
-.order-total span:first-child {
-  font-weight: 700;
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.order-total span:last-child {
+.order-total-price {
   font-weight: 800;
-  font-size: 1.25rem;
+  font-size: 1.15rem;
   color: #fff;
+  letter-spacing: -0.01em;
 }
 
 .order-actions {
   display: flex;
-  gap: 14px;
+  gap: 8px;
 }
 
 .order-actions .btn {
-  flex: 1;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  border-radius: 6px;
 }
 
 .empty-state {

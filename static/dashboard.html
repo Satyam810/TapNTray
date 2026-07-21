@@ -546,15 +546,11 @@ function renderOrderCard(order, type) {
   const items = order.order_items || [];
   const total = items.reduce((s, i) => s + i.qty * parseFloat(i.price_at_order_time), 0);
 
-  let itemsHtml = items.map(i => `
-    <li>
-      <span>
-        <span class="item-name">${escHtml(i.menu_item.name)}</span>
-        <span class="item-qty"> × ${i.qty}</span>
-      </span>
-      <span class="item-price">₹${(i.qty * parseFloat(i.price_at_order_time)).toFixed(2)}</span>
-    </li>
-  `).join('');
+  const itemsSummary = items.map(i => `
+    <span class="item-summary-tag">
+      <span class="item-qty">${i.qty}×</span> ${escHtml(i.menu_item.name)}
+    </span>
+  `).join(', ');
 
   let actionsHtml = '';
   if (type === 'pending') {
@@ -573,8 +569,8 @@ function renderOrderCard(order, type) {
   } else if (type === 'ready') {
     actionsHtml = `
       <div class="order-actions">
-        <button class="btn btn-picked-up" onclick="markPickedUp('${order.id}')">✓ Mark Picked Up</button>
-        <button class="btn btn-abandoned" onclick="markAbandoned('${order.id}')">Mark Not Delivered</button>
+        <button class="btn btn-picked-up" onclick="markPickedUp('${order.id}')">✓ Picked Up</button>
+        <button class="btn btn-abandoned" onclick="markAbandoned('${order.id}')">Void</button>
       </div>
     `;
   }
@@ -585,12 +581,11 @@ function renderOrderCard(order, type) {
         <span class="order-ref">${ref}</span>
         <span class="order-time">${time}</span>
       </div>
-      <ul class="order-items-list">${itemsHtml}</ul>
-      <div class="order-total">
-        <span>Total</span>
-        <span>₹${total.toFixed(2)}</span>
+      <div class="order-items-summary">${itemsSummary || '<span class="text-muted">No items</span>'}</div>
+      <div class="order-footer">
+        <span class="order-total-price">₹${total.toFixed(2)}</span>
+        ${actionsHtml}
       </div>
-      ${actionsHtml}
     </div>
   `;
 }
