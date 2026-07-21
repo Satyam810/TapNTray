@@ -25,6 +25,7 @@ class OrderResponse(BaseModel):
     phone_number: str | None
     shop_id: UUID
     status: str
+    order_number: int | None
     pickup_code: str | None
     pickup_time: datetime | None
     razorpay_payment_link_id: str | None
