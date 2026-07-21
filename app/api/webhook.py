@@ -461,33 +461,53 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             active_cart = get_cart_items(state.cart_json)
             logger.info(f"[{phone_number}] Processing 'done'. cart_json={state.cart_json}, active_cart={active_cart}")
             if not active_cart:
-                reply = "Your cart is empty! Select at least one item by number first, or reply 'done' to review your cart."
+                reply = "Your cart is empty! Select at least one item by number first."
                 await send_whatsapp_message(phone_number, reply)
                 return {"status": "ok", "response": reply}
 
-            # Generate order summary
-            summary = "Order Summary:\n"
-            total = 0.0
-            
-            # Fetch shop details
-            shop = await db.get(Shop, state.selected_shop_id)
-            shop_name = shop.name if shop else "Shop"
+            # Create Order directly
+            next_num = await get_next_order_number(db, state.selected_shop_id)
+            new_order = Order(
+                student_reg_no="PLACEHOLDER_REG_NO",
+                phone_number=phone_number,
+                shop_id=state.selected_shop_id,
+                status=OrderStatus.pending_vendor,
+                order_number=next_num,
+                pickup_token=secrets.token_urlsafe(32)
+            )
+            db.add(new_order)
+            await db.flush() # Populate new_order.id
 
+            # Write initial audit log for placement
+            placement_audit = AuditLog(
+                order_id=new_order.id,
+                staff_id=None,
+                action="placed"
+            )
+            db.add(placement_audit)
+
+            # Create OrderItems copying current prices
             for item_id_str, qty in active_cart.items():
                 item = await db.get(MenuItem, uuid.UUID(item_id_str))
                 if item:
-                    item_total = float(item.current_price) * qty
-                    total += item_total
-                    summary += f"- {qty} x {item.name} (@ Rs. {item.current_price:.2f}) = Rs. {item_total:.2f}\n"
+                    order_item = OrderItem(
+                        order_id=new_order.id,
+                        menu_item_id=item.id,
+                        qty=qty,
+                        price_at_order_time=item.current_price
+                    )
+                    db.add(order_item)
 
-            summary += f"\nTotal: Rs. {total:.2f}\n"
-            summary += "\nReply YES to place this order, or reply with anything else to cancel."
-
-            state.current_step = "awaiting_confirmation"
-            flag_modified(state, "current_step")
+            # Delete conversation state
+            await db.delete(state)
             await db.commit()
-            await send_whatsapp_message(phone_number, summary)
-            return {"status": "ok", "response": summary}
+
+            # Trigger real-time dashboard notification
+            manager.notify(new_order.shop_id, "refresh")
+
+            reply = f"Order placed successfully!\nYour order number is #{new_order.order_number}.\nWe have notified the shop. You will receive a notification once the shop accepts your order."
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
 
         # Else, try to parse item selection
         selection = parse_item_selection(message_text)
