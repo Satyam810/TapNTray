@@ -179,13 +179,15 @@ async def handle_welcome_flow(phone_number: str, db: AsyncSession) -> str:
         state.selected_food_court_id = None
         state.selected_shop_id = None
         state.cart_json = None
+        state.updated_at = datetime.now(timezone.utc)
     else:
         state = ConversationState(
             phone_number=phone_number,
             current_step="awaiting_food_court",
             selected_food_court_id=None,
             selected_shop_id=None,
-            cart_json=None
+            cart_json=None,
+            updated_at=datetime.now(timezone.utc)
         )
         db.add(state)
 
@@ -261,6 +263,9 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             reply = await handle_welcome_flow(phone_number, db)
             return {"status": "ok", "response": reply}
 
+
+    # Touch updated_at for active interaction
+    state.updated_at = datetime.now(timezone.utc)
 
     current_step = state.current_step
     logger.info(f"[{phone_number}] Processing step '{current_step}' | text='{message_text}' | cart_json={state.cart_json}")
