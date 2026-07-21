@@ -10,3 +10,4 @@ class OrderStatus(str, enum.Enum):
     preparing = "preparing"
     ready = "ready"
     picked_up = "picked_up"
+    abandoned = "abandoned"

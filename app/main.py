@@ -10,6 +10,7 @@ from app.core.database import AsyncSessionLocal
 from app.models import Order, OrderStatus, AuditLog
 from app.services.whatsapp import send_whatsapp_message
 from app.services.payment import cancel_razorpay_payment_link
+from app.core.events import manager
 
 # Import routers
 from app.api.health import router as health_router
@@ -27,10 +28,13 @@ async def auto_expire_orders():
     1. Check for orders with status pending_vendor created more than 2 minutes ago, and marks them as auto-expired.
     2. Check for orders with status awaiting_payment whose payment window has closed (updated_at > PAYMENT_WINDOW_MINUTES),
        marks them payment_expired, and cancels their Razorpay payment links.
+    3. Check for orders with status ready whose pickup window has closed (updated_at > ORDER_PICKUP_TIMEOUT_MINUTES),
+       marks them abandoned, notifies live dashboard, and alerts the customer via WhatsApp.
     """
     now_utc = datetime.now(timezone.utc)
     cutoff_vendor = now_utc - timedelta(minutes=2)
     cutoff_payment = now_utc - timedelta(minutes=settings.PAYMENT_WINDOW_MINUTES)
+    cutoff_pickup = now_utc - timedelta(minutes=settings.ORDER_PICKUP_TIMEOUT_MINUTES)
     
     async with AsyncSessionLocal() as db:
         try:
@@ -88,8 +92,36 @@ async def auto_expire_orders():
                 
             if expired_payment_orders:
                 print(f"Auto-expired {len(expired_payment_orders)} unpaid orders.")
+
+            # 3. Pickup Timeout Expiry Check (Abandoned)
+            stmt_pickup = select(Order).where(
+                Order.status == OrderStatus.ready,
+                Order.updated_at < cutoff_pickup
+            )
+            res_pickup = await db.execute(stmt_pickup)
+            abandoned_orders = res_pickup.scalars().all()
+            
+            for order in abandoned_orders:
+                order.status = OrderStatus.abandoned
+                audit = AuditLog(
+                    order_id=order.id,
+                    staff_id=None,
+                    action="abandoned"
+                )
+                db.add(audit)
                 
-            if expired_vendor_orders or expired_payment_orders:
+                # Notify live dashboard of changes (removes order from Ready list)
+                manager.notify(order.shop_id, "refresh")
+                
+                student_phone = order.phone_number or "+19876543210"
+                order_ref = str(order.id)[-6:].upper()
+                msg = f"Your order #{order_ref} was not collected within the pickup window and has been marked as unclaimed. Please contact the shop if this is a mistake."
+                await send_whatsapp_message(student_phone, msg)
+                
+            if abandoned_orders:
+                print(f"Auto-marked {len(abandoned_orders)} ready orders as abandoned.")
+                
+            if expired_vendor_orders or expired_payment_orders or abandoned_orders:
                 await db.commit()
                 
         except Exception as e:

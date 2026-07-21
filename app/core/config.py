@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     RAZORPAY_WEBHOOK_SECRET: str = "rzp_webhook_placeholder"
     PAYMENT_GATEWAY_FEE_RATE: float = 0.0236
     PAYMENT_WINDOW_MINUTES: int = 3
+    ORDER_PICKUP_TIMEOUT_MINUTES: int = 30
     ENV: str = "production"
 
     WHATSAPP_PHONE_NUMBER_ID: str = "placeholder"

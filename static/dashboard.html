@@ -184,6 +184,7 @@
           <option value="rejected">Rejected</option>
           <option value="marked_ready">Marked Ready</option>
           <option value="picked_up">Picked Up</option>
+          <option value="abandoned">Abandoned</option>
           <option value="auto_expired">Auto Expired</option>
           <option value="payment_expired">Payment Expired</option>
           <option value="payment_confirmed">Payment Confirmed</option>
@@ -554,6 +555,7 @@ function renderOrderCard(order, type) {
     actionsHtml = `
       <div class="order-actions">
         <button class="btn btn-picked-up" onclick="markPickedUp('${order.id}')">✓ Mark Picked Up</button>
+        <button class="btn btn-abandoned" onclick="markAbandoned('${order.id}')">Mark Not Delivered</button>
       </div>
     `;
   }
@@ -780,6 +782,25 @@ async function markPickedUp(orderId) {
       } else {
         const data = await resp.json().catch(() => ({}));
         showToast(data.detail || 'Failed to mark picked up', 'error');
+        await refreshOrders();
+      }
+    } catch (_) {
+      showToast('Network error', 'error');
+      await refreshOrders();
+    }
+  });
+}
+
+async function markAbandoned(orderId) {
+  await animateExitAndRun(orderId, 'btn-abandoned', async () => {
+    try {
+      const resp = await apiFetch(`/orders/${orderId}/mark-abandoned`, { method: 'POST' });
+      if (resp.ok) {
+        showToast('Order marked as unclaimed/abandoned', 'info');
+        await refreshOrders();
+      } else {
+        const data = await resp.json().catch(() => ({}));
+        showToast(data.detail || 'Failed to mark abandoned', 'error');
         await refreshOrders();
       }
     } catch (_) {

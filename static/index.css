@@ -579,14 +579,30 @@ summary:hover {
 
 .btn-picked-up {
   height: 52px;
-  padding: 0 28px;
+  padding: 0 24px;
   background: var(--green);
   color: #fff;
-  min-width: 150px;
+  min-width: 140px;
 }
 .btn-picked-up:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(16, 185, 129, 0.25);
+}
+
+.btn-abandoned {
+  height: 52px;
+  padding: 0 16px;
+  background: rgba(244, 63, 94, 0.15);
+  border: 1px solid rgba(244, 63, 94, 0.3);
+  color: var(--red);
+  min-width: 110px;
+  font-size: 0.85rem;
+}
+.btn-abandoned:hover {
+  background: rgba(244, 63, 94, 0.25);
+  border-color: var(--red);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(244, 63, 94, 0.25);
 }
 
 .login-error {
@@ -1074,6 +1090,7 @@ summary:hover {
 .action-rejected          { background: var(--red-bg); color: var(--red); }
 .action-marked_ready      { background: var(--blue-bg); color: var(--blue); }
 .action-picked_up         { background: var(--green-bg); color: var(--green); }
+.action-abandoned         { background: var(--red-bg); color: var(--red); }
 .action-auto_expired      { background: var(--orange-bg); color: var(--orange); }
 .action-payment_expired   { background: var(--orange-bg); color: var(--orange); }
 .action-payment_confirmed { background: var(--green-bg); color: var(--green); }

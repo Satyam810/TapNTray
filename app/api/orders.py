@@ -399,6 +399,67 @@ async def mark_order_picked_up(
     
     return order
 
+@router.post("/{order_id}/mark-abandoned", response_model=OrderResponse)
+async def mark_order_abandoned(
+    order_id: uuid.UUID,
+    staff: Staff = Depends(get_current_staff),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Marks a ready order as abandoned (manually by staff), updating its status to abandoned.
+    Records an audit log (action="abandoned", staff_id=staff.id) and notifies customer via WhatsApp.
+    """
+    stmt = (
+        select(Order)
+        .where(Order.id == order_id)
+        .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
+    )
+    order = (await db.execute(stmt)).scalar_one_or_none()
+    
+    if not order:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Order not found"
+        )
+        
+    verify_order_ownership(order, staff)
+    
+    if order.status != OrderStatus.ready:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cannot mark order as abandoned. Current status is {order.status.value}."
+        )
+        
+    order.status = OrderStatus.abandoned
+    
+    # Write audit log with staff.id
+    audit = AuditLog(
+        order_id=order.id,
+        staff_id=staff.id,
+        action="abandoned"
+    )
+    db.add(audit)
+    await db.commit()
+    
+    # Notify live dashboard of changes
+    manager.notify(order.shop_id, "refresh")
+    
+    # Re-query order to reload expired attributes and relations
+    stmt = (
+        select(Order)
+        .where(Order.id == order.id)
+        .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
+    )
+    order = (await db.execute(stmt)).scalar_one()
+    
+    # Notify student
+    student_phone = order.phone_number or "+19876543210"
+    order_ref = str(order.id)[-6:].upper()
+    msg = f"Your order #{order_ref} was not collected within the pickup window and has been marked as unclaimed. Please contact the shop if this is a mistake."
+    await send_whatsapp_message(student_phone, msg)
+    
+    return order
+
 @router.post("/{order_id}/dev-mark-paid", response_model=OrderResponse)
 async def dev_mark_order_paid(
     order_id: uuid.UUID,
