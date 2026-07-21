@@ -10,9 +10,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete
 from sqlalchemy.orm import selectinload
 
+import copy
+from sqlalchemy.orm.attributes import flag_modified
 from app.core.config import settings
 from app.core.database import get_db
 from app.models import FoodCourt, Shop, MenuItem, Order, OrderStatus, OrderItem, ConversationState, AuditLog
+
 from app.services.whatsapp import send_whatsapp_message
 from app.core.events import manager
 
@@ -236,6 +239,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         return {"status": "ok", "response": reply}
 
     current_step = state.current_step
+    logger.info(f"[{phone_number}] Processing step '{current_step}' | text='{message_text}' | cart_json={state.cart_json}")
 
     # 2. State Machine Logic
     if current_step == "awaiting_food_court":
@@ -309,6 +313,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
             state.current_step = "awaiting_category"
             state.cart_json = {}
+            flag_modified(state, "cart_json")
             await db.commit()
             await send_whatsapp_message(phone_number, reply)
             return {"status": "ok", "response": reply}
@@ -330,6 +335,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
         state.current_step = "awaiting_menu_selection"
         state.cart_json = {}
+        flag_modified(state, "cart_json")
         await db.commit()
         await send_whatsapp_message(phone_number, reply)
         return {"status": "ok", "response": reply}
@@ -345,12 +351,13 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
         category_name = CATEGORIES[cat_key]
 
-        # Store selected category in cart_json
-        cart = dict(state.cart_json or {})
+        # Store selected category in cart_json using deepcopy
+        cart = copy.deepcopy(state.cart_json or {})
         cart["selected_category"] = cat_key
         if "items" not in cart:
             cart["items"] = {}
         state.cart_json = cart
+        flag_modified(state, "cart_json")
 
         # Fetch active menu items for selected shop
         menu_stmt = select(MenuItem).where(MenuItem.shop_id == state.selected_shop_id, MenuItem.is_active == True).order_by(MenuItem.created_at)
@@ -380,7 +387,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         menu_stmt = select(MenuItem).where(MenuItem.shop_id == state.selected_shop_id, MenuItem.is_active == True).order_by(MenuItem.created_at)
         all_items = (await db.execute(menu_stmt)).scalars().all()
 
-        cart = dict(state.cart_json or {})
+        cart = copy.deepcopy(state.cart_json or {})
         selected_cat = cart.get("selected_category")
         
         # Filter items if categorized flow is active
@@ -392,8 +399,9 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         # Handle 'done' to finalize ordering phase
         if message_text.strip().lower() == "done":
             active_cart = get_cart_items(state.cart_json)
+            logger.info(f"[{phone_number}] Processing 'done'. cart_json={state.cart_json}, active_cart={active_cart}")
             if not active_cart:
-                reply = "Your cart is empty! Select at least one item by number first, or reply 'done' to cancel."
+                reply = "Your cart is empty! Select at least one item by number first, or reply 'done' to review your cart."
                 await send_whatsapp_message(phone_number, reply)
                 return {"status": "ok", "response": reply}
 
@@ -432,7 +440,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         selected_item = items[selection[0] - 1]
         qty = selection[1]
 
-        # Add to cart
+        # Add to cart using deepcopy & flag_modified
         item_id_str = str(selected_item.id)
         if "items" in cart or state.selected_shop_id == VISHAL_DHABA_ID:
             if "items" not in cart:
@@ -442,9 +450,14 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             cart[item_id_str] = cart.get(item_id_str, 0) + qty
 
         state.cart_json = cart
+        flag_modified(state, "cart_json")
         await db.commit()
+        logger.info(f"[{phone_number}] Added item {selected_item.name} (qty={qty}). Updated cart_json={state.cart_json}")
 
         reply = f"Added {qty} x {selected_item.name} to your cart.\nReply with another item number and quantity, or reply 'done' to confirm your order."
+        await send_whatsapp_message(phone_number, reply)
+        return {"status": "ok", "response": reply}
+
         await send_whatsapp_message(phone_number, reply)
         return {"status": "ok", "response": reply}
 
