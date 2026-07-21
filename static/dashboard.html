@@ -134,6 +134,17 @@
             <!-- Skeletons will show initially -->
           </div>
         </div>
+
+        <!-- Ready for Pickup Column -->
+        <div>
+          <div class="section-title">
+            <h3><i data-lucide="check-circle-2" class="icon-blue"></i> Ready for Pickup</h3>
+            <span class="badge badge-blue" id="ready-count">0</span>
+          </div>
+          <div class="order-list" id="ready-orders-list">
+            <!-- Skeletons will show initially -->
+          </div>
+        </div>
       </div>
     </div>
 
@@ -172,6 +183,7 @@
           <option value="confirmed">Confirmed</option>
           <option value="rejected">Rejected</option>
           <option value="marked_ready">Marked Ready</option>
+          <option value="picked_up">Picked Up</option>
           <option value="auto_expired">Auto Expired</option>
           <option value="payment_expired">Payment Expired</option>
           <option value="payment_confirmed">Payment Confirmed</option>
@@ -352,6 +364,7 @@ function shortRef(id) {
 function showSkeletons() {
   document.getElementById('pending-orders-list').innerHTML = skeletonHtml + skeletonHtml;
   document.getElementById('confirmed-orders-list').innerHTML = skeletonHtml + skeletonHtml;
+  document.getElementById('ready-orders-list').innerHTML = skeletonHtml + skeletonHtml;
 }
 
 // ── Audio Alert ──────────────────────────────────────────
@@ -537,6 +550,12 @@ function renderOrderCard(order, type) {
         <button class="btn btn-ready" onclick="markReady('${order.id}')">🔔 Mark Ready</button>
       </div>
     `;
+  } else if (type === 'ready') {
+    actionsHtml = `
+      <div class="order-actions">
+        <button class="btn btn-picked-up" onclick="markPickedUp('${order.id}')">✓ Mark Picked Up</button>
+      </div>
+    `;
   }
 
   return `
@@ -563,9 +582,10 @@ function escHtml(str) {
 
 async function refreshOrders() {
   try {
-    const [pendingResp, confirmedResp] = await Promise.all([
+    const [pendingResp, confirmedResp, readyResp] = await Promise.all([
       apiFetch('/orders/pending'),
-      apiFetch('/orders/confirmed')
+      apiFetch('/orders/confirmed'),
+      apiFetch('/orders/ready')
     ]);
 
     if (pendingResp.ok) {
@@ -642,6 +662,35 @@ async function refreshOrders() {
         confirmedList.appendChild(fragment);
       }
     }
+
+    if (readyResp.ok) {
+      const readyOrders = await readyResp.json();
+      const readyList = document.getElementById('ready-orders-list');
+      const readyCount = document.getElementById('ready-count');
+
+      readyCount.textContent = readyOrders.length;
+
+      if (readyOrders.length === 0) {
+        readyList.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon"><i data-lucide="check-circle-2"></i></div>
+            <p>No orders waiting for pickup</p>
+          </div>
+        `;
+        lucide.createIcons();
+      } else {
+        const fragment = document.createDocumentFragment();
+        readyOrders.forEach(o => {
+          const cardHtml = renderOrderCard(o, 'ready');
+          const temp = document.createElement('div');
+          temp.innerHTML = cardHtml;
+          const cardEl = temp.firstElementChild;
+          fragment.appendChild(cardEl);
+        });
+        readyList.innerHTML = '';
+        readyList.appendChild(fragment);
+      }
+    }
   } catch (err) {
     console.error('Refresh error:', err);
   }
@@ -712,6 +761,25 @@ async function markReady(orderId) {
       } else {
         const data = await resp.json().catch(() => ({}));
         showToast(data.detail || 'Failed to mark ready', 'error');
+        await refreshOrders();
+      }
+    } catch (_) {
+      showToast('Network error', 'error');
+      await refreshOrders();
+    }
+  });
+}
+
+async function markPickedUp(orderId) {
+  await animateExitAndRun(orderId, 'btn-picked-up', async () => {
+    try {
+      const resp = await apiFetch(`/orders/${orderId}/mark-picked-up`, { method: 'POST' });
+      if (resp.ok) {
+        showToast('Order marked picked up ✓', 'success');
+        await refreshOrders();
+      } else {
+        const data = await resp.json().catch(() => ({}));
+        showToast(data.detail || 'Failed to mark picked up', 'error');
         await refreshOrders();
       }
     } catch (_) {

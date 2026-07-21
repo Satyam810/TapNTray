@@ -577,6 +577,18 @@ summary:hover {
   box-shadow: 0 6px 20px rgba(59, 130, 246, 0.25);
 }
 
+.btn-picked-up {
+  height: 52px;
+  padding: 0 28px;
+  background: var(--green);
+  color: #fff;
+  min-width: 150px;
+}
+.btn-picked-up:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.25);
+}
+
 .login-error {
   background: var(--red-bg);
   border: 1px solid rgba(244, 63, 94, 0.3);
@@ -1061,6 +1073,7 @@ summary:hover {
 .action-confirmed         { background: var(--green-bg); color: var(--green); }
 .action-rejected          { background: var(--red-bg); color: var(--red); }
 .action-marked_ready      { background: var(--blue-bg); color: var(--blue); }
+.action-picked_up         { background: var(--green-bg); color: var(--green); }
 .action-auto_expired      { background: var(--orange-bg); color: var(--orange); }
 .action-payment_expired   { background: var(--orange-bg); color: var(--orange); }
 .action-payment_confirmed { background: var(--green-bg); color: var(--green); }
@@ -1216,8 +1229,8 @@ summary:hover {
 @media (min-width: 768px) {
   .orders-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 32px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
   }
 }
 
