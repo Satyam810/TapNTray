@@ -21,6 +21,7 @@ from app.api.orders import router as orders_router
 from app.api.shop import router as shop_router
 from app.api.audit_log import router as audit_log_router
 from app.api.menu import router as menu_router
+from app.api.admin import router as admin_router
 
 
 async def auto_expire_orders():
@@ -155,6 +156,7 @@ app.include_router(orders_router)
 app.include_router(shop_router)
 app.include_router(audit_log_router)
 app.include_router(menu_router)
+app.include_router(admin_router)
 
 @app.get("/receipt/{order_id}", include_in_schema=False)
 async def redirect_receipt(order_id: str):

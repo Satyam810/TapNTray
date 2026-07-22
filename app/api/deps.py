@@ -7,7 +7,7 @@ from typing import Optional
 
 from app.core.database import get_db
 from app.core.config import settings
-from app.models import Staff
+from app.models import Staff, AdminUser
 
 # Initialize security bearer scheme (auto_error=False to allow query fallback)
 security_scheme = HTTPBearer(auto_error=False)
@@ -59,3 +59,57 @@ async def get_current_staff(
         raise credentials_exception
         
     return staff
+
+async def get_current_super_admin(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_scheme),
+    token_query: Optional[str] = Query(None, alias="token"),
+    db: AsyncSession = Depends(get_db)
+) -> AdminUser:
+    """
+    Strict security dependency enforcing Super Admin RBAC role.
+    Rejects student, vendor staff, or invalid tokens with 403 Forbidden.
+    """
+    token = None
+    if credentials:
+        token = credentials.credentials
+    elif token_query:
+        token = token_query
+
+    auth_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Authentication required",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    
+    forbidden_exception = HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Forbidden: Super Admin access required",
+    )
+
+    if not token:
+        raise auth_exception
+
+    try:
+        payload = jwt.decode(
+            token,
+            settings.JWT_SECRET,
+            algorithms=[settings.JWT_ALGORITHM]
+        )
+        is_admin = payload.get("is_admin", False)
+        admin_id: str = payload.get("admin_id")
+
+        if not is_admin or not admin_id:
+            raise forbidden_exception
+    except jwt.InvalidTokenError:
+        raise auth_exception
+
+    try:
+        admin_uuid = uuid.UUID(admin_id)
+    except ValueError:
+        raise forbidden_exception
+
+    admin = await db.get(AdminUser, admin_uuid)
+    if admin is None:
+        raise forbidden_exception
+
+    return admin

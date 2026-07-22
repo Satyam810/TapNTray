@@ -8,6 +8,7 @@ from app.models.order_status import OrderStatus
 from app.models.order_item import OrderItem
 from app.models.audit_log import AuditLog
 from app.models.conversation_state import ConversationState
+from app.models.admin import AdminUser
 
 __all__ = [
     "Base",
@@ -20,4 +21,5 @@ __all__ = [
     "OrderItem",
     "AuditLog",
     "ConversationState",
+    "AdminUser",
 ]

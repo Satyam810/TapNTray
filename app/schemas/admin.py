@@ -1,0 +1,69 @@
+from pydantic import BaseModel, Field
+from decimal import Decimal
+from datetime import datetime
+from uuid import UUID
+
+class AdminLoginRequest(BaseModel):
+    username: str
+    password: str
+
+class AdminTokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+class VerifyPinRequest(BaseModel):
+    master_pin: str = Field(..., min_length=4, max_length=10)
+
+class CreateShopRequest(BaseModel):
+    name: str
+    food_court_id: UUID
+    razorpay_account_id: str | None = None
+
+class UpdateShopRequest(BaseModel):
+    name: str | None = None
+    food_court_id: UUID | None = None
+    razorpay_account_id: str | None = None
+    is_active: bool | None = None
+    is_accepting_orders: bool | None = None
+
+class CreateStaffRequest(BaseModel):
+    username: str
+    password: str
+    shop_id: UUID
+
+class ResetStaffPasswordRequest(BaseModel):
+    new_password: str
+    master_pin: str
+
+class AdminShopResponse(BaseModel):
+    id: UUID
+    name: str
+    food_court_id: UUID
+    food_court_name: str
+    razorpay_account_id: str | None
+    is_active: bool
+    is_accepting_orders: bool
+    total_orders_count: int = 0
+    total_revenue: Decimal = Decimal("0.00")
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class AdminStaffResponse(BaseModel):
+    id: UUID
+    username: str
+    shop_id: UUID
+    shop_name: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class PlatformAnalyticsResponse(BaseModel):
+    total_platform_revenue: Decimal
+    total_orders_placed: int
+    active_shops_count: int
+    total_shops_count: int
+    revenue_by_shop: list[dict]
+    orders_by_status: dict
