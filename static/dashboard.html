@@ -1453,6 +1453,7 @@ async function onScanSuccess(decodedText, decodedResult) {
     return;
   }
   recentlyScannedTokens.add(payload.token);
+  setTimeout(() => recentlyScannedTokens.delete(payload.token), 3000);
 
   isScanProcessing = true;
   document.getElementById('scanner-status').textContent = 'Verifying security token...';
