@@ -3,77 +3,146 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Tap N Tray — Pre-order food from your college canteens via WhatsApp and skip the campus queues.">
-  <title>Tap N Tray — Campus Pre-Ordering Made Simple</title>
+  <meta name="description" content="Tap N Tray — Campus WhatsApp food pre-ordering. Skip the long lines at college canteens and food courts.">
+  <title>Tap N Tray — Campus Pre-Ordering via WhatsApp</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/index.css?v=5">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css?v=6">
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
-    body {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    :root {
+      --wa-green: #25D366;
+      --wa-dark: #075e54;
+      --wa-glow: rgba(37, 211, 102, 0.35);
+      --card-bg: linear-gradient(145deg, rgba(30, 41, 59, 0.75), rgba(15, 23, 42, 0.85));
+      --card-border: rgba(255, 255, 255, 0.12);
     }
 
-    /* Premium Landing Page Layout */
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #07090e;
+      color: #ffffff;
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+
+    /* Ambient Background Glows */
+    .glow-blob-1 {
+      position: absolute;
+      top: -100px;
+      left: 20%;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(37, 211, 102, 0.12) 0%, rgba(0,0,0,0) 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glow-blob-2 {
+      position: absolute;
+      top: 400px;
+      right: 5%;
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(108, 99, 255, 0.1) 0%, rgba(0,0,0,0) 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
     .landing-wrapper {
       max-width: 1200px;
       margin: 0 auto;
       padding: 0 24px;
+      position: relative;
+      z-index: 1;
     }
     
+    /* Header Navbar */
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 28px 0;
+      padding: 24px 0;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
     
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--wa-green) 0%, #10b981 100%);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #07090e;
+      font-weight: 900;
+      font-size: 1.2rem;
+      box-shadow: 0 0 20px var(--wa-glow);
+    }
+
     .brand h1 {
-      font-size: 1.9rem;
+      font-size: 1.8rem;
       font-weight: 900;
       letter-spacing: -0.03em;
-      color: #fff;
+      color: #ffffff;
+      margin: 0;
     }
     
     .brand h1 span {
-      background: linear-gradient(135deg, #6c63ff 0%, #3b82f6 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      color: var(--wa-green);
     }
 
     .nav-actions {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 16px;
+    }
+
+    .nav-link {
+      color: #cbd5e1;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.92rem;
+      transition: color 0.2s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--wa-green);
     }
     
     .nav-btn {
       height: 44px;
-      padding: 0 22px;
+      padding: 0 20px;
       font-size: 0.9rem;
       border-radius: 10px;
       text-decoration: none;
       background: rgba(30, 41, 59, 0.8);
       color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      border: 1px solid var(--card-border);
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-weight: 700;
+      font-weight: 800;
       transition: all 0.25s ease;
       backdrop-filter: blur(10px);
     }
     
     .nav-btn:hover {
-      border-color: #6c63ff;
-      background: rgba(108, 99, 255, 0.15);
-      box-shadow: 0 0 20px rgba(108, 99, 255, 0.25);
-      transform: translateY(-1px);
+      border-color: var(--wa-green);
+      background: rgba(37, 211, 102, 0.15);
+      box-shadow: 0 0 20px var(--wa-glow);
+      transform: translateY(-2px);
     }
     
-    /* Hero layout split */
+    /* Hero Split Layout */
     .hero-split {
       display: flex;
       align-items: center;
@@ -84,21 +153,21 @@
     }
     
     .hero-text {
-      flex: 1 1 500px;
+      flex: 1 1 520px;
     }
 
     .hero-badge {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
+      gap: 10px;
+      padding: 6px 16px;
       background: rgba(37, 211, 102, 0.12);
-      border: 1px solid rgba(37, 211, 102, 0.35);
+      border: 1px solid rgba(37, 211, 102, 0.4);
       border-radius: 20px;
-      color: #25D366;
+      color: var(--wa-green);
       font-size: 0.82rem;
       font-weight: 800;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       margin-bottom: 24px;
       text-transform: uppercase;
     }
@@ -106,9 +175,9 @@
     .hero-badge .pulse-dot {
       width: 8px;
       height: 8px;
-      background: #25D366;
+      background: var(--wa-green);
       border-radius: 50%;
-      box-shadow: 0 0 10px #25D366;
+      box-shadow: 0 0 10px var(--wa-green);
       animation: pulseGlow 1.8s infinite;
     }
 
@@ -127,7 +196,7 @@
     }
     
     .hero-text h2 span {
-      background: linear-gradient(135deg, #25D366 0%, #10b981 100%);
+      background: linear-gradient(135deg, var(--wa-green) 0%, #10b981 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
@@ -138,13 +207,13 @@
       line-height: 1.75;
       margin-bottom: 36px;
       font-weight: 600;
-      max-width: 540px;
+      max-width: 560px;
     }
 
-    .hero-cta-wrapper {
+    .hero-cta-group {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 16px;
       align-items: flex-start;
     }
     
@@ -153,21 +222,21 @@
       align-items: center;
       justify-content: center;
       gap: 12px;
-      background: linear-gradient(135deg, #25D366 0%, #128c7e 100%);
+      background: linear-gradient(135deg, var(--wa-green) 0%, #128c7e 100%);
       color: #ffffff;
-      padding: 18px 36px;
-      border-radius: 12px;
+      padding: 18px 38px;
+      border-radius: 14px;
       font-weight: 800;
       font-size: 1.15rem;
       text-decoration: none;
       transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-      box-shadow: 0 10px 30px rgba(37, 211, 102, 0.35);
+      box-shadow: 0 10px 35px var(--wa-glow);
       border: 1px solid rgba(255, 255, 255, 0.2);
     }
     
     .hero-cta:hover {
       transform: translateY(-3px) scale(1.02);
-      box-shadow: 0 16px 40px rgba(37, 211, 102, 0.5);
+      box-shadow: 0 16px 45px rgba(37, 211, 102, 0.55);
       background: linear-gradient(135deg, #28e16f 0%, #149c8d 100%);
     }
 
@@ -180,8 +249,8 @@
     .trust-pills {
       display: flex;
       flex-wrap: wrap;
-      gap: 16px;
-      margin-top: 12px;
+      gap: 12px;
+      margin-top: 8px;
     }
 
     .trust-pill {
@@ -189,15 +258,15 @@
       align-items: center;
       gap: 6px;
       font-size: 0.85rem;
-      color: #cbd5e1;
+      color: #e2e8f0;
       font-weight: 700;
-      background: rgba(255, 255, 255, 0.05);
-      padding: 6px 12px;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 8px 14px;
       border-radius: 20px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
     }
 
-    /* High-Visibility Phone Simulator Widget */
+    /* High-Visibility WhatsApp Phone Widget */
     .hero-widget {
       flex: 1 1 380px;
       display: flex;
@@ -211,7 +280,7 @@
       background: #0b132b;
       border: 12px solid #1e293b;
       border-radius: 44px;
-      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.9), 0 0 40px rgba(37, 211, 102, 0.2);
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.9), 0 0 40px var(--wa-glow);
       position: relative;
       overflow: hidden;
       display: flex;
@@ -230,7 +299,7 @@
     .phone-header .avatar {
       width: 40px;
       height: 40px;
-      background: #25D366;
+      background: var(--wa-green);
       border-radius: 50%;
       display: flex;
       align-items: center;
@@ -267,7 +336,6 @@
       scroll-behavior: smooth;
     }
 
-    /* High contrast text inside chat bubbles */
     .chat-bubble {
       max-width: 88%;
       padding: 12px 16px;
@@ -303,19 +371,14 @@
       to { opacity: 1; transform: translateY(0); }
     }
     
-    /* Live Campus Food Courts Grid Section */
-    .campus-section {
-      padding: 70px 0;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
+    /* Section Headers */
     .section-header-center {
       text-align: center;
       margin-bottom: 48px;
     }
 
     .section-header-center h3 {
-      font-size: 2.3rem;
+      font-size: 2.4rem;
       font-weight: 900;
       color: #ffffff;
       letter-spacing: -0.03em;
@@ -328,6 +391,12 @@
       font-weight: 600;
     }
 
+    /* Campus Food Courts Section */
+    .campus-section {
+      padding: 70px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
     .campus-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -335,32 +404,32 @@
     }
 
     .fc-card {
-      background: linear-gradient(145deg, rgba(30, 41, 59, 0.7), rgba(15, 23, 42, 0.8));
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 16px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
       padding: 28px 24px;
       transition: all 0.3s ease;
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(14px);
     }
 
     .fc-card:hover {
-      border-color: #25D366;
-      transform: translateY(-4px);
-      box-shadow: 0 12px 30px rgba(37, 211, 102, 0.15);
+      border-color: var(--wa-green);
+      transform: translateY(-5px);
+      box-shadow: 0 12px 30px var(--wa-glow);
     }
 
     .fc-icon-badge {
-      width: 46px;
-      height: 46px;
-      border-radius: 12px;
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
       background: rgba(37, 211, 102, 0.15);
       border: 1px solid rgba(37, 211, 102, 0.3);
-      color: #25D366;
+      color: var(--wa-green);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.4rem;
-      margin-bottom: 16px;
+      font-size: 1.5rem;
+      margin-bottom: 18px;
     }
 
     .fc-card h4 {
@@ -371,8 +440,8 @@
     }
 
     .fc-card p {
-      font-size: 0.9rem;
-      color: #e2e8f0;
+      font-size: 0.92rem;
+      color: #f1f5f9;
       line-height: 1.5;
       font-weight: 600;
       margin-bottom: 16px;
@@ -381,22 +450,82 @@
     .fc-outlets-list {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
     }
 
     .fc-outlet-chip {
       background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #f8fafc;
-      font-size: 0.78rem;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+      font-size: 0.8rem;
       font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 6px;
+      padding: 5px 12px;
+      border-radius: 8px;
     }
 
-    /* High Contrast "How It Works" Section */
+    /* Old vs New Comparison Section */
+    .comparison-section {
+      padding: 70px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 28px;
+    }
+
+    .comp-card {
+      border-radius: 20px;
+      padding: 36px 32px;
+      border: 1px solid var(--card-border);
+    }
+
+    .comp-card.old {
+      background: linear-gradient(145deg, rgba(239, 68, 68, 0.08), rgba(15, 23, 42, 0.8));
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .comp-card.new {
+      background: linear-gradient(145deg, rgba(37, 211, 102, 0.12), rgba(15, 23, 42, 0.8));
+      border-color: rgba(37, 211, 102, 0.4);
+      box-shadow: 0 10px 30px var(--wa-glow);
+    }
+
+    .comp-card h4 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .comp-card.old h4 { color: #f87171; }
+    .comp-card.new h4 { color: var(--wa-green); }
+
+    .comp-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .comp-list li {
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #f1f5f9;
+    }
+
+    /* "How It Works" Section */
     .features-section {
       padding: 70px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
     
     .features-grid {
@@ -406,34 +535,33 @@
     }
     
     .feature-card {
-      background: linear-gradient(145deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.9));
-      border: 1.5px solid rgba(255, 255, 255, 0.14);
-      border-radius: 18px;
+      background: var(--card-bg);
+      border: 1.5px solid var(--card-border);
+      border-radius: 20px;
       padding: 40px 32px;
       text-align: center;
       transition: all 0.3s ease;
-      backdrop-filter: blur(12px);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(14px);
     }
     
     .feature-card:hover {
       border-color: #6c63ff;
       transform: translateY(-6px);
-      box-shadow: 0 16px 40px rgba(108, 99, 255, 0.2);
+      box-shadow: 0 16px 40px rgba(108, 99, 255, 0.25);
     }
 
     .feature-step-num {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 44px;
-      height: 44px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
       background: rgba(108, 99, 255, 0.15);
       border: 2px solid #6c63ff;
-      color: #6c63ff;
+      color: #818cf8;
       font-weight: 900;
-      font-size: 1.2rem;
+      font-size: 1.3rem;
       margin-bottom: 20px;
     }
     
@@ -441,62 +569,156 @@
       font-size: 1.35rem;
       font-weight: 800;
       margin-bottom: 12px;
-      color: #ffffff; /* Pure white title */
+      color: #ffffff;
     }
     
     .feature-card p {
       font-size: 1rem;
-      color: #f1f5f9; /* High contrast body text */
+      color: #f1f5f9;
       line-height: 1.7;
       font-weight: 600;
     }
 
-    /* FAQ Accordion Section */
+    /* Expandable Accordion FAQ Section (Interactive & High Contrast) */
     .faq-section {
       padding: 70px 0 90px;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-    .faq-list {
-      max-width: 800px;
+    .faq-accordion-group {
+      max-width: 840px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       gap: 16px;
     }
 
-    .faq-item {
-      background: rgba(30, 41, 59, 0.6);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 14px;
-      padding: 20px 24px;
+    .faq-accordion-item {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      overflow: hidden;
+      transition: border-color 0.25s ease;
     }
 
-    .faq-item h4 {
+    .faq-accordion-item[open] {
+      border-color: var(--wa-green);
+      box-shadow: 0 8px 25px rgba(37, 211, 102, 0.12);
+    }
+
+    .faq-summary {
+      padding: 22px 26px;
       font-size: 1.1rem;
       font-weight: 800;
       color: #ffffff;
-      margin-bottom: 8px;
+      cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 10px;
+      justify-content: space-between;
+      list-style: none;
+      user-select: none;
     }
 
-    .faq-item p {
-      font-size: 0.95rem;
-      color: #cbd5e1;
-      line-height: 1.6;
-      font-weight: 600;
-      margin: 0;
+    .faq-summary::-webkit-details-marker {
+      display: none;
     }
-    
+
+    .faq-summary-content {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .faq-chevron {
+      color: var(--wa-green);
+      transition: transform 0.3s ease;
+      width: 22px;
+      height: 22px;
+    }
+
+    .faq-accordion-item[open] .faq-chevron {
+      transform: rotate(180deg);
+    }
+
+    .faq-content {
+      padding: 0 26px 24px;
+      font-size: 1rem;
+      color: #e2e8f0;
+      line-height: 1.7;
+      font-weight: 600;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      margin-top: 4px;
+      padding-top: 16px;
+    }
+
+    /* Footer & Comprehensive Policy Links */
     footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 60px 0 40px;
+      background: rgba(10, 13, 20, 0.95);
+    }
+
+    .footer-content {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 40px;
+      margin-bottom: 44px;
+    }
+
+    .footer-col h5 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 20px;
+      letter-spacing: -0.01em;
+    }
+
+    .footer-links-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .footer-links-list a {
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .footer-links-list a:hover {
+      color: var(--wa-green);
+      transform: translateX(4px);
+    }
+
+    .footer-bottom {
       border-top: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 44px 0;
-      text-align: center;
-      font-size: 0.9rem;
+      padding-top: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.88rem;
       color: #94a3b8;
       font-weight: 600;
+    }
+
+    .footer-legal-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     @media (max-width: 992px) {
@@ -508,25 +730,37 @@
       .hero-text h2 {
         font-size: 2.8rem;
       }
-      .hero-cta-wrapper {
+      .hero-cta-group {
         align-items: center;
         width: 100%;
+      }
+      .footer-bottom {
+        flex-direction: column;
+        text-align: center;
       }
     }
   </style>
 </head>
 <body>
+
+  <!-- Ambient Glowing Background Blobs -->
+  <div class="glow-blob-1"></div>
+  <div class="glow-blob-2"></div>
+
   <div class="landing-wrapper">
 
     <!-- Header Navigation -->
     <header>
       <div class="brand">
+        <div class="brand-logo-icon">T</div>
         <h1>Tap <span>N</span> Tray</h1>
       </div>
       <div class="nav-actions">
+        <a href="#campus-section" class="nav-link">Food Courts</a>
+        <a href="#faq-section" class="nav-link">FAQs</a>
         <a href="/dashboard.html" class="nav-btn">
-          <i data-lucide="store" style="width: 18px; color: #25D366;"></i>
-          Vendor Portal →
+          <i data-lucide="store" style="width: 18px; color: var(--wa-green);"></i>
+          Vendor Dashboard →
         </a>
       </div>
     </header>
@@ -541,18 +775,18 @@
         <h2>Skip the Queue.<br>Pre-order on <span>WhatsApp</span>.</h2>
         <p>Order from your favourite campus food outlets right inside WhatsApp. No app to download, no waiting in line — just message, pay via UPI, and pick up when your notification sounds.</p>
         
-        <div class="hero-cta-wrapper">
+        <div class="hero-cta-group">
           <a href="https://wa.me/916284893478" class="hero-cta" target="_blank">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
               <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.335-1.662c1.746.953 3.71 1.455 5.703 1.458h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413"/>
             </svg>
-            Order Now on WhatsApp
+            Start Ordering on WhatsApp
           </a>
 
           <div class="trust-pills">
-            <span class="trust-pill">⚡ 0 App Download</span>
-            <span class="trust-pill">🔒 Razorpay Secure UPI</span>
-            <span class="trust-pill">⏱️ < 2 Min Pickup</span>
+            <span class="trust-pill">⚡ 0 App Download Needed</span>
+            <span class="trust-pill">🔒 Razorpay Secured UPI</span>
+            <span class="trust-pill">⏱️ < 2 Min Fast Pickup</span>
           </div>
         </div>
       </div>
@@ -564,7 +798,7 @@
             <div class="avatar">T</div>
             <div class="info">
               <h4>Tap N Tray Bot</h4>
-              <p>● Online | Live Canteen Bot</p>
+              <p>● Online | Campus Canteen Bot</p>
             </div>
           </div>
 
@@ -576,17 +810,17 @@
     </section>
 
     <!-- Campus Food Courts Grid Section -->
-    <section class="campus-section">
+    <section class="campus-section" id="campus-section">
       <div class="section-header-center">
-        <h3>Campus Food Courts Available</h3>
-        <p>Pre-order directly from your favorite food courts and canteens</p>
+        <h3>Campus Outlets & Food Courts</h3>
+        <p>Pre-order directly from your favorite canteens on campus</p>
       </div>
 
       <div class="campus-grid">
         <div class="fc-card">
           <div class="fc-icon-badge">🎓</div>
           <h4>Academic Block</h4>
-          <p>4 Active Outlets serving North Indian, South Indian, Snacks & Drinks.</p>
+          <p>4 Active Outlets serving North Indian, South Indian, Snacks & Beverages.</p>
           <div class="fc-outlets-list">
             <span class="fc-outlet-chip">25 Block (Gupta Canteen)</span>
             <span class="fc-outlet-chip">27 Block (Vishal Dhaba)</span>
@@ -598,7 +832,7 @@
         <div class="fc-card">
           <div class="fc-icon-badge">🍕</div>
           <h4>34 Food Court</h4>
-          <p>Quick bites, Kathi Rolls, Shakes, Pizzas & Chinese Specials.</p>
+          <p>Quick bites, Kathi Rolls, Shakes, Pizzas & Chinese Combos.</p>
           <div class="fc-outlets-list">
             <span class="fc-outlet-chip">Rolls & Shakes</span>
             <span class="fc-outlet-chip">Fast Food Hub</span>
@@ -608,7 +842,7 @@
         <div class="fc-card">
           <div class="fc-icon-badge">🍔</div>
           <h4>Apartment Food Court</h4>
-          <p>Late night snacks, Paranthas, Noodles & Beverages.</p>
+          <p>Late night paranthas, Maggi, Snacks & Refreshing Drinks.</p>
           <div class="fc-outlets-list">
             <span class="fc-outlet-chip">Apartment Canteen</span>
             <span class="fc-outlet-chip">Juice Corner</span>
@@ -618,7 +852,7 @@
         <div class="fc-card">
           <div class="fc-icon-badge">☕</div>
           <h4>College Cafe</h4>
-          <p>Fresh Coffee, Sandwiches, Pastries & Hospital Food Hub.</p>
+          <p>Fresh Coffee, Sandwiches, Pastries & Uni-Hospital Food Hub.</p>
           <div class="fc-outlets-list">
             <span class="fc-outlet-chip">Uni-Hospital Cafe</span>
           </div>
@@ -626,7 +860,37 @@
       </div>
     </section>
 
-    <!-- High-Contrast "How It Works" Section -->
+    <!-- Old Canteen vs Tap N Tray Comparison -->
+    <section class="comparison-section">
+      <div class="section-header-center">
+        <h3>Why Students Choose Tap N Tray</h3>
+        <p>Say goodbye to long canteen queues during break hours</p>
+      </div>
+
+      <div class="comparison-grid">
+        <div class="comp-card old">
+          <h4><i data-lucide="x-circle"></i> Traditional Campus Ordering</h4>
+          <ul class="comp-list">
+            <li>❌ Standing in 20-minute crowded queues</li>
+            <li>❌ Waiting at counter while food is prepared</li>
+            <li>❌ Risk of item running out after waiting</li>
+            <li>❌ Cash/change hassle at billing counter</li>
+          </ul>
+        </div>
+
+        <div class="comp-card new">
+          <h4><i data-lucide="check-circle-2"></i> With Tap N Tray WhatsApp</h4>
+          <ul class="comp-list">
+            <li>✅ Pre-order from anywhere on campus</li>
+            <li>✅ Instant Razorpay UPI / Card payment</li>
+            <li>✅ Live status alert when order is ready</li>
+            <li>✅ Walk up, scan QR, and collect in 30s</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- "How It Works" Section -->
     <section class="features-section">
       <div class="section-header-center">
         <h3>How It Works</h3>
@@ -649,42 +913,121 @@
         <div class="feature-card">
           <div class="feature-step-num">3</div>
           <h4>Pickup Instantly</h4>
-          <p>Skip the counter queue! Show your instant QR code receipt at the food counter and collect your fresh meal.</p>
+          <p>Skip the counter queue! Show your digital QR receipt at the food counter and collect your fresh meal.</p>
         </div>
       </div>
     </section>
 
-    <!-- Student FAQ Section -->
-    <section class="faq-section">
+    <!-- Expandable Accordion FAQ Section -->
+    <section class="faq-section" id="faq-section">
       <div class="section-header-center">
         <h3>Frequently Asked Questions</h3>
         <p>Everything you need to know about Tap N Tray</p>
       </div>
 
-      <div class="faq-list">
-        <div class="faq-item">
-          <h4><i data-lucide="help-circle" style="color: #25D366;"></i> Do I need to download an application?</h4>
-          <p>No! Tap N Tray operates 100% inside WhatsApp. No app download or account creation is required.</p>
-        </div>
+      <div class="faq-accordion-group">
+        <details class="faq-accordion-item" open>
+          <summary class="faq-summary">
+            <div class="faq-summary-content">
+              <i data-lucide="smartphone" style="color: var(--wa-green);"></i>
+              Do I need to download an application?
+            </div>
+            <i data-lucide="chevron-down" class="faq-chevron"></i>
+          </summary>
+          <div class="faq-content">
+            No! Tap N Tray operates 100% inside WhatsApp. No app download, registration, or password is required. Simply text "hi" to start ordering.
+          </div>
+        </details>
 
-        <div class="faq-item">
-          <h4><i data-lucide="qr-code" style="color: #6c63ff;"></i> How do I pick up my food at the canteen?</h4>
-          <p>Once your order is ready, you will receive a WhatsApp message with a Digital QR Code Receipt link. Simply show the QR code at the canteen counter for instant scanning and pickup.</p>
-        </div>
+        <details class="faq-accordion-item">
+          <summary class="faq-summary">
+            <div class="faq-summary-content">
+              <i data-lucide="qr-code" style="color: #6c63ff;"></i>
+              How do I pick up my food at the canteen?
+            </div>
+            <i data-lucide="chevron-down" class="faq-chevron"></i>
+          </summary>
+          <div class="faq-content">
+            Once your food is ready, the vendor updates the status and you receive a WhatsApp notification with a Digital QR Code Receipt link. Show the QR code at the counter for quick scanning and pickup.
+          </div>
+        </details>
 
-        <div class="faq-item">
-          <h4><i data-lucide="credit-card" style="color: #3b82f6;"></i> What payment methods are supported?</h4>
-          <p>We support Google Pay, PhonePe, Paytm, UPI IDs, Debit/Credit Cards, and NetBanking securely via Razorpay.</p>
-        </div>
+        <details class="faq-accordion-item">
+          <summary class="faq-summary">
+            <div class="faq-summary-content">
+              <i data-lucide="credit-card" style="color: #3b82f6;"></i>
+              What payment methods are supported?
+            </div>
+            <i data-lucide="chevron-down" class="faq-chevron"></i>
+          </summary>
+          <div class="faq-content">
+            We support Google Pay, PhonePe, Paytm, BHIM UPI, Debit/Credit Cards, and NetBanking securely integrated via Razorpay.
+          </div>
+        </details>
+
+        <details class="faq-accordion-item">
+          <summary class="faq-summary">
+            <div class="faq-summary-content">
+              <i data-lucide="refresh-cw" style="color: #f59e0b;"></i>
+              What happens if a shop rejects my order or items run out?
+            </div>
+            <i data-lucide="chevron-down" class="faq-chevron"></i>
+          </summary>
+          <div class="faq-content">
+            If a vendor rejects an order or if an item is out of stock, your payment is refunded back to your original payment method automatically as per our <a href="/refunds.html" style="color: var(--wa-green); font-weight: 700;">Refund & Cancellation Policy</a>.
+          </div>
+        </details>
       </div>
     </section>
 
-    <!-- Footer -->
-    <footer>
-      <p>© 2026 Tap N Tray. Built for seamless campus dining.</p>
-    </footer>
-
   </div>
+
+  <!-- Footer & Comprehensive Policy Links -->
+  <footer>
+    <div class="landing-wrapper">
+      <div class="footer-content">
+        <div class="footer-col">
+          <div class="brand" style="margin-bottom: 16px;">
+            <div class="brand-logo-icon" style="width: 32px; height: 32px; font-size: 1rem;">T</div>
+            <h1 style="font-size: 1.4rem;">Tap <span>N</span> Tray</h1>
+          </div>
+          <p style="font-size: 0.9rem; color: #cbd5e1; line-height: 1.6; font-weight: 600;">
+            The smart WhatsApp pre-ordering platform for college canteens and campus food courts.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h5>Legal & Policy Guidelines</h5>
+          <ul class="footer-links-list">
+            <li><a href="/privacy.html"><i data-lucide="shield-check" style="width: 16px; color: var(--wa-green);"></i> Privacy Policy</a></li>
+            <li><a href="/terms.html"><i data-lucide="file-text" style="width: 16px; color: #6c63ff;"></i> Terms & Conditions</a></li>
+            <li><a href="/refunds.html"><i data-lucide="rotate-ccw" style="width: 16px; color: #f59e0b;"></i> Refund & Cancellation Policy</a></li>
+            <li><a href="/contact.html"><i data-lucide="mail" style="width: 16px; color: #3b82f6;"></i> Contact Support</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h5>Quick Navigation</h5>
+          <ul class="footer-links-list">
+            <li><a href="#campus-section">Campus Food Courts</a></li>
+            <li><a href="#faq-section">Frequently Asked Questions</a></li>
+            <li><a href="/dashboard.html">Vendor Staff Dashboard</a></li>
+            <li><a href="https://wa.me/916284893478" target="_blank" style="color: var(--wa-green);">Order on WhatsApp →</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div>
+          © 2026 Tap N Tray. All rights reserved. Built for seamless campus dining.
+        </div>
+        <div class="footer-legal-badge">
+          <i data-lucide="lock" style="width: 14px; color: var(--wa-green);"></i>
+          100% Razorpay PCI-DSS Compliant
+        </div>
+      </div>
+    </div>
+  </footer>
 
   <!-- Interactive WhatsApp Simulator Script -->
   <script>
@@ -701,15 +1044,20 @@
         sender: 'bot', 
         text: 'Academic Block Shops:\n\n1. 25 BLOCK (Gupta Canteen)\n2. 27 BLOCK (Vishal Dhaba)\n3. 28 BLOCK (Canteen)\n4. 38 BLOCK (5th Floor Cafe)' 
       },
-      { sender: 'student', text: '4' },
+      { sender: 'student', text: '1' },
       { 
         sender: 'bot', 
-        text: '38 BLOCK (5th Floor Cafe) Menu:\n\n1. Paneer Parantha - Rs. 50.00\n2. Veg Biryani - Rs. 80.00\n3. Samosa - Rs. 15.00\n4. Cold Coffee - Rs. 50.00' 
+        text: '25 BLOCK (Gupta Canteen):\n\n1. North Indian Cuisine\n2. South Indian Cuisine\n3. Snacks\n4. Other Items' 
+      },
+      { sender: 'student', text: '3' },
+      { 
+        sender: 'bot', 
+        text: 'Snacks Menu:\n\n1. Samosa (1pc) - Rs. 20.00\n2. Channa Samosa - Rs. 50.00\n3. Jumbo Sandwich - Rs. 80.00' 
       },
       { sender: 'student', text: '1 x2' },
       { 
         sender: 'bot', 
-        text: 'Added 2x Paneer Parantha (Rs. 100.00).\nReply "done" to checkout!' 
+        text: 'Added 2x Samosa (Rs. 40.00).\nReply "done" to checkout!' 
       }
     ];
 
@@ -725,7 +1073,7 @@
     function showTypingIndicator() {
       const bubble = document.createElement('div');
       bubble.className = 'chat-bubble bot typing-indicator-bubble';
-      bubble.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+      bubble.innerHTML = '<span class="dot" style="width: 6px; height: 6px; background: #8892b0; border-radius: 50%; display: inline-block;"></span>';
       chatContainer.appendChild(bubble);
       chatContainer.scrollTop = chatContainer.scrollHeight;
       return bubble;
@@ -742,7 +1090,7 @@
           } else {
             await new Promise(r => setTimeout(r, 500));
             const indicator = showTypingIndicator();
-            await new Promise(r => setTimeout(r, 1200));
+            await new Promise(r => setTimeout(r, 1000));
             indicator.remove();
             addMessageBubble('bot', step.text);
           }
