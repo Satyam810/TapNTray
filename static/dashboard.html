@@ -1283,16 +1283,109 @@ let isScanProcessing = false;
 function playSuccessBeep() {
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    
+    osc1.type = 'sine';
+    osc2.type = 'sine';
+    osc1.frequency.setValueAtTime(800, now);
+    osc2.frequency.setValueAtTime(1200, now + 0.1);
+    
+    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+    
+    osc1.connect(gain);
+    osc2.connect(gain);
+    gain.connect(audioCtx.destination);
+    
+    osc1.start(now);
+    osc1.stop(now + 0.1);
+    osc2.start(now + 0.1);
+    osc2.stop(now + 0.3);
+  } catch (_) {}
+  try {
+    if (navigator.vibrate) navigator.vibrate([80, 40, 120]);
+  } catch (_) {}
+}
+
+function playErrorBeep() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
+    
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(280, now);
+    osc.frequency.setValueAtTime(160, now + 0.12);
+    
+    gain.gain.setValueAtTime(0.4, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+    
     osc.connect(gain);
     gain.connect(audioCtx.destination);
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(1000, audioCtx.currentTime);
-    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-    osc.start();
-    osc.stop(audioCtx.currentTime + 0.12);
+    
+    osc.start(now);
+    osc.stop(now + 0.4);
   } catch (_) {}
+  try {
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  } catch (_) {}
+}
+
+function showScanResultOverlay(type, data) {
+  const overlay = document.getElementById('scanner-result-overlay');
+  const badge = document.getElementById('result-badge');
+  const orderNum = document.getElementById('result-order-num');
+  const itemsContainer = document.getElementById('result-items-list');
+  const msg = document.getElementById('result-message');
+
+  overlay.className = `scanner-result-overlay active ${type}`;
+
+  if (type === 'success') {
+    playSuccessBeep();
+    badge.className = 'result-badge success';
+    badge.innerHTML = '✓ ACCEPTED';
+    orderNum.textContent = `Order #${data.order_number || ''}`;
+    orderNum.style.display = 'block';
+    
+    const itemsList = data.items || [];
+    itemsContainer.innerHTML = itemsList.map(item => `<span class="result-item-chip">${escHtml(item)}</span>`).join('');
+    itemsContainer.style.display = 'flex';
+    
+    msg.textContent = 'Order verified! Hand over food to student.';
+    document.getElementById('scanner-status').textContent = `Success! Order #${data.order_number} verified.`;
+    document.getElementById('scanner-status').className = 'status-text success';
+    showToast(`Order #${data.order_number} verified & picked up!`, 'success');
+  } else {
+    playErrorBeep();
+    badge.className = 'result-badge error';
+    badge.innerHTML = '✕ REJECTED';
+    orderNum.style.display = 'none';
+    itemsContainer.style.display = 'none';
+    msg.textContent = data.message || 'Verification failed. Do NOT hand over food.';
+    document.getElementById('scanner-status').textContent = data.message || 'Verification rejected!';
+    document.getElementById('scanner-status').className = 'status-text error';
+    showToast(data.message || 'Verification rejected!', 'error');
+  }
+
+  // Auto-dismiss after 2.2s for continuous batch scanning
+  setTimeout(() => {
+    overlay.className = 'scanner-result-overlay';
+    setTimeout(() => {
+      isScanProcessing = false;
+      if (html5QrScanner) {
+        document.getElementById('scanner-status').textContent = 'Ready for next receipt QR...';
+        document.getElementById('scanner-status').className = 'status-text';
+      }
+    }, 300);
+  }, 2200);
 }
 
 function openScanner() {
@@ -1347,7 +1440,13 @@ async function onScanSuccess(decodedText, decodedResult) {
     payload = JSON.parse(decodedText);
     if (!payload.order_id || !payload.token) throw new Error("Missing params");
   } catch (e) {
-    return; // Ignore non-receipt QR codes
+    if (recentlyScannedTokens.has("invalid_qr")) return;
+    recentlyScannedTokens.add("invalid_qr");
+    setTimeout(() => recentlyScannedTokens.delete("invalid_qr"), 3000);
+    
+    isScanProcessing = true;
+    showScanResultOverlay('error', { message: 'Invalid QR code! Not a valid receipt.' });
+    return;
   }
 
   if (recentlyScannedTokens.has(payload.token)) {
@@ -1359,12 +1458,6 @@ async function onScanSuccess(decodedText, decodedResult) {
   document.getElementById('scanner-status').textContent = 'Verifying security token...';
   document.getElementById('scanner-status').className = 'status-text loading';
 
-  playSuccessBeep();
-
-  const container = document.getElementById('qr-reader-container');
-  container.classList.add('flash-success');
-  setTimeout(() => container.classList.remove('flash-success'), 1000);
-
   try {
     const resp = await apiFetch('/orders/verify-pickup', {
       method: 'POST',
@@ -1373,30 +1466,16 @@ async function onScanSuccess(decodedText, decodedResult) {
 
     if (resp.ok) {
       const result = await resp.json();
-      document.getElementById('scanner-status').textContent = `Success! Order #${result.order_number} verified.`;
-      document.getElementById('scanner-status').className = 'status-text success';
-      showToast(`Order #${result.order_number} verified & picked up!`, 'success');
+      showScanResultOverlay('success', result);
       refreshOrders();
     } else {
       const errData = await resp.json().catch(() => ({}));
       const msg = errData.detail || 'Verification failed';
-      document.getElementById('scanner-status').textContent = msg;
-      document.getElementById('scanner-status').className = 'status-text error';
-      showToast(msg, 'error');
+      showScanResultOverlay('error', { message: msg });
     }
   } catch (err) {
-    document.getElementById('scanner-status').textContent = 'Network connection error';
-    document.getElementById('scanner-status').className = 'status-text error';
-    showToast('Network error verifying pickup', 'error');
+    showScanResultOverlay('error', { message: 'Network connection error' });
   }
-
-  setTimeout(() => {
-    isScanProcessing = false;
-    if (html5QrScanner) {
-      document.getElementById('scanner-status').textContent = 'Point at next receipt QR.';
-      document.getElementById('scanner-status').className = 'status-text';
-    }
-  }, 1500);
 }
 
 function onScanFailure(error) {
@@ -1421,6 +1500,12 @@ function onScanFailure(error) {
     </div>
     <div id="qr-reader-container">
       <div id="qr-reader"></div>
+      <div id="scanner-result-overlay" class="scanner-result-overlay">
+        <div id="result-badge" class="result-badge">✓ ACCEPTED</div>
+        <h2 id="result-order-num" class="result-order-num">Order #7</h2>
+        <div id="result-items-list" class="result-items-list"></div>
+        <p id="result-message" class="result-message"></p>
+      </div>
     </div>
     <div class="scanner-footer">
       <p id="scanner-status">Point camera at receipt QR code</p>
