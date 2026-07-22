@@ -9,6 +9,8 @@ from app.models import MenuItem, Staff
 from app.api.deps import get_current_staff
 from app.schemas.menu import MenuItemCreate, MenuItemUpdate, MenuItemResponse
 
+router = APIRouter(prefix="/menu", tags=["Menu"])
+
 @router.get("/public/search")
 async def public_search_menu(
     q: str = "",
