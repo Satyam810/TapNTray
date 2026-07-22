@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/index.css?v=8">
+  <link rel="stylesheet" href="/index.css?v=9">
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     :root {
@@ -19,28 +19,33 @@
       --card-border: rgba(255, 255, 255, 0.12);
     }
 
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
     html, body {
       width: 100%;
-      max-width: 100%;
+      max-width: 100vw;
       overflow-x: hidden !important;
+      margin: 0;
+      padding: 0;
     }
 
     body {
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #07090e;
       color: #ffffff;
-      margin: 0;
-      padding: 0;
       line-height: 1.6;
       position: relative;
     }
 
-    /* Ambient Background Globs */
+    /* Ambient Background Globs - Strictly Scoped Container */
     .glow-container {
       position: absolute;
       top: 0;
       left: 0;
       width: 100%;
+      max-width: 100vw;
       height: 100%;
       overflow: hidden !important;
       pointer-events: none;
@@ -49,20 +54,20 @@
 
     .glow-blob-1 {
       position: absolute;
-      top: -100px;
-      left: 10%;
-      width: 400px;
-      height: 400px;
+      top: -50px;
+      left: 5%;
+      width: 320px;
+      height: 320px;
       background: radial-gradient(circle, rgba(37, 211, 102, 0.12) 0%, rgba(0,0,0,0) 70%);
       pointer-events: none;
     }
 
     .glow-blob-2 {
       position: absolute;
-      top: 400px;
+      top: 350px;
       right: 0;
-      width: 400px;
-      height: 400px;
+      width: 320px;
+      height: 320px;
       background: radial-gradient(circle, rgba(108, 99, 255, 0.1) 0%, rgba(0,0,0,0) 70%);
       pointer-events: none;
     }
@@ -85,6 +90,7 @@
       align-items: center;
       padding: 24px 0;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      width: 100%;
     }
     
     .brand {
@@ -151,18 +157,22 @@
       transform: translateY(-2px);
     }
     
-    /* Hero Split Layout */
+    /* Hero Split Layout — Mobile First Safe Flex */
     .hero-split {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 60px;
-      padding: 70px 0 50px;
+      gap: 50px;
+      padding: 60px 0 40px;
       flex-wrap: wrap;
+      width: 100%;
     }
     
     .hero-text {
-      flex: 1 1 500px;
+      flex: 1 1 auto;
+      width: 100%;
+      max-width: 580px;
+      min-width: 0;
     }
 
     .hero-badge {
@@ -281,25 +291,28 @@
 
     /* High-Visibility WhatsApp Phone Widget */
     .hero-widget {
-      flex: 1 1 350px;
+      flex: 1 1 auto;
+      width: 100%;
+      max-width: 350px;
+      min-width: 0;
       display: flex;
       justify-content: center;
       align-items: center;
-      width: 100%;
     }
 
     .phone-container {
-      width: 350px;
-      max-width: 100%;
-      height: 500px;
+      width: 100%;
+      max-width: 330px;
+      height: 480px;
       background: #0b132b;
-      border: 10px solid #1e293b;
-      border-radius: 40px;
+      border: 8px solid #1e293b;
+      border-radius: 36px;
       box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9), 0 0 35px var(--wa-glow);
       position: relative;
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      box-sizing: border-box;
     }
 
     .phone-header {
@@ -412,12 +425,14 @@
     .campus-section {
       padding: 65px 0;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
+      width: 100%;
     }
 
     .campus-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
       gap: 24px;
+      width: 100%;
     }
 
     .fc-card {
@@ -427,6 +442,7 @@
       padding: 28px 24px;
       transition: all 0.3s ease;
       backdrop-filter: blur(14px);
+      box-sizing: border-box;
     }
 
     .fc-card:hover {
@@ -484,21 +500,23 @@
     .comparison-section {
       padding: 65px 0;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
+      width: 100%;
     }
 
     .comparison-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
       gap: 24px;
+      width: 100%;
     }
 
     .comp-card {
       border-radius: 20px;
       padding: 32px 26px;
       border: 1px solid var(--card-border);
+      box-sizing: border-box;
     }
 
-    /* Sleek Neutral Dark Card (No Red Color) */
     .comp-card.old {
       background: linear-gradient(145deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.85));
       border-color: rgba(255, 255, 255, 0.14);
@@ -549,12 +567,14 @@
     .features-section {
       padding: 65px 0;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
+      width: 100%;
     }
     
     .features-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 24px;
+      width: 100%;
     }
     
     .feature-card {
@@ -565,6 +585,7 @@
       text-align: center;
       transition: all 0.3s ease;
       backdrop-filter: blur(14px);
+      box-sizing: border-box;
     }
     
     .feature-card:hover {
@@ -606,10 +627,12 @@
     .faq-section {
       padding: 65px 0 85px;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
+      width: 100%;
     }
 
     .faq-accordion-group {
       max-width: 840px;
+      width: 100%;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -622,6 +645,7 @@
       border-radius: 16px;
       overflow: hidden;
       transition: border-color 0.25s ease;
+      box-sizing: border-box;
     }
 
     .faq-accordion-item[open] {
@@ -685,13 +709,16 @@
       border-top: 1px solid rgba(255, 255, 255, 0.12);
       padding: 50px 0 36px;
       background: rgba(10, 13, 20, 0.95);
+      width: 100%;
+      overflow-x: hidden !important;
     }
 
     .footer-content {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 36px;
       margin-bottom: 40px;
+      width: 100%;
     }
 
     .footer-col h5 {
@@ -738,6 +765,7 @@
       font-size: 0.88rem;
       color: #94a3b8;
       font-weight: 600;
+      width: 100%;
     }
 
     .footer-legal-badge {
@@ -750,7 +778,16 @@
       border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
-    /* --- FLAWLESS MOBILE & TABLET BREAKPOINTS --- */
+    /* --- DESKTOP VS MOBILE BREAKPOINTS --- */
+    @media (min-width: 993px) {
+      .hero-text {
+        flex: 1 1 500px;
+      }
+      .hero-widget {
+        flex: 1 1 340px;
+      }
+    }
+
     @media (max-width: 992px) {
       .hero-split {
         flex-direction: column;
@@ -760,6 +797,7 @@
       }
       .hero-text {
         width: 100%;
+        max-width: 100%;
       }
       .hero-text h2, .hero-text p {
         margin-left: auto;
@@ -812,7 +850,7 @@
         width: 100%;
         max-width: 300px;
         height: 420px;
-        border: 8px solid #1e293b;
+        border: 6px solid #1e293b;
         border-radius: 32px;
         margin: 0 auto;
       }
@@ -830,7 +868,7 @@
       .features-grid,
       .comparison-grid,
       .footer-content {
-        grid-template-columns: 1fr;
+        grid-template-columns: 1fr !important;
         gap: 16px;
       }
       .fc-card,
