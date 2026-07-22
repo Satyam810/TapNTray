@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <meta name="description" content="Tap N Tray — Campus WhatsApp food pre-ordering. Skip the long lines at college canteens and food courts.">
   <title>Tap N Tray — Campus Pre-Ordering via WhatsApp</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/index.css?v=6">
+  <link rel="stylesheet" href="/index.css?v=7">
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     :root {
@@ -26,6 +26,7 @@
       margin: 0;
       padding: 0;
       line-height: 1.6;
+      overflow-x: hidden;
     }
 
     /* Ambient Background Glows */
@@ -86,6 +87,7 @@
       font-weight: 900;
       font-size: 1.2rem;
       box-shadow: 0 0 20px var(--wa-glow);
+      flex-shrink: 0;
     }
 
     .brand h1 {
@@ -105,18 +107,6 @@
       align-items: center;
       gap: 16px;
     }
-
-    .nav-link {
-      color: #cbd5e1;
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 0.92rem;
-      transition: color 0.2s ease;
-    }
-
-    .nav-link:hover {
-      color: var(--wa-green);
-    }
     
     .nav-btn {
       height: 44px;
@@ -133,6 +123,7 @@
       font-weight: 800;
       transition: all 0.25s ease;
       backdrop-filter: blur(10px);
+      white-space: nowrap;
     }
     
     .nav-btn:hover {
@@ -148,12 +139,12 @@
       align-items: center;
       justify-content: space-between;
       gap: 60px;
-      padding: 80px 0 60px;
+      padding: 70px 0 50px;
       flex-wrap: wrap;
     }
     
     .hero-text {
-      flex: 1 1 520px;
+      flex: 1 1 500px;
     }
 
     .hero-badge {
@@ -179,6 +170,7 @@
       border-radius: 50%;
       box-shadow: 0 0 10px var(--wa-green);
       animation: pulseGlow 1.8s infinite;
+      flex-shrink: 0;
     }
 
     @keyframes pulseGlow {
@@ -187,9 +179,9 @@
     }
     
     .hero-text h2 {
-      font-size: 3.6rem;
+      font-size: clamp(2.2rem, 5.5vw, 3.6rem);
       font-weight: 900;
-      line-height: 1.12;
+      line-height: 1.14;
       letter-spacing: -0.04em;
       margin-bottom: 24px;
       color: #ffffff;
@@ -202,9 +194,9 @@
     }
     
     .hero-text p {
-      font-size: 1.2rem;
-      color: #f1f5f9; /* High contrast white */
-      line-height: 1.75;
+      font-size: clamp(1rem, 2.5vw, 1.2rem);
+      color: #f1f5f9;
+      line-height: 1.7;
       margin-bottom: 36px;
       font-weight: 600;
       max-width: 560px;
@@ -215,6 +207,7 @@
       flex-direction: column;
       gap: 16px;
       align-items: flex-start;
+      width: 100%;
     }
     
     .hero-cta {
@@ -244,13 +237,14 @@
       width: 26px;
       height: 26px;
       fill: currentColor;
+      flex-shrink: 0;
     }
 
     .trust-pills {
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
-      margin-top: 8px;
+      margin-top: 4px;
     }
 
     .trust-pill {
@@ -268,14 +262,16 @@
 
     /* High-Visibility WhatsApp Phone Widget */
     .hero-widget {
-      flex: 1 1 380px;
+      flex: 1 1 350px;
       display: flex;
       justify-content: center;
       align-items: center;
+      width: 100%;
     }
 
     .phone-container {
       width: 350px;
+      max-width: 100%;
       height: 520px;
       background: #0b132b;
       border: 12px solid #1e293b;
@@ -289,7 +285,7 @@
 
     .phone-header {
       background: #075e54;
-      padding: 24px 18px 14px;
+      padding: 20px 16px 12px;
       display: flex;
       align-items: center;
       gap: 12px;
@@ -297,8 +293,8 @@
     }
 
     .phone-header .avatar {
-      width: 40px;
-      height: 40px;
+      width: 38px;
+      height: 38px;
       background: var(--wa-green);
       border-radius: 50%;
       display: flex;
@@ -307,10 +303,11 @@
       color: #0b132b;
       font-size: 1.1rem;
       font-weight: 900;
+      flex-shrink: 0;
     }
 
     .phone-header .info h4 {
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 800;
       color: #ffffff;
       margin: 0;
@@ -332,15 +329,15 @@
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       scroll-behavior: smooth;
     }
 
     .chat-bubble {
       max-width: 88%;
-      padding: 12px 16px;
+      padding: 12px 14px;
       border-radius: 14px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       line-height: 1.5;
       opacity: 0;
       transform: translateY(12px);
@@ -349,11 +346,12 @@
       box-shadow: 0 2px 6px rgba(0,0,0,0.12);
       text-align: left;
       font-weight: 700;
+      word-break: break-word;
     }
 
     .chat-bubble.student {
       background: #d9fdd3;
-      color: #0f172a; /* High contrast dark text */
+      color: #0f172a;
       align-self: flex-end;
       border-top-right-radius: 2px;
       border: 1px solid #bcf0b5;
@@ -361,7 +359,7 @@
 
     .chat-bubble.bot {
       background: #ffffff;
-      color: #0f172a; /* High contrast dark text */
+      color: #0f172a;
       align-self: flex-start;
       border-top-left-radius: 2px;
       border: 1px solid #e2e8f0;
@@ -374,11 +372,11 @@
     /* Section Headers */
     .section-header-center {
       text-align: center;
-      margin-bottom: 48px;
+      margin-bottom: 44px;
     }
 
     .section-header-center h3 {
-      font-size: 2.4rem;
+      font-size: clamp(1.8rem, 4.5vw, 2.4rem);
       font-weight: 900;
       color: #ffffff;
       letter-spacing: -0.03em;
@@ -386,14 +384,14 @@
     }
 
     .section-header-center p {
-      font-size: 1.1rem;
+      font-size: clamp(0.95rem, 2.5vw, 1.1rem);
       color: #cbd5e1;
       font-weight: 600;
     }
 
     /* Campus Food Courts Section */
     .campus-section {
-      padding: 70px 0;
+      padding: 65px 0;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
 
@@ -442,7 +440,7 @@
     .fc-card p {
       font-size: 0.92rem;
       color: #f1f5f9;
-      line-height: 1.5;
+      line-height: 1.55;
       font-weight: 600;
       margin-bottom: 16px;
     }
@@ -465,19 +463,19 @@
 
     /* Old vs New Comparison Section */
     .comparison-section {
-      padding: 70px 0;
+      padding: 65px 0;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .comparison-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 28px;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
     }
 
     .comp-card {
       border-radius: 20px;
-      padding: 36px 32px;
+      padding: 32px 26px;
       border: 1px solid var(--card-border);
     }
 
@@ -493,7 +491,7 @@
     }
 
     .comp-card h4 {
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       font-weight: 800;
       margin-bottom: 20px;
       display: flex;
@@ -514,7 +512,7 @@
     }
 
     .comp-list li {
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -524,21 +522,21 @@
 
     /* "How It Works" Section */
     .features-section {
-      padding: 70px 0;
+      padding: 65px 0;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
     
     .features-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 28px;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
     }
     
     .feature-card {
       background: var(--card-bg);
       border: 1.5px solid var(--card-border);
       border-radius: 20px;
-      padding: 40px 32px;
+      padding: 36px 28px;
       text-align: center;
       transition: all 0.3s ease;
       backdrop-filter: blur(14px);
@@ -566,22 +564,22 @@
     }
     
     .feature-card h4 {
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       font-weight: 800;
       margin-bottom: 12px;
       color: #ffffff;
     }
     
     .feature-card p {
-      font-size: 1rem;
+      font-size: 0.98rem;
       color: #f1f5f9;
-      line-height: 1.7;
+      line-height: 1.65;
       font-weight: 600;
     }
 
-    /* Expandable Accordion FAQ Section (Interactive & High Contrast) */
+    /* Expandable Accordion FAQ Section */
     .faq-section {
-      padding: 70px 0 90px;
+      padding: 65px 0 85px;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
 
@@ -607,8 +605,8 @@
     }
 
     .faq-summary {
-      padding: 22px 26px;
-      font-size: 1.1rem;
+      padding: 20px 22px;
+      font-size: 1.05rem;
       font-weight: 800;
       color: #ffffff;
       cursor: pointer;
@@ -617,6 +615,7 @@
       justify-content: space-between;
       list-style: none;
       user-select: none;
+      gap: 12px;
     }
 
     .faq-summary::-webkit-details-marker {
@@ -626,7 +625,11 @@
     .faq-summary-content {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
+    }
+
+    .faq-summary-content i {
+      flex-shrink: 0;
     }
 
     .faq-chevron {
@@ -634,6 +637,7 @@
       transition: transform 0.3s ease;
       width: 22px;
       height: 22px;
+      flex-shrink: 0;
     }
 
     .faq-accordion-item[open] .faq-chevron {
@@ -641,8 +645,8 @@
     }
 
     .faq-content {
-      padding: 0 26px 24px;
-      font-size: 1rem;
+      padding: 0 22px 22px;
+      font-size: 0.98rem;
       color: #e2e8f0;
       line-height: 1.7;
       font-weight: 600;
@@ -654,22 +658,22 @@
     /* Footer & Comprehensive Policy Links */
     footer {
       border-top: 1px solid rgba(255, 255, 255, 0.12);
-      padding: 60px 0 40px;
+      padding: 50px 0 36px;
       background: rgba(10, 13, 20, 0.95);
     }
 
     .footer-content {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 40px;
-      margin-bottom: 44px;
+      gap: 36px;
+      margin-bottom: 40px;
     }
 
     .footer-col h5 {
       font-size: 1.05rem;
       font-weight: 800;
       color: #ffffff;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       letter-spacing: -0.01em;
     }
 
@@ -700,7 +704,7 @@
 
     .footer-bottom {
       border-top: 1px solid rgba(255, 255, 255, 0.08);
-      padding-top: 28px;
+      padding-top: 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -721,22 +725,108 @@
       border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
+    /* --- COMPREHENSIVE RESPONSIVE MOBILE BREAKPOINTS --- */
     @media (max-width: 992px) {
       .hero-split {
         flex-direction: column;
         text-align: center;
-        padding: 50px 0;
+        padding: 40px 0;
+        gap: 40px;
       }
       .hero-text h2 {
-        font-size: 2.8rem;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .hero-text p {
+        margin-left: auto;
+        margin-right: auto;
       }
       .hero-cta-group {
         align-items: center;
-        width: 100%;
+      }
+      .trust-pills {
+        justify-content: center;
       }
       .footer-bottom {
         flex-direction: column;
         text-align: center;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .landing-wrapper {
+        padding: 0 16px;
+      }
+      header {
+        padding: 16px 0;
+      }
+      .brand h1 {
+        font-size: 1.5rem;
+      }
+      .brand-logo-icon {
+        width: 36px;
+        height: 36px;
+        font-size: 1.05rem;
+      }
+      .nav-btn {
+        height: 38px;
+        padding: 0 14px;
+        font-size: 0.82rem;
+      }
+      .hero-split {
+        padding: 30px 0 40px;
+      }
+      .hero-cta {
+        width: 100%;
+        max-width: 340px;
+        padding: 16px 24px;
+        font-size: 1.05rem;
+      }
+      .phone-container {
+        max-width: 320px;
+        height: 460px;
+        border-width: 8px;
+        border-radius: 36px;
+      }
+      .phone-header {
+        padding: 16px 14px 10px;
+      }
+      .phone-chat {
+        padding: 12px;
+      }
+      .chat-bubble {
+        font-size: 0.84rem;
+        padding: 10px 12px;
+      }
+      .campus-grid,
+      .features-grid,
+      .comparison-grid,
+      .footer-content {
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+      .fc-card,
+      .feature-card,
+      .comp-card {
+        padding: 26px 20px;
+      }
+      .faq-summary {
+        padding: 16px 18px;
+        font-size: 0.98rem;
+      }
+      .faq-content {
+        padding: 0 18px 18px;
+        font-size: 0.92rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .brand h1 span {
+        display: inline;
+      }
+      .trust-pill {
+        font-size: 0.78rem;
+        padding: 6px 10px;
       }
     }
   </style>
@@ -749,7 +839,7 @@
 
   <div class="landing-wrapper">
 
-    <!-- Header Navigation -->
+    <!-- Header Navbar -->
     <header>
       <div class="brand">
         <div class="brand-logo-icon">T</div>
@@ -757,7 +847,7 @@
       </div>
       <div class="nav-actions">
         <a href="/dashboard.html" class="nav-btn">
-          <i data-lucide="store" style="width: 18px; color: var(--wa-green);"></i>
+          <i data-lucide="store" style="width: 16px; color: var(--wa-green);"></i>
           Vendor Dashboard →
         </a>
       </div>
@@ -808,7 +898,7 @@
     </section>
 
     <!-- Campus Food Courts Grid Section -->
-    <section class="campus-section" id="campus-section">
+    <section class="campus-section">
       <div class="section-header-center">
         <h3>Campus Outlets & Food Courts</h3>
         <p>Pre-order directly from your favorite canteens on campus</p>
@@ -917,7 +1007,7 @@
     </section>
 
     <!-- Expandable Accordion FAQ Section -->
-    <section class="faq-section" id="faq-section">
+    <section class="faq-section">
       <div class="section-header-center">
         <h3>Frequently Asked Questions</h3>
         <p>Everything you need to know about Tap N Tray</p>
@@ -1007,8 +1097,6 @@
         <div class="footer-col">
           <h5>Quick Navigation</h5>
           <ul class="footer-links-list">
-            <li><a href="#campus-section">Campus Food Courts</a></li>
-            <li><a href="#faq-section">Frequently Asked Questions</a></li>
             <li><a href="/dashboard.html">Vendor Staff Dashboard</a></li>
             <li><a href="https://wa.me/916284893478" target="_blank" style="color: var(--wa-green);">Order on WhatsApp →</a></li>
           </ul>

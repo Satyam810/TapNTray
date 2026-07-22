@@ -1600,3 +1600,78 @@ summary:hover {
   font-weight: 600;
   line-height: 1.4;
 }
+
+/* Legal Policy Pages (.info-container) Responsive Styles */
+.info-container {
+  max-width: 800px;
+  margin: 40px auto;
+  padding: 40px 32px;
+  background: linear-gradient(145deg, rgba(30, 41, 59, 0.75), rgba(15, 23, 42, 0.85));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  backdrop-filter: blur(14px);
+  color: #f1f5f9;
+}
+
+.info-container h1 {
+  font-size: 2.2rem;
+  font-weight: 900;
+  color: #ffffff;
+  margin-bottom: 8px;
+}
+
+.info-container h2 {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 28px 0 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 8px;
+}
+
+.info-container p, .info-container li {
+  font-size: 1rem;
+  color: #cbd5e1;
+  line-height: 1.7;
+  font-weight: 600;
+}
+
+.info-container ul {
+  padding-left: 20px;
+  margin-bottom: 16px;
+}
+
+.info-container li {
+  margin-bottom: 8px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 32px;
+  color: #25D366;
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 0.95rem;
+  transition: transform 0.2s ease;
+}
+
+.back-link:hover {
+  transform: translateX(-4px);
+}
+
+@media (max-width: 768px) {
+  .info-container {
+    margin: 20px 16px;
+    padding: 28px 20px;
+  }
+  .info-container h1 {
+    font-size: 1.75rem;
+  }
+  .info-container h2 {
+    font-size: 1.15rem;
+  }
+  .info-container p, .info-container li {
+    font-size: 0.92rem;
+  }
+}
