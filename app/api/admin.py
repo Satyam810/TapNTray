@@ -2,7 +2,7 @@ import uuid
 from decimal import Decimal
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
@@ -27,21 +27,59 @@ from app.schemas.admin import (
 router = APIRouter(prefix="/admin", tags=["Admin"])
 IST = ZoneInfo("Asia/Kolkata")
 
+# ── Brute Force Rate Limiter ──────────────────────────────
+FAILED_LOGIN_ATTEMPTS: dict[str, list[datetime]] = {}
+FAILED_PIN_ATTEMPTS: dict[str, list[datetime]] = {}
+MAX_FAILED_ATTEMPTS = 5
+LOCKOUT_WINDOW_MINUTES = 15
+
+def check_rate_limit(ip_address: str, attempts_dict: dict[str, list[datetime]], action_name: str):
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(minutes=LOCKOUT_WINDOW_MINUTES)
+    recent_attempts = [t for t in attempts_dict.get(ip_address, []) if t > cutoff]
+    attempts_dict[ip_address] = recent_attempts
+    
+    if len(recent_attempts) >= MAX_FAILED_ATTEMPTS:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many failed {action_name} attempts. Access locked for 15 minutes."
+        )
+
+def record_failed_attempt(ip_address: str, attempts_dict: dict[str, list[datetime]]):
+    now = datetime.now(timezone.utc)
+    if ip_address not in attempts_dict:
+        attempts_dict[ip_address] = []
+    attempts_dict[ip_address].append(now)
+
+def clear_failed_attempts(ip_address: str, attempts_dict: dict[str, list[datetime]]):
+    attempts_dict.pop(ip_address, None)
+
 # ── Auth & Security ───────────────────────────────────────
 
 @router.post("/login", response_model=AdminTokenResponse)
-async def admin_login(payload: AdminLoginRequest, db: AsyncSession = Depends(get_db)):
+async def admin_login(
+    payload: AdminLoginRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db)
+):
     """
     Super Admin login returning JWT with admin role claims.
+    Includes 5-attempt brute-force lockout protection per IP.
     """
+    client_ip = request.client.host if request.client else "unknown"
+    check_rate_limit(client_ip, FAILED_LOGIN_ATTEMPTS, "login")
+
     stmt = select(AdminUser).where(AdminUser.username == payload.username)
     admin = (await db.execute(stmt)).scalar_one_or_none()
 
     if not admin or not verify_password(payload.password, admin.password_hash):
+        record_failed_attempt(client_ip, FAILED_LOGIN_ATTEMPTS)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect admin username or password"
         )
+
+    clear_failed_attempts(client_ip, FAILED_LOGIN_ATTEMPTS)
 
     token_data = {
         "admin_id": str(admin.id),
@@ -55,16 +93,24 @@ async def admin_login(payload: AdminLoginRequest, db: AsyncSession = Depends(get
 @router.post("/verify-pin")
 async def verify_admin_pin(
     payload: VerifyPinRequest,
+    request: Request,
     admin: AdminUser = Depends(get_current_super_admin)
 ):
     """
     Validates Master Security PIN for sensitive operations.
+    Includes 5-attempt brute-force lockout protection per IP.
     """
+    client_ip = request.client.host if request.client else "unknown"
+    check_rate_limit(client_ip, FAILED_PIN_ATTEMPTS, "Master PIN")
+
     if not verify_password(payload.master_pin, admin.master_pin_hash):
+        record_failed_attempt(client_ip, FAILED_PIN_ATTEMPTS)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Invalid Master Security PIN!"
         )
+
+    clear_failed_attempts(client_ip, FAILED_PIN_ATTEMPTS)
     return {"status": "ok", "valid": True}
 
 # ── Outlets & Food Courts Management ───────────────────────
