@@ -52,32 +52,73 @@ router = APIRouter(prefix="/webhook", tags=["Webhook"])
 VISHAL_DHABA_ID = uuid.UUID("904e943a-4f67-442d-86a9-89f8c35850dd")
 
 CATEGORIES = {
-    "1": "NORTH INDIAN CUISINE",
-    "2": "SOUTH INDIAN CUISINE",
-    "3": "SNACKS",
-    "4": "OTHER ITEMS"
+    "1": "North Indian Cuisine",
+    "2": "South Indian Cuisine",
+    "3": "Snacks",
+    "4": "Beverages & Packed Items"
 }
 
 GREETINGS = {"hi", "hii", "hiii", "hello", "hey", "start", "restart", "menu"}
 
-
 CATEGORY_MAPPING = {
-    # North Indian
-    "Thali": "1", "Special Thali": "1", "Dal/Channa with Rice": "1", "Karhi/Rajmah with Rice": "1",
-    "Poori Channa": "1", "Channa Bhatura": "1", "Paneer Gravy": "1", "Paneer Bhurji": "1",
+    # Category 1: North Indian Cuisine
+    "Thali": "1",
+    "Special Thali": "1",
+    "Kadhi with Rice": "1",
+    "Rajmah with Rice": "1",
+    "Channa Bhatura": "1",
+    "Poori Channa": "1",
+    "Kulcha Channa": "1",
+    "Paneer Sabzi": "1",
+    "Seasonal Dry Veg / Gravy Veg / Dal / Channa / Kadhi / Rajmah": "1",
+    "Plain Parantha": "1",
+    "Stuffed Parantha (Aloo/Gobhi/Onion)": "1",
+    "Stuffed Paneer Parantha": "1",
+    "Veg Biryani": "1",
+    "Fried Rice": "1",
+    "Chapati": "1",
+    "Dal/Channa with Rice": "1", "Karhi/Rajmah with Rice": "1", "Paneer Gravy": "1", "Paneer Bhurji": "1",
     "Seasonal Dry Veg/Gravy": "1", "Plain Parantha (1 Piece, Without Butter)": "1",
     "Parantha Stuffed - Aloo": "1", "Parantha Stuffed - Gobhi": "1", "Parantha Stuffed- Onion": "1",
     "Parantha Stuffed - Paneer": "1", "Rice Bowl": "1",
-    
-    # South Indian
+
+    # Category 2: South Indian Cuisine
+    "Plain Dosa / Vada (2 Pc) / Idli (3 Pc)": "2",
+    "Masala Dosa (Aloo/Onion)": "2",
+    "Paneer Masala Dosa": "2",
+    "Flavoured Rice": "2",
+    "Sambar Rice": "2",
     "Plain Dosa": "2", "Masala Dosa (Aloo)": "2", "Masala Dosa (Paneer)": "2",
     "Flavoured Rice (Lemon Tomato": "2", "Sambar Rice (1 Plate)": "2", "Sambar Vada (2 Vada)": "2",
     "Punugullu (10pc)": "2",
-    
-    # Snacks
+
+    # Category 3: Snacks
+    "Samosa": "3",
+    "Jumbo Veg / Aloo Sandwich": "3",
+    "Jumbo Grilled Sandwich": "3",
+    "Patties (Aloo/Paneer)": "3",
+    "Kachori": "3",
+    "Veg Maggi": "3",
+    "Poha with Raita": "3",
+    "Golgappe": "3",
+    "Momos (Fried & Steamed)": "3",
+    "Sweet Corn (Small)": "3",
+    "Veggie Burger": "3",
+    "Spring Roll": "3",
+    "Tikki Matar": "3",
+    "Chinese Combo": "3",
+    "Nutri Kulcha": "3",
     "Samosa (1pc)": "3", "Bread Pakora (1pc)": "3", "Bread Roll (1pc)": "3",
-    "Channa Samosa + Chutney (2pcs)": "3", "Jumbo Grilled Sandwich": "3",
-    "Patties - Aloo": "3", "Patties - Paneer": "3", "Kachori": "3",
+    "Channa Samosa + Chutney (2pcs)": "3", "Patties - Aloo": "3", "Patties - Paneer": "3",
+
+    # Category 4: Beverages & Packed Items
+    "Shakes": "4",
+    "Lassi (Salted)": "4",
+    "Lassi (Sweet)": "4",
+    "Coffee": "4",
+    "Cold Coffee": "4",
+    "Milk Badam": "4",
+    "Tea": "4"
 }
 
 def get_item_category(item_name: str) -> str:
@@ -364,8 +405,8 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         state.selected_shop_id = selected_shop.id
         flag_modified(state, "selected_shop_id")
 
-        # Check if selected shop is Vishal Dhaba (requires category selection flow)
-        if selected_shop.id == VISHAL_DHABA_ID:
+        # Check if selected shop requires category selection flow (e.g. Vishal Dhaba or 38 BLOCK)
+        if selected_shop.id == VISHAL_DHABA_ID or "38 BLOCK" in selected_shop.name.upper():
             reply = f"Great! Select a category in {selected_shop.name} by replying with its number:\n\n"
             for k, v in CATEGORIES.items():
                 reply += f"{k}. {v}\n"
@@ -432,7 +473,9 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             await send_whatsapp_message(phone_number, reply)
             return {"status": "ok", "response": reply}
 
-        reply = f"Here is the menu for {category_name} at Vishal Dhaba (Block No. 27). Reply with the item number and optionally quantity (e.g. '2' or '2 x3') to add to cart:\n\n"
+        selected_shop_obj = await db.get(Shop, state.selected_shop_id)
+        shop_name = selected_shop_obj.name if selected_shop_obj else "the shop"
+        reply = f"Here is the menu for {category_name} at {shop_name}. Reply with the item number and optionally quantity (e.g. '2' or '2 x3') to add to cart:\n\n"
         for idx, item in enumerate(category_items, 1):
             reply += f"{idx}. {item.name} - Rs. {item.current_price:.2f}\n"
 
