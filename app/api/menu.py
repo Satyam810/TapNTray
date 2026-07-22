@@ -9,7 +9,41 @@ from app.models import MenuItem, Staff
 from app.api.deps import get_current_staff
 from app.schemas.menu import MenuItemCreate, MenuItemUpdate, MenuItemResponse
 
-router = APIRouter(prefix="/menu", tags=["Menu"])
+@router.get("/public/search")
+async def public_search_menu(
+    q: str = "",
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Public menu search endpoint for landing page visitors.
+    Returns active menu items matching search query 'q' along with outlet shop name.
+    """
+    if not q or len(q.strip()) < 2:
+        return []
+
+    search_term = f"%{q.strip()}%"
+    from sqlalchemy.orm import selectinload
+    stmt = (
+        select(MenuItem)
+        .options(selectinload(MenuItem.shop))
+        .where(
+            MenuItem.is_active == True,
+            MenuItem.name.ilike(search_term)
+        )
+        .limit(25)
+    )
+    results = (await db.execute(stmt)).scalars().all()
+    
+    return [
+        {
+            "id": str(item.id),
+            "name": item.name,
+            "price": float(item.current_price),
+            "prep_time": item.prep_time_minutes,
+            "shop_name": item.shop.name if item.shop else "Campus Outlet"
+        }
+        for item in results
+    ]
 
 @router.get("", response_model=list[MenuItemResponse])
 async def get_menu_items(

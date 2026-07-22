@@ -240,6 +240,7 @@ def parse_item_selection(text: str) -> Optional[Tuple[int, int]]:
 async def handle_welcome_flow(phone_number: str, db: AsyncSession) -> str:
     """
     Welcome flow: Lists all active food courts and resets the user's state.
+    Offers option '0' for quick re-ordering if customer has a previous order.
     """
     # Fetch active food courts sorted by name
     stmt = select(FoodCourt).order_by(FoodCourt.name)
@@ -250,7 +251,25 @@ async def handle_welcome_flow(phone_number: str, db: AsyncSession) -> str:
         await send_whatsapp_message(phone_number, reply)
         return reply
 
-    reply = "Welcome to Tap N Tray!\nSelect a food court by replying with its number:\n\n"
+    # Check for previous completed/ready order for quick re-ordering
+    prev_order_stmt = (
+        select(Order)
+        .where(
+            Order.phone_number == phone_number,
+            Order.status.in_([OrderStatus.picked_up, OrderStatus.ready, OrderStatus.confirmed])
+        )
+        .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item), selectinload(Order.shop))
+        .order_by(Order.created_at.desc())
+        .limit(1)
+    )
+    last_order = (await db.execute(prev_order_stmt)).scalar_one_or_none()
+
+    reply = "Welcome to Tap N Tray!\n"
+    if last_order and last_order.order_items:
+        items_summary = ", ".join([f"{item.quantity}x {item.menu_item.name}" for item in last_order.order_items if item.menu_item])
+        reply += f"\n0. 🔄 Re-order Previous Meal ({items_summary})\n"
+
+    reply += "\nSelect a food court by replying with its number:\n\n"
     for idx, court in enumerate(courts, 1):
         reply += f"{idx}. {court.name}\n"
 
@@ -359,6 +378,50 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
     # 2. State Machine Logic
     if current_step == "awaiting_food_court":
+        # Check if user selected '0' for Quick Re-Order
+        if message_text.strip() == "0":
+            prev_order_stmt = (
+                select(Order)
+                .where(
+                    Order.phone_number == phone_number,
+                    Order.status.in_([OrderStatus.picked_up, OrderStatus.ready, OrderStatus.confirmed])
+                )
+                .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item), selectinload(Order.shop))
+                .order_by(Order.created_at.desc())
+                .limit(1)
+            )
+            last_order = (await db.execute(prev_order_stmt)).scalar_one_or_none()
+
+            if last_order and last_order.order_items:
+                state.selected_shop_id = last_order.shop_id
+                cart = {"items": {}}
+                total_amt = 0
+                summary_lines = []
+                for order_item in last_order.order_items:
+                    if order_item.menu_item and order_item.menu_item.is_active:
+                        item_id_str = str(order_item.menu_item_id)
+                        cart["items"][item_id_str] = {
+                            "name": order_item.menu_item.name,
+                            "price": float(order_item.unit_price),
+                            "quantity": order_item.quantity
+                        }
+                        subtotal = float(order_item.unit_price) * order_item.quantity
+                        total_amt += subtotal
+                        summary_lines.append(f"- {order_item.quantity}x {order_item.menu_item.name} (Rs. {subtotal:.2f})")
+
+                if cart["items"]:
+                    state.cart_json = cart
+                    state.current_step = "awaiting_checkout_confirmation"
+                    flag_modified(state, "cart_json")
+                    flag_modified(state, "current_step")
+                    await db.commit()
+
+                    reply = f"Re-ordering your previous meal from {last_order.shop.name}:\n\n"
+                    reply += "\n".join(summary_lines)
+                    reply += f"\n\nTotal Amount: Rs. {total_amt:.2f}\nReply 'yes' to generate your payment link, or 'menu' to reset."
+                    await send_whatsapp_message(phone_number, reply)
+                    return {"status": "ok", "response": reply}
+
         # Parse food court index selection
         selection = parse_item_selection(message_text)
         stmt = select(FoodCourt).order_by(FoodCourt.name)
