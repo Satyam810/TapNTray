@@ -282,7 +282,7 @@ async def handle_welcome_flow(phone_number: str, db: AsyncSession) -> str:
 
     reply = "Welcome to Tap N Tray!\n"
     if last_order and last_order.order_items:
-        items_summary = ", ".join([f"{item.quantity}x {item.menu_item.name}" for item in last_order.order_items if item.menu_item])
+        items_summary = ", ".join([f"{item.qty}x {item.menu_item.name}" for item in last_order.order_items if item.menu_item])
         reply += f"\n0. 🔄 Re-order Previous Meal ({items_summary})\n"
 
     reply += "\nSelect a food court by replying with its number:\n\n"
@@ -421,12 +421,12 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                         item_id_str = str(order_item.menu_item_id)
                         cart["items"][item_id_str] = {
                             "name": order_item.menu_item.name,
-                            "price": float(order_item.unit_price),
-                            "quantity": order_item.quantity
+                            "price": float(order_item.price_at_order_time),
+                            "quantity": order_item.qty
                         }
-                        subtotal = float(order_item.unit_price) * order_item.quantity
+                        subtotal = float(order_item.price_at_order_time) * order_item.qty
                         total_amt += subtotal
-                        summary_lines.append(f"- {order_item.quantity}x {order_item.menu_item.name} (Rs. {subtotal:.2f})")
+                        summary_lines.append(f"- {order_item.qty}x {order_item.menu_item.name} (Rs. {subtotal:.2f})")
 
                 if cart["items"]:
                     state.cart_json = cart
