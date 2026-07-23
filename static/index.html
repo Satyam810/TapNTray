@@ -704,17 +704,17 @@
       padding-top: 16px;
     }
 
-    /* Pre-Footer Banner & Compact Modern SaaS Footer */
+    /* Pre-Footer Banner & Premium Floating Glassmorphic Footer */
     .footer-cta-wrapper {
-      margin-top: 40px;
-      margin-bottom: -36px;
+      margin-top: 48px;
+      margin-bottom: -32px;
       position: relative;
       z-index: 5;
     }
 
     .footer-cta-card {
-      background: linear-gradient(135deg, rgba(37, 211, 102, 0.14) 0%, rgba(15, 23, 42, 0.95) 100%);
-      border: 1px solid rgba(37, 211, 102, 0.35);
+      background: linear-gradient(135deg, rgba(37, 211, 102, 0.16) 0%, rgba(15, 23, 42, 0.96) 100%);
+      border: 1px solid rgba(37, 211, 102, 0.4);
       border-radius: 20px;
       padding: 28px 36px;
       display: flex;
@@ -722,7 +722,7 @@
       justify-content: space-between;
       gap: 24px;
       backdrop-filter: blur(20px);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 25px rgba(37, 211, 102, 0.15);
+      box-shadow: 0 16px 45px rgba(0, 0, 0, 0.6), 0 0 30px rgba(37, 211, 102, 0.2);
     }
 
     .footer-cta-info {
@@ -769,7 +769,7 @@
 
     .footer-cta-btn-primary:hover {
       transform: translateY(-2px);
-      box-shadow: 0 10px 28px rgba(37, 211, 102, 0.5);
+      box-shadow: 0 10px 28px rgba(37, 211, 102, 0.55);
     }
 
     .footer-cta-btn-secondary {
@@ -793,21 +793,30 @@
       border-color: rgba(255, 255, 255, 0.25);
     }
 
-    /* Compact Modern SaaS Footer Main */
+    /* Floating Panel Footer Main */
     footer {
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 70px 0 28px;
-      background: #04060a;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 65px 0 28px;
+      background: #030508;
       width: 100%;
       position: relative;
       overflow-x: hidden !important;
+    }
+
+    .footer-panel {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 24px;
+      padding: 36px 36px 24px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
     }
 
     .footer-grid {
       display: grid;
       grid-template-columns: 2fr 1fr 1fr;
       gap: 40px;
-      margin-bottom: 32px;
+      margin-bottom: 28px;
       width: 100%;
     }
 
@@ -834,19 +843,31 @@
       font-size: 0.75rem;
       font-weight: 700;
       color: var(--wa-green);
-      background: rgba(37, 211, 102, 0.1);
-      border: 1px solid rgba(37, 211, 102, 0.25);
-      padding: 4px 10px;
+      background: rgba(37, 211, 102, 0.12);
+      border: 1px solid rgba(37, 211, 102, 0.28);
+      padding: 4px 12px;
       border-radius: 14px;
     }
 
     .footer-col-header {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 800;
       color: #ffffff;
       margin-bottom: 14px;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .footer-col-header .dot {
+      width: 6px;
+      height: 6px;
+      background: var(--wa-green);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--wa-green);
+      display: inline-block;
     }
 
     .footer-links-list {
@@ -863,15 +884,16 @@
       text-decoration: none;
       font-size: 0.88rem;
       font-weight: 600;
-      transition: all 0.2s ease;
+      transition: all 0.25s ease;
       display: inline-flex;
       align-items: center;
       gap: 8px;
     }
 
     .footer-links-list a:hover {
-      color: var(--wa-green);
-      transform: translateX(3px);
+      color: #ffffff;
+      text-shadow: 0 0 10px rgba(37, 211, 102, 0.35);
+      transform: translateX(4px);
     }
 
     .footer-bottom {
@@ -938,6 +960,9 @@
       }
       .trust-pills {
         justify-content: center;
+      }
+      .footer-panel {
+        padding: 28px 24px 20px;
       }
       .footer-grid {
         grid-template-columns: 1fr 1fr;
@@ -1315,55 +1340,57 @@
   <!-- Footer & Comprehensive Policy Links -->
   <footer>
     <div class="landing-wrapper">
-      <div class="footer-grid">
-        <!-- Col 1: Brand -->
-        <div class="footer-brand-col">
-          <div class="brand">
-            <div class="brand-logo-icon" style="width: 32px; height: 32px; font-size: 1rem;">T</div>
-            <h1 style="font-size: 1.35rem;">Tap <span>N</span> Tray</h1>
+      <div class="footer-panel">
+        <div class="footer-grid">
+          <!-- Col 1: Brand -->
+          <div class="footer-brand-col">
+            <div class="brand">
+              <div class="brand-logo-icon" style="width: 32px; height: 32px; font-size: 1rem;">T</div>
+              <h1 style="font-size: 1.35rem;">Tap <span>N</span> Tray</h1>
+            </div>
+            <p>The instant WhatsApp pre-ordering platform for college campus canteens and food courts.</p>
+            <div class="footer-badges">
+              <span class="footer-badge-pill">⚡ 100% App-Free</span>
+              <span class="footer-badge-pill">📍 Campus Verified</span>
+            </div>
           </div>
-          <p>The instant WhatsApp pre-ordering platform for college campus canteens and food courts.</p>
-          <div class="footer-badges">
-            <span class="footer-badge-pill">⚡ 100% App-Free</span>
-            <span class="footer-badge-pill">📍 Campus Verified</span>
+
+          <!-- Col 2: Policies & Legal -->
+          <div>
+            <div class="footer-col-header"><span class="dot"></span> Policies & Legal</div>
+            <ul class="footer-links-list">
+              <li><a href="/privacy.html"><i data-lucide="shield-check" style="width: 14px; color: var(--wa-green);"></i> Privacy Policy</a></li>
+              <li><a href="/terms.html"><i data-lucide="file-text" style="width: 14px; color: #6c63ff;"></i> Terms & Conditions</a></li>
+              <li><a href="/refunds.html"><i data-lucide="rotate-ccw" style="width: 14px; color: #f59e0b;"></i> Refund Policy</a></li>
+              <li><a href="/contact.html"><i data-lucide="mail" style="width: 14px; color: #3b82f6;"></i> Contact Support</a></li>
+            </ul>
+          </div>
+
+          <!-- Col 3: Quick Portals -->
+          <div>
+            <div class="footer-col-header"><span class="dot"></span> Portals & Tools</div>
+            <ul class="footer-links-list">
+              <li><a href="/dashboard.html"><i data-lucide="layout-dashboard" style="width: 14px; color: var(--wa-green);"></i> Staff Dashboard</a></li>
+              <li><a href="https://wa.me/916284893478" target="_blank" style="color: var(--wa-green);"><i data-lucide="message-circle" style="width: 14px; color: var(--wa-green);"></i> WhatsApp Bot</a></li>
+              <li><a href="#faq"><i data-lucide="help-circle" style="width: 14px; color: #cbd5e1;"></i> FAQs & Help</a></li>
+            </ul>
           </div>
         </div>
 
-        <!-- Col 2: Policies & Legal -->
-        <div>
-          <div class="footer-col-header">Policies & Legal</div>
-          <ul class="footer-links-list">
-            <li><a href="/privacy.html"><i data-lucide="shield-check" style="width: 14px; color: var(--wa-green);"></i> Privacy Policy</a></li>
-            <li><a href="/terms.html"><i data-lucide="file-text" style="width: 14px; color: #6c63ff;"></i> Terms & Conditions</a></li>
-            <li><a href="/refunds.html"><i data-lucide="rotate-ccw" style="width: 14px; color: #f59e0b;"></i> Refund Policy</a></li>
-            <li><a href="/contact.html"><i data-lucide="mail" style="width: 14px; color: #3b82f6;"></i> Contact Support</a></li>
-          </ul>
-        </div>
-
-        <!-- Col 3: Quick Portals -->
-        <div>
-          <div class="footer-col-header">Portals & Tools</div>
-          <ul class="footer-links-list">
-            <li><a href="/dashboard.html"><i data-lucide="layout-dashboard" style="width: 14px; color: var(--wa-green);"></i> Staff Dashboard</a></li>
-            <li><a href="https://wa.me/916284893478" target="_blank" style="color: var(--wa-green);"><i data-lucide="message-circle" style="width: 14px; color: var(--wa-green);"></i> WhatsApp Bot</a></li>
-            <li><a href="#faq"><i data-lucide="help-circle" style="width: 14px; color: #cbd5e1;"></i> FAQs & Help</a></li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- Footer Bottom -->
-      <div class="footer-bottom">
-        <div>
-          © 2026 Tap N Tray. All rights reserved. Built for campus dining.
-        </div>
-        <div class="footer-security-badges">
-          <div class="footer-security-tag">
-            <i data-lucide="lock" style="width: 13px; color: var(--wa-green);"></i>
-            Razorpay PCI-DSS
+        <!-- Footer Bottom -->
+        <div class="footer-bottom">
+          <div>
+            © 2026 Tap N Tray. All rights reserved. Built for campus dining.
           </div>
-          <div class="footer-security-tag">
-            <i data-lucide="shield-check" style="width: 13px; color: #6c63ff;"></i>
-            256-Bit SSL
+          <div class="footer-security-badges">
+            <div class="footer-security-tag">
+              <i data-lucide="lock" style="width: 13px; color: var(--wa-green);"></i>
+              Razorpay PCI-DSS
+            </div>
+            <div class="footer-security-tag">
+              <i data-lucide="shield-check" style="width: 13px; color: #6c63ff;"></i>
+              256-Bit SSL
+            </div>
           </div>
         </div>
       </div>
