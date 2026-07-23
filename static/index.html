@@ -704,29 +704,149 @@
       padding-top: 16px;
     }
 
-    /* Footer & Comprehensive Policy Links */
+    /* Pre-Footer Banner & Footer UI Design System */
+    .footer-cta-wrapper {
+      margin-top: 50px;
+      margin-bottom: -50px;
+      position: relative;
+      z-index: 5;
+    }
+
+    .footer-cta-card {
+      background: linear-gradient(135deg, rgba(37, 211, 102, 0.14) 0%, rgba(15, 23, 42, 0.95) 100%);
+      border: 1px solid rgba(37, 211, 102, 0.35);
+      border-radius: 24px;
+      padding: 38px 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 35px rgba(37, 211, 102, 0.18);
+    }
+
+    .footer-cta-info {
+      max-width: 560px;
+    }
+
+    .footer-cta-info h3 {
+      font-size: clamp(1.4rem, 3.5vw, 2.1rem);
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 8px;
+      letter-spacing: -0.03em;
+    }
+
+    .footer-cta-info p {
+      font-size: clamp(0.9rem, 2vw, 1.05rem);
+      color: #cbd5e1;
+      font-weight: 600;
+      line-height: 1.55;
+    }
+
+    .footer-cta-btns {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .footer-cta-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, var(--wa-green) 0%, #10b981 100%);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 14px 28px;
+      border-radius: 12px;
+      text-decoration: none;
+      box-shadow: 0 8px 25px var(--wa-glow);
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+
+    .footer-cta-btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 35px rgba(37, 211, 102, 0.5);
+    }
+
+    .footer-cta-btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 14px 22px;
+      border-radius: 12px;
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+
+    .footer-cta-btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Footer Main */
     footer {
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-      padding: 50px 0 36px;
-      background: rgba(10, 13, 20, 0.95);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 100px 0 36px;
+      background: #04060a;
       width: 100%;
+      position: relative;
       overflow-x: hidden !important;
     }
 
-    .footer-content {
+    .footer-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 36px;
-      margin-bottom: 40px;
+      grid-template-columns: 2.2fr 1.1fr 1.3fr 1.2fr;
+      gap: 40px;
+      margin-bottom: 48px;
       width: 100%;
     }
 
-    .footer-col h5 {
-      font-size: 1.05rem;
+    .footer-brand-col p {
+      font-size: 0.92rem;
+      color: #94a3b8;
+      line-height: 1.65;
+      font-weight: 600;
+      margin-top: 14px;
+      margin-bottom: 20px;
+      max-width: 320px;
+    }
+
+    .footer-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .footer-badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--wa-green);
+      background: rgba(37, 211, 102, 0.1);
+      border: 1px solid rgba(37, 211, 102, 0.25);
+      padding: 5px 12px;
+      border-radius: 16px;
+    }
+
+    .footer-col-header {
+      font-size: 0.92rem;
       font-weight: 800;
       color: #ffffff;
-      margin-bottom: 18px;
-      letter-spacing: -0.01em;
+      margin-bottom: 20px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
     }
 
     .footer-links-list {
@@ -756,26 +876,36 @@
 
     .footer-bottom {
       border-top: 1px solid rgba(255, 255, 255, 0.08);
-      padding-top: 24px;
+      padding-top: 28px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 16px;
       font-size: 0.88rem;
-      color: #94a3b8;
+      color: #64748b;
       font-weight: 600;
       width: 100%;
     }
 
-    .footer-legal-badge {
+    .footer-security-badges {
       display: flex;
       align-items: center;
-      gap: 8px;
-      background: rgba(255, 255, 255, 0.05);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .footer-security-tag {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.04);
       padding: 6px 14px;
       border-radius: 20px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      font-weight: 700;
     }
 
     /* --- DESKTOP VS MOBILE BREAKPOINTS --- */
@@ -808,6 +938,20 @@
       }
       .trust-pills {
         justify-content: center;
+      }
+      .footer-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 36px;
+      }
+      .footer-cta-card {
+        flex-direction: column;
+        text-align: center;
+        align-items: center;
+        padding: 32px 24px;
+      }
+      .footer-cta-btns {
+        justify-content: center;
+        width: 100%;
       }
       .footer-bottom {
         flex-direction: column;
@@ -866,10 +1010,16 @@
       }
       .campus-grid,
       .features-grid,
-      .comparison-grid,
-      .footer-content {
+      .comparison-grid {
         grid-template-columns: 1fr !important;
         gap: 16px;
+      }
+      .footer-grid {
+        grid-template-columns: 1fr 1fr !important;
+        gap: 28px 16px;
+      }
+      .footer-brand-col {
+        grid-column: 1 / -1;
       }
       .fc-card,
       .feature-card,
@@ -1137,50 +1287,92 @@
           </div>
         </details>
       </div>
-    </section>
+    <!-- Pre-Footer Call to Action Banner -->
+    <div class="footer-cta-wrapper">
+      <div class="footer-cta-card">
+        <div class="footer-cta-info">
+          <h3>Ready to Skip the Canteen Queue?</h3>
+          <p>Message our WhatsApp bot now to order from your favorite campus food courts in under 30 seconds.</p>
+        </div>
+        <div class="footer-cta-btns">
+          <a href="https://wa.me/916284893478" target="_blank" class="footer-cta-btn-primary">
+            <i data-lucide="message-square-code" style="width: 18px; height: 18px;"></i>
+            Start WhatsApp Order
+          </a>
+          <a href="/dashboard.html" class="footer-cta-btn-secondary">
+            <i data-lucide="store" style="width: 16px; height: 16px; color: var(--wa-green);"></i>
+            Vendor Dashboard
+          </a>
+        </div>
+      </div>
+    </div>
 
   </div>
 
   <!-- Footer & Comprehensive Policy Links -->
   <footer>
     <div class="landing-wrapper">
-      <div class="footer-content">
-        <div class="footer-col">
-          <div class="brand" style="margin-bottom: 16px;">
-            <div class="brand-logo-icon" style="width: 32px; height: 32px; font-size: 1rem;">T</div>
-            <h1 style="font-size: 1.4rem;">Tap <span>N</span> Tray</h1>
+      <div class="footer-grid">
+        <!-- Col 1: Brand -->
+        <div class="footer-brand-col">
+          <div class="brand">
+            <div class="brand-logo-icon" style="width: 36px; height: 36px; font-size: 1.1rem;">T</div>
+            <h1 style="font-size: 1.5rem;">Tap <span>N</span> Tray</h1>
           </div>
-          <p style="font-size: 0.9rem; color: #cbd5e1; line-height: 1.6; font-weight: 600;">
-            The smart WhatsApp pre-ordering platform for college canteens and campus food courts.
-          </p>
+          <p>The instant WhatsApp pre-ordering platform for college campus canteens and food courts.</p>
+          <div class="footer-badges">
+            <span class="footer-badge-pill">⚡ 100% App-Free</span>
+            <span class="footer-badge-pill">📍 4 Campus Outlets</span>
+          </div>
         </div>
 
-        <div class="footer-col">
-          <h5>Legal & Policy Guidelines</h5>
+        <!-- Col 2: Campus Outlets -->
+        <div>
+          <div class="footer-col-header">Campus Outlets</div>
           <ul class="footer-links-list">
-            <li><a href="/privacy.html"><i data-lucide="shield-check" style="width: 16px; color: var(--wa-green);"></i> Privacy Policy</a></li>
-            <li><a href="/terms.html"><i data-lucide="file-text" style="width: 16px; color: #6c63ff;"></i> Terms & Conditions</a></li>
-            <li><a href="/refunds.html"><i data-lucide="rotate-ccw" style="width: 16px; color: #f59e0b;"></i> Refund & Cancellation Policy</a></li>
-            <li><a href="/contact.html"><i data-lucide="mail" style="width: 16px; color: #3b82f6;"></i> Contact Support</a></li>
+            <li><a href="#campus"><i data-lucide="graduation-cap" style="width: 15px; color: var(--wa-green);"></i> Academic Block</a></li>
+            <li><a href="#campus"><i data-lucide="pizza" style="width: 15px; color: #f59e0b;"></i> 34 Food Court</a></li>
+            <li><a href="#campus"><i data-lucide="utensils" style="width: 15px; color: #6c63ff;"></i> Apartment Canteen</a></li>
+            <li><a href="#campus"><i data-lucide="coffee" style="width: 15px; color: #3b82f6;"></i> College Cafe</a></li>
           </ul>
         </div>
 
-        <div class="footer-col">
-          <h5>Quick Navigation</h5>
+        <!-- Col 3: Legal & Policies -->
+        <div>
+          <div class="footer-col-header">Policies & Legal</div>
           <ul class="footer-links-list">
-            <li><a href="/dashboard.html">Vendor Staff Dashboard</a></li>
-            <li><a href="https://wa.me/916284893478" target="_blank" style="color: var(--wa-green);">Order on WhatsApp →</a></li>
+            <li><a href="/privacy.html"><i data-lucide="shield-check" style="width: 15px; color: var(--wa-green);"></i> Privacy Policy</a></li>
+            <li><a href="/terms.html"><i data-lucide="file-text" style="width: 15px; color: #6c63ff;"></i> Terms & Conditions</a></li>
+            <li><a href="/refunds.html"><i data-lucide="rotate-ccw" style="width: 15px; color: #f59e0b;"></i> Refund & Cancellation</a></li>
+            <li><a href="/contact.html"><i data-lucide="mail" style="width: 15px; color: #3b82f6;"></i> Customer Support</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 4: Quick Portals -->
+        <div>
+          <div class="footer-col-header">Portals & Tools</div>
+          <ul class="footer-links-list">
+            <li><a href="/dashboard.html"><i data-lucide="layout-dashboard" style="width: 15px; color: var(--wa-green);"></i> Staff Dashboard</a></li>
+            <li><a href="https://wa.me/916284893478" target="_blank" style="color: var(--wa-green);"><i data-lucide="message-circle" style="width: 15px; color: var(--wa-green);"></i> WhatsApp Bot</a></li>
+            <li><a href="#faq"><i data-lucide="help-circle" style="width: 15px; color: #cbd5e1;"></i> FAQs & Help</a></li>
           </ul>
         </div>
       </div>
 
+      <!-- Footer Bottom -->
       <div class="footer-bottom">
         <div>
-          © 2026 Tap N Tray. All rights reserved. Built for seamless campus dining.
+          © 2026 Tap N Tray. All rights reserved. Crafted for seamless campus dining.
         </div>
-        <div class="footer-legal-badge">
-          <i data-lucide="lock" style="width: 14px; color: var(--wa-green);"></i>
-          100% Razorpay PCI-DSS Compliant
+        <div class="footer-security-badges">
+          <div class="footer-security-tag">
+            <i data-lucide="lock" style="width: 14px; color: var(--wa-green);"></i>
+            Razorpay PCI-DSS
+          </div>
+          <div class="footer-security-tag">
+            <i data-lucide="shield-check" style="width: 14px; color: #6c63ff;"></i>
+            256-Bit SSL Encrypted
+          </div>
         </div>
       </div>
     </div>
