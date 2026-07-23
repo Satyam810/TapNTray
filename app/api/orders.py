@@ -205,13 +205,12 @@ async def accept_order(
     # Notify student
     breakout = ""
     for oi in order.order_items:
-        breakout += f"• {oi.qty} x {oi.menu_item.name} (Rs. {float(oi.price_at_order_time) * oi.qty:.2f})\n"
+        breakout += f"{oi.qty} x {oi.menu_item.name} (Rs. {float(oi.price_at_order_time) * oi.qty:.2f})\n"
 
-    fee = checkout_amount - item_total
     msg = (
         f"Order #{order.order_number} accepted! 🎉\n"
         f"{breakout}"
-        f"Total: Rs. {item_total:.2f} + Fee: Rs. {fee:.2f} = Rs. {checkout_amount:.2f}\n\n"
+        f"Total: Rs. {item_total:.2f} + Payment Processing Fee = Rs. {checkout_amount:.2f}\n"
         f"Pay: {short_url} (expires in {settings.PAYMENT_WINDOW_MINUTES} mins)"
     )
     await send_whatsapp_message(phone_number, msg)

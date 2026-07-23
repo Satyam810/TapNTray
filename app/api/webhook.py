@@ -649,7 +649,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             # Trigger real-time dashboard notification
             manager.notify(new_order.shop_id, "refresh")
 
-            reply = f"Order placed successfully!\nYour order number is #{new_order.order_number}.\nWe have notified the shop. You will receive a notification once the shop accepts your order."
+            reply = f"Your order number is #{new_order.order_number}.\nWe have notified the shop. You will receive a notification once the shop accepts your order."
             await send_whatsapp_message(phone_number, reply)
             return {"status": "ok", "response": reply}
 
@@ -732,7 +732,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             # Trigger real-time dashboard notification
             manager.notify(new_order.shop_id, "refresh")
 
-            reply = f"Order placed successfully!\nYour order number is #{new_order.order_number}.\nWe have notified the shop. You will receive a notification once the shop accepts your order."
+            reply = f"Your order number is #{new_order.order_number}.\nWe have notified the shop. You will receive a notification once the shop accepts your order."
             await send_whatsapp_message(phone_number, reply)
             return {"status": "ok", "response": reply}
         else:
