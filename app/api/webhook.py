@@ -151,11 +151,12 @@ def get_cart_items(cart_json: dict | None) -> dict:
     return cart_json
 
 
-def parse_whatsapp_payload(payload: dict) -> Tuple[str, str]:
+def parse_whatsapp_payload(payload: dict) -> Tuple[Optional[str], Optional[str]]:
     """
     Parses incoming WhatsApp webhook payload.
     Prioritizes Meta WhatsApp Cloud API webhook shape.
     Falls back to legacy/mock formats (phone_number, message_text).
+    Returns (phone_number, message_text) or (None, None) for status updates.
     """
     phone_number = None
     message_text = None
@@ -165,17 +166,35 @@ def parse_whatsapp_payload(payload: dict) -> Tuple[str, str]:
         entry = payload.get("entry", [])[0]
         change = entry.get("changes", [])[0]
         val = change.get("value", {})
-        msg = val.get("messages", [])[0]
-        phone_number = msg.get("from")
         
-        msg_type = msg.get("type")
-        if msg_type == "text":
-            message_text = msg.get("text", {}).get("body")
-        elif msg_type == "interactive":
-            interactive = msg.get("interactive", {})
-            if interactive.get("type") == "button_reply":
-                button_reply = interactive.get("button_reply", {})
-                message_text = button_reply.get("title") or button_reply.get("id")
+        # If this is a status update notification (sent, delivered, read, etc.), return None, None safely
+        if "statuses" in val and not val.get("messages"):
+            logger.info("Meta status update payload received (delivered/read/sent). Ignored safely.")
+            return None, None
+
+        msg_list = val.get("messages", [])
+        if msg_list:
+            msg = msg_list[0]
+            phone_number = msg.get("from")
+            msg_type = msg.get("type")
+
+            if msg_type == "text":
+                message_text = msg.get("text", {}).get("body")
+            elif msg_type == "interactive":
+                interactive = msg.get("interactive", {})
+                itype = interactive.get("type")
+                if itype == "button_reply":
+                    reply_obj = interactive.get("button_reply", {})
+                    message_text = reply_obj.get("title") or reply_obj.get("id")
+                elif itype == "list_reply":
+                    reply_obj = interactive.get("list_reply", {})
+                    message_text = reply_obj.get("title") or reply_obj.get("id")
+            elif msg_type == "button":
+                button = msg.get("button", {})
+                message_text = button.get("text") or button.get("payload")
+            else:
+                # For media, stickers, voice notes, etc., default to greeting "hi"
+                message_text = "hi"
     except (IndexError, KeyError, TypeError):
         pass
 
@@ -205,11 +224,10 @@ def parse_whatsapp_payload(payload: dict) -> Tuple[str, str]:
                 if isinstance(contact, dict):
                     phone_number = contact.get("phone")
 
-    # Ensure validation passes
     if not phone_number or message_text is None:
-        raise ValueError("Invalid webhook payload: phone_number and message_text could not be parsed")
+        return None, None
 
-    # Add country code leading '+' if not present (excluding potential mock numbers that aren't strictly numbers)
+    # Format phone number with leading + if strictly digits
     phone_str = str(phone_number).strip()
     if phone_str.isdigit() and not phone_str.startswith("+"):
         phone_str = "+" + phone_str
@@ -219,12 +237,10 @@ def parse_whatsapp_payload(payload: dict) -> Tuple[str, str]:
 
 def parse_item_selection(text: str) -> Optional[Tuple[int, int]]:
     """
-    Parses selection strings like "2", "2 x3", "2x3", "2*3", "2 * 3".
-    Returns:
-        tuple: (item_index, quantity) or None if invalid
+    Parses item selection commands like '1', '2 x3', '14 x 2', '2x3'.
+    Returns (item_index, quantity) or None.
     """
     cleaned = text.strip().lower()
-    # Match an item index number optionally followed by x, X or * and a quantity number
     match = re.match(r"^(\d+)(?:\s*[x\*]\s*(\d+))?$", cleaned)
     if not match:
         return None
@@ -332,18 +348,21 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             detail="Payload must be valid JSON"
         )
 
-    try:
-        phone_number, message_text = parse_whatsapp_payload(payload)
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
-        )
+    phone_number, message_text = parse_whatsapp_payload(payload)
+
+    # Return 200 OK for status updates (delivered, read, sent) or non-message events
+    if not phone_number or message_text is None:
+        return {"status": "ok", "detail": "Event received"}
+
+    print(f"\n📩 INCOMING WHATSAPP MESSAGE: {phone_number} -> '{message_text}'")
 
     clean_text = message_text.strip().lower()
 
-    # 1. Fetch user's conversation state
-    state_stmt = select(ConversationState).where(ConversationState.phone_number == phone_number)
+    # 1. Fetch user's conversation state (support both + leading and no-leading +)
+    clean_num = phone_number.lstrip('+')
+    state_stmt = select(ConversationState).where(
+        ConversationState.phone_number.in_([phone_number, clean_num, f"+{clean_num}"])
+    )
     state = (await db.execute(state_stmt)).scalar_one_or_none()
 
     # If message is a greeting keyword, ALWAYS reset to welcome flow
