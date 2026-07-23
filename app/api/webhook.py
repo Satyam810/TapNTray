@@ -683,7 +683,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         await send_whatsapp_message(phone_number, reply)
         return {"status": "ok", "response": reply}
 
-    elif current_step == "awaiting_confirmation":
+    elif current_step in ["awaiting_confirmation", "awaiting_checkout_confirmation"]:
         if message_text.strip().lower() == "yes":
             active_cart = get_cart_items(state.cart_json)
             if not active_cart:
@@ -713,13 +713,14 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             db.add(placement_audit)
 
             # Create OrderItems copying current prices
-            for item_id_str, qty in active_cart.items():
+            for item_id_str, qty_val in active_cart.items():
                 item = await db.get(MenuItem, uuid.UUID(item_id_str))
                 if item:
+                    item_qty = int(qty_val.get("quantity", 1)) if isinstance(qty_val, dict) else int(qty_val)
                     order_item = OrderItem(
                         order_id=new_order.id,
                         menu_item_id=item.id,
-                        qty=qty,
+                        qty=item_qty,
                         price_at_order_time=item.current_price
                     )
 
