@@ -208,7 +208,7 @@ async def accept_order(
         breakout += f"{oi.qty} x {oi.menu_item.name} (Rs. {float(oi.price_at_order_time) * oi.qty:.2f})\n"
 
     msg = (
-        f"Order accepted! 🎉\n"
+        f"Your Order Number is {order.order_number} accepted! 🎉\n"
         f"{breakout}"
         f"Total: Rs. {item_total:.2f} + Payment Processing Fee = Rs. {checkout_amount:.2f}\n"
         f"Pay: {short_url} (expires in {settings.PAYMENT_WINDOW_MINUTES} mins)"
