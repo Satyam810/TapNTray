@@ -3,30 +3,269 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Tap N Tray Super Admin Panel — Campus Outlets, Staff Accounts & Security Management.">
-  <title>Tap N Tray — Super Admin Panel</title>
-  <link rel="stylesheet" href="/index.css?v=4">
+  <meta name="description" content="Tap N Tray Enterprise Super Admin Panel — Outlets, Vendor Staff, Analytics & Security Stream.">
+  <title>Tap N Tray — Enterprise Super Admin Panel</title>
+  
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="/index.css?v=5">
   <!-- Lucide Icons & Chart.js CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --saas-bg: #070a12;
+      --saas-card-bg: rgba(15, 23, 42, 0.75);
+      --saas-border: rgba(255, 255, 255, 0.08);
+      --saas-glass: rgba(255, 255, 255, 0.03);
+      --saas-hover: rgba(255, 255, 255, 0.06);
+      --accent-emerald: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-amber: #f59e0b;
+      --accent-rose: #ef4444;
+      --accent-purple: #8b5cf6;
+    }
+
+    body {
+      background-color: var(--saas-bg);
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.12) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.10) 0px, transparent 50%),
+        radial-gradient(at 50% 100%, rgba(139, 92, 246, 0.08) 0px, transparent 50%);
+      background-attachment: fixed;
+      font-family: 'Inter', sans-serif;
+      color: #f8fafc;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .brand h1 {
+      font-family: 'Outfit', sans-serif;
+    }
+
+    /* Glassmorphism Card Style */
+    .saas-card {
+      background: var(--saas-card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--saas-border);
+      border-radius: 16px;
+      padding: 24px;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .saas-card:hover {
+      border-color: rgba(255, 255, 255, 0.15);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Command Palette Modal */
+    .command-modal {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 100px;
+      z-index: 1000;
+    }
+
+    .command-box {
+      width: 100%;
+      max-width: 580px;
+      background: #0f172a;
+      border: 1px solid var(--saas-border);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+      overflow: hidden;
+    }
+
+    .command-input-wrap {
+      display: flex;
+      align-items: center;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--saas-border);
+      gap: 12px;
+    }
+
+    .command-input-wrap input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 1.1rem;
+      outline: none;
+    }
+
+    .command-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      cursor: pointer;
+      color: #cbd5e1;
+      font-size: 0.95rem;
+      transition: background 0.15s ease;
+    }
+
+    .command-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+    }
+
+    .kbd-shortcut {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 0.75rem;
+      font-family: monospace;
+    }
+
+    /* Live Ticker & Circuit Breaker */
+    .circuit-breaker-bar {
+      background: linear-gradient(90deg, rgba(239, 68, 68, 0.2), rgba(245, 158, 11, 0.2));
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      border-radius: 12px;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    /* Status Pill Badges */
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .pill-green { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #10b981; }
+    .pill-blue { background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.4); color: #3b82f6; }
+    .pill-amber { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); color: #f59e0b; }
+    .pill-red { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #ef4444; }
+
+    /* Switch Component */
+    .switch-toggle {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+
+    .switch-toggle input { opacity: 0; width: 0; height: 0; }
+
+    .slider-toggle {
+      position: absolute; cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: rgba(255,255,255,0.2);
+      transition: .3s; border-radius: 24px;
+    }
+
+    .slider-toggle:before {
+      position: absolute; content: "";
+      height: 18px; width: 18px;
+      left: 3px; bottom: 3px;
+      background-color: white;
+      transition: .3s; border-radius: 50%;
+    }
+
+    input:checked + .slider-toggle { background-color: var(--accent-emerald); }
+    input:checked + .slider-toggle:before { transform: translateX(20px); }
+  </style>
 </head>
 <body>
 
   <!-- ===== Toast Container ===== -->
   <div class="toast-container" id="toast-container"></div>
 
+  <!-- ===== COMMAND PALETTE MODAL (Ctrl + K) ===== -->
+  <div id="modal-command-palette" class="command-modal" style="display: none;">
+    <div class="command-box">
+      <div class="command-input-wrap">
+        <i data-lucide="search" style="color: #94a3b8; width: 20px;"></i>
+        <input type="text" id="command-search-input" placeholder="Type a command or search outlets, staff, logs..." onkeyup="filterCommandItems()">
+        <span class="kbd-shortcut">ESC</span>
+      </div>
+      <div id="command-results" style="max-height: 360px; overflow-y: auto;">
+        <div class="command-item" onclick="switchAdminTab('tab-shops'); closeCommandPalette();">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <i data-lucide="store" style="width: 18px; color: var(--accent-blue);"></i>
+            <span>Go to Outlets & Food Courts</span>
+          </div>
+          <span class="kbd-shortcut">Tab 1</span>
+        </div>
+        <div class="command-item" onclick="switchAdminTab('tab-staff'); closeCommandPalette();">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <i data-lucide="users" style="width: 18px; color: var(--accent-emerald);"></i>
+            <span>Go to Vendor Staff Accounts</span>
+          </div>
+          <span class="kbd-shortcut">Tab 2</span>
+        </div>
+        <div class="command-item" onclick="switchAdminTab('tab-menu'); closeCommandPalette();">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <i data-lucide="utensils-crossed" style="width: 18px; color: var(--accent-amber);"></i>
+            <span>Go to Cross-Outlet Menu Inspector</span>
+          </div>
+          <span class="kbd-shortcut">Tab 3</span>
+        </div>
+        <div class="command-item" onclick="switchAdminTab('tab-analytics'); closeCommandPalette();">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <i data-lucide="bar-chart-3" style="width: 18px; color: var(--accent-purple);"></i>
+            <span>Go to Platform Analytics & Reports</span>
+          </div>
+          <span class="kbd-shortcut">Tab 4</span>
+        </div>
+        <div class="command-item" onclick="switchAdminTab('tab-audit'); closeCommandPalette();">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <i data-lucide="shield-alert" style="width: 18px; color: var(--accent-rose);"></i>
+            <span>Go to Security Audit Stream</span>
+          </div>
+          <span class="kbd-shortcut">Tab 5</span>
+        </div>
+        <div class="command-item" onclick="triggerGlobalCircuitBreaker(false); closeCommandPalette();">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <i data-lucide="power" style="width: 18px; color: var(--accent-rose);"></i>
+            <span>EMERGENCY PAUSE ALL CANTEENS</span>
+          </div>
+          <span class="kbd-shortcut">KILL SWITCH</span>
+        </div>
+        <div class="command-item" onclick="exportAnalyticsCSV(); closeCommandPalette();">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <i data-lucide="download" style="width: 18px; color: var(--accent-emerald);"></i>
+            <span>Export Analytics CSV Report</span>
+          </div>
+          <span class="kbd-shortcut">CSV</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== ADMIN LOGIN VIEW ===== -->
   <div id="login-view">
     <div class="login-header" style="position: absolute; top: 0; left: 0; right: 0; height: 80px; padding: 0 40px; display: flex; flex-direction: row; align-items: center; justify-content: space-between; z-index: 2; width: 100%; max-width: 1200px; margin: 0 auto; box-sizing: border-box;">
       <div class="brand">
-        <h1>Tap <span>N</span> Tray <span style="font-size: 0.8rem; padding: 4px 10px; background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #ef4444; border-radius: 20px; font-weight: 800; margin-left: 10px;">SUPER ADMIN</span></h1>
+        <h1>Tap <span>N</span> Tray <span class="pill-badge pill-red" style="margin-left: 12px;">ENTERPRISE SUPER ADMIN</span></h1>
       </div>
     </div>
 
-    <div class="login-card">
+    <div class="login-card" style="box-shadow: 0 20px 50px rgba(0,0,0,0.5);">
       <div class="brand">
         <h1>Admin <span>Portal</span></h1>
-        <p class="subtitle">Platform Security & Campus Outlets Management</p>
+        <p class="subtitle">Platform Security & Campus Outlets Master Suite</p>
       </div>
 
       <form id="admin-login-form">
@@ -41,7 +280,7 @@
         </div>
 
         <div class="input-group">
-          <label for="totp_code">6-Digit TOTP / Emergency Recovery Code</label>
+          <label for="totp_code">6-Digit TOTP 2FA / Emergency Recovery Code</label>
           <input type="text" id="totp_code" placeholder="Enter 6-digit Authenticator code" required autocomplete="one-time-code" maxlength="10">
         </div>
 
@@ -54,19 +293,49 @@
   </div>
 
   <!-- ===== ADMIN DASHBOARD VIEW ===== -->
-  <div id="dashboard-view" style="display: none;">
+  <div id="dashboard-view" style="display: none; padding-bottom: 60px;">
+    
     <!-- Top Bar -->
-    <div class="top-bar">
+    <div class="top-bar" style="background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--saas-border);">
       <div class="brand">
         <h1>Tap <span>N</span> Tray</h1>
-        <span class="shop-tag" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #ef4444; font-weight: 800;">SUPER ADMIN PANEL</span>
+        <span class="pill-badge pill-red" style="margin-left: 8px;">SUPER ADMIN</span>
+        <span class="pill-badge pill-green" style="margin-left: 8px;" id="system-health-badge">● LIVE HEALTHY</span>
       </div>
 
-      <div class="top-actions">
-        <div style="display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 0.9rem; font-weight: 600;">
-          <i data-lucide="user-check" style="width: 18px; color: var(--green);"></i>
+      <div class="top-actions" style="display: flex; align-items: center; gap: 16px;">
+        
+        <!-- Live Activity Velocity Ticker -->
+        <div style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: #94a3b8; background: rgba(255,255,255,0.04); padding: 6px 12px; border-radius: 20px; border: 1px solid var(--saas-border);" id="velocity-ticker">
+          <i data-lucide="zap" style="width: 14px; color: var(--accent-amber);"></i>
+          <span><strong id="ticker-count">0</strong> orders in last 15m</span>
+        </div>
+
+        <!-- Auto Refresh Switch -->
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: #94a3b8;">
+          <label class="switch-toggle">
+            <input type="checkbox" id="auto-refresh-toggle" onchange="toggleAutoRefresh(this.checked)">
+            <span class="slider-toggle"></span>
+          </label>
+          <span>Auto-Sync</span>
+        </div>
+
+        <!-- Manual Refresh Button -->
+        <button class="btn btn-primary" onclick="refreshCurrentTab()" style="padding: 6px 12px; font-size: 0.82rem;" title="Instant Sync">
+          <i data-lucide="refresh-cw" id="refresh-icon" style="width: 14px;"></i>
+        </button>
+
+        <!-- Command Palette Trigger -->
+        <button class="btn" style="background: rgba(255,255,255,0.05); border: 1px solid var(--saas-border); color: #94a3b8; padding: 6px 12px; font-size: 0.82rem;" onclick="openCommandPalette()">
+          <i data-lucide="command" style="width: 14px;"></i>
+          <span class="kbd-shortcut">Ctrl+K</span>
+        </button>
+
+        <div style="display: flex; align-items: center; gap: 8px; color: #fff; font-size: 0.9rem; font-weight: 600; border-left: 1px solid var(--saas-border); padding-left: 16px;">
+          <i data-lucide="shield-check" style="width: 18px; color: var(--accent-emerald);"></i>
           <span id="admin-name">Super Admin</span>
         </div>
+
         <button class="logout-btn" onclick="logoutAdmin()">
           <i data-lucide="log-out"></i>
           Logout
@@ -74,99 +343,193 @@
       </div>
     </div>
 
-    <!-- Navigation Tabs -->
-    <div class="nav-tabs">
-      <button class="nav-tab active" data-tab="tab-shops" onclick="switchAdminTab('tab-shops')">
-        <i data-lucide="store"></i> Outlets & Food Courts
-      </button>
-      <button class="nav-tab" data-tab="tab-staff" onclick="switchAdminTab('tab-staff')">
-        <i data-lucide="users"></i> Vendor Staff Accounts
-      </button>
-      <button class="nav-tab" data-tab="tab-analytics" onclick="switchAdminTab('tab-analytics')">
-        <i data-lucide="bar-chart-3"></i> Platform Analytics
-      </button>
-      <button class="nav-tab" data-tab="tab-audit" onclick="switchAdminTab('tab-audit')">
-        <i data-lucide="shield-alert"></i> Security Audit Log
-      </button>
-    </div>
-
-    <!-- ===== TAB 1: OUTLETS ===== -->
-    <div class="tab-content active" id="tab-shops">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-        <h2 style="font-size: 1.4rem; font-weight: 800; color: #fff;">Campus Outlets</h2>
-        <button class="btn btn-accept" onclick="openCreateShopModal()" style="display: flex; align-items: center; gap: 8px; font-weight: 700;">
-          <i data-lucide="plus-circle" style="width: 18px;"></i> Add New Outlet
+    <div style="max-width: 1280px; margin: 0 auto; padding: 24px 20px;">
+      
+      <!-- Navigation Tabs -->
+      <div class="nav-tabs" style="margin-bottom: 24px; border-bottom: 1px solid var(--saas-border);">
+        <button class="nav-tab active" data-tab="tab-shops" onclick="switchAdminTab('tab-shops')">
+          <i data-lucide="store"></i> Outlets & Food Courts
+        </button>
+        <button class="nav-tab" data-tab="tab-staff" onclick="switchAdminTab('tab-staff')">
+          <i data-lucide="users"></i> Vendor Staff Accounts
+        </button>
+        <button class="nav-tab" data-tab="tab-menu" onclick="switchAdminTab('tab-menu')">
+          <i data-lucide="utensils-crossed"></i> Menu Inspector
+        </button>
+        <button class="nav-tab" data-tab="tab-analytics" onclick="switchAdminTab('tab-analytics')">
+          <i data-lucide="bar-chart-3"></i> Platform Analytics
+        </button>
+        <button class="nav-tab" data-tab="tab-audit" onclick="switchAdminTab('tab-audit')">
+          <i data-lucide="shield-alert"></i> Security Audit Log
         </button>
       </div>
-      <div class="orders-grid" id="admin-shops-grid">
-        <!-- Shop cards rendered here -->
-      </div>
-    </div>
 
-    <!-- ===== TAB 2: STAFF ACCOUNTS ===== -->
-    <div class="tab-content" id="tab-staff">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-        <h2 style="font-size: 1.4rem; font-weight: 800; color: #fff;">Vendor Staff Logins</h2>
-        <button class="btn btn-accept" onclick="openCreateStaffModal()" style="display: flex; align-items: center; gap: 8px; font-weight: 700;">
-          <i data-lucide="user-plus" style="width: 18px;"></i> Create Staff Account
-        </button>
-      </div>
-      <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;">
-        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.95rem;">
-          <thead>
-            <tr style="background: rgba(255, 255, 255, 0.03); border-bottom: 1px solid var(--border); color: var(--text-secondary); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em;">
-              <th style="padding: 16px 24px;">Username</th>
-              <th style="padding: 16px 24px;">Assigned Outlet</th>
-              <th style="padding: 16px 24px;">Created Date</th>
-              <th style="padding: 16px 24px; text-align: right;">Security Actions</th>
-            </tr>
-          </thead>
-          <tbody id="admin-staff-table-body">
-            <!-- Staff rows rendered here -->
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ===== TAB 3: PLATFORM ANALYTICS ===== -->
-    <div class="tab-content" id="tab-analytics">
-      <div class="stats-overview" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px;">
-        <div class="stat-card" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;">
-          <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Total Campus Sales</span>
-          <h2 style="font-size: 2rem; font-weight: 900; color: var(--green); margin-top: 8px;" id="stat-total-revenue">₹0.00</h2>
-        </div>
-        <div class="stat-card" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;">
-          <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Total Orders Placed</span>
-          <h2 style="font-size: 2rem; font-weight: 900; color: var(--blue); margin-top: 8px;" id="stat-total-orders">0</h2>
-        </div>
-        <div class="stat-card" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;">
-          <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Active Outlets</span>
-          <h2 style="font-size: 2rem; font-weight: 900; color: var(--accent); margin-top: 8px;" id="stat-active-shops">0</h2>
-        </div>
-      </div>
-
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px;">
-        <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;">
-          <h3 style="font-size: 1.1rem; font-weight: 800; color: #fff; margin-bottom: 20px;">Outlet Revenue Share</h3>
-          <div style="position: relative; height: 260px;">
-            <canvas id="chart-outlet-revenue"></canvas>
+      <!-- ===== TAB 1: OUTLETS ===== -->
+      <div class="tab-content active" id="tab-shops">
+        
+        <!-- Global Circuit Breaker Alert Bar -->
+        <div class="circuit-breaker-bar" id="circuit-breaker-bar">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <i data-lucide="shield-alert" style="width: 22px; color: #ef4444;"></i>
+            <div>
+              <strong style="color: #fff; font-size: 0.95rem;">Platform Global Emergency Circuit Breaker</strong>
+              <p style="font-size: 0.8rem; color: #94a3b8; margin: 2px 0 0 0;">Control order acceptance across all campus canteens simultaneously in case of campus emergencies.</p>
+            </div>
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <button class="btn btn-reject" style="padding: 8px 16px; font-size: 0.85rem; font-weight: 700;" onclick="triggerGlobalCircuitBreaker(false)">
+              <i data-lucide="power" style="width: 14px;"></i> Emergency Pause All
+            </button>
+            <button class="btn btn-accept" style="padding: 8px 16px; font-size: 0.85rem; font-weight: 700;" onclick="triggerGlobalCircuitBreaker(true)">
+              <i data-lucide="check-circle" style="width: 14px;"></i> Enable All Outlets
+            </button>
           </div>
         </div>
-        <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;">
-          <h3 style="font-size: 1.1rem; font-weight: 800; color: #fff; margin-bottom: 20px;">Order Status Breakdown</h3>
-          <div style="position: relative; height: 260px;">
-            <canvas id="chart-order-status"></canvas>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+          <div>
+            <h2 style="font-size: 1.5rem; font-weight: 800; color: #fff;">Campus Outlets & Canteens</h2>
+            <p style="font-size: 0.85rem; color: #94a3b8; margin-top: 4px;">Monitor outlet order status, razorpay merchant IDs, and campus food court locations.</p>
+          </div>
+          <button class="btn btn-accept" onclick="openCreateShopModal()" style="display: flex; align-items: center; gap: 8px; font-weight: 700;">
+            <i data-lucide="plus-circle" style="width: 18px;"></i> Add New Outlet
+          </button>
+        </div>
+
+        <div class="orders-grid" id="admin-shops-grid">
+          <!-- Shop cards rendered here -->
+        </div>
+      </div>
+
+      <!-- ===== TAB 2: STAFF ACCOUNTS ===== -->
+      <div class="tab-content" id="tab-staff">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+          <div>
+            <h2 style="font-size: 1.5rem; font-weight: 800; color: #fff;">Vendor Staff Logins</h2>
+            <p style="font-size: 0.85rem; color: #94a3b8; margin-top: 4px;">Manage vendor canteen logins across food courts and issue password resets securely.</p>
+          </div>
+          <button class="btn btn-accept" onclick="openCreateStaffModal()" style="display: flex; align-items: center; gap: 8px; font-weight: 700;">
+            <i data-lucide="user-plus" style="width: 18px;"></i> Create Staff Account
+          </button>
+        </div>
+
+        <div class="saas-card" style="padding: 0; overflow: hidden;">
+          <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.95rem;">
+            <thead>
+              <tr style="background: rgba(255, 255, 255, 0.03); border-bottom: 1px solid var(--saas-border); color: #94a3b8; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em;">
+                <th style="padding: 18px 24px;">Staff Member</th>
+                <th style="padding: 18px 24px;">Assigned Outlet</th>
+                <th style="padding: 18px 24px;">Created Date</th>
+                <th style="padding: 18px 24px; text-align: right;">Security Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-staff-table-body">
+              <!-- Staff rows rendered here -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== TAB 3: MENU INSPECTOR ===== -->
+      <div class="tab-content" id="tab-menu">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+          <div>
+            <h2 style="font-size: 1.5rem; font-weight: 800; color: #fff;">Cross-Outlet Menu Inspector</h2>
+            <p style="font-size: 0.85rem; color: #94a3b8; margin-top: 4px;">Inspect menu items across campus canteens and override stock availability globally.</p>
+          </div>
+          <div style="display: flex; gap: 12px;">
+            <input type="text" id="menu-search-input" placeholder="Search menu items..." onkeyup="loadAdminMenuItems()" style="padding: 10px 16px; background: rgba(0,0,0,0.3); border: 1px solid var(--saas-border); border-radius: 8px; color: #fff; font-size: 0.9rem;">
+          </div>
+        </div>
+
+        <div class="saas-card" style="padding: 0; overflow: hidden;">
+          <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.95rem;">
+            <thead>
+              <tr style="background: rgba(255, 255, 255, 0.03); border-bottom: 1px solid var(--saas-border); color: #94a3b8; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em;">
+                <th style="padding: 18px 24px;">Item Name</th>
+                <th style="padding: 18px 24px;">Outlet & Category</th>
+                <th style="padding: 18px 24px;">Price</th>
+                <th style="padding: 18px 24px;">Stock Status</th>
+                <th style="padding: 18px 24px; text-align: right;">Admin Action</th>
+              </tr>
+            </thead>
+            <tbody id="admin-menu-table-body">
+              <!-- Menu items rendered here -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== TAB 4: PLATFORM ANALYTICS ===== -->
+      <div class="tab-content" id="tab-analytics">
+        
+        <!-- IST Date Range Buttons & Export -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+          <div style="display: flex; gap: 8px; background: rgba(0,0,0,0.3); padding: 4px; border-radius: 10px; border: 1px solid var(--saas-border);">
+            <button class="btn date-btn active" data-range="today" onclick="setAnalyticsRange('today')">Today (IST)</button>
+            <button class="btn date-btn" data-range="week" onclick="setAnalyticsRange('week')">This Week</button>
+            <button class="btn date-btn" data-range="month" onclick="setAnalyticsRange('month')">This Month</button>
+            <button class="btn date-btn" data-range="all" onclick="setAnalyticsRange('all')">All Time</button>
+          </div>
+
+          <button class="btn btn-accept" onclick="exportAnalyticsCSV()" style="display: flex; align-items: center; gap: 8px; font-weight: 700;">
+            <i data-lucide="download" style="width: 16px;"></i> Export Sales CSV
+          </button>
+        </div>
+
+        <!-- SaaS KPI Metric Cards -->
+        <div class="stats-overview" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px;">
+          <div class="saas-card">
+            <span style="font-size: 0.8rem; color: #94a3b8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Total Platform Sales</span>
+            <h2 style="font-size: 2.2rem; font-weight: 900; color: var(--accent-emerald); margin-top: 8px;" id="stat-total-revenue">₹0.00</h2>
+          </div>
+          <div class="saas-card">
+            <span style="font-size: 0.8rem; color: #94a3b8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Total Orders Placed</span>
+            <h2 style="font-size: 2.2rem; font-weight: 900; color: var(--accent-blue); margin-top: 8px;" id="stat-total-orders">0</h2>
+          </div>
+          <div class="saas-card">
+            <span style="font-size: 0.8rem; color: #94a3b8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Average Order Value (AOV)</span>
+            <h2 style="font-size: 2.2rem; font-weight: 900; color: var(--accent-purple); margin-top: 8px;" id="stat-aov">₹0.00</h2>
+          </div>
+          <div class="saas-card">
+            <span style="font-size: 0.8rem; color: #94a3b8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Active Outlets</span>
+            <h2 style="font-size: 2.2rem; font-weight: 900; color: var(--accent-amber); margin-top: 8px;" id="stat-active-shops">0 / 0</h2>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px;">
+          <div class="saas-card">
+            <h3 style="font-size: 1.1rem; font-weight: 800; color: #fff; margin-bottom: 20px;">Outlet Revenue Share (₹)</h3>
+            <div style="position: relative; height: 280px;">
+              <canvas id="chart-outlet-revenue"></canvas>
+            </div>
+          </div>
+          <div class="saas-card">
+            <h3 style="font-size: 1.1rem; font-weight: 800; color: #fff; margin-bottom: 20px;">Order Status Breakdown</h3>
+            <div style="position: relative; height: 280px;">
+              <canvas id="chart-order-status"></canvas>
+            </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- ===== TAB 4: AUDIT LOG ===== -->
-    <div class="tab-content" id="tab-audit">
-      <h2 style="font-size: 1.4rem; font-weight: 800; color: #fff; margin-bottom: 24px;">System Security Stream</h2>
-      <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;" id="admin-audit-container">
-        <!-- Audit logs rendered here -->
+      <!-- ===== TAB 5: AUDIT LOG ===== -->
+      <div class="tab-content" id="tab-audit">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+          <div>
+            <h2 style="font-size: 1.5rem; font-weight: 800; color: #fff;">System Security Stream</h2>
+            <p style="font-size: 0.85rem; color: #94a3b8; margin-top: 4px;">Real-time administrative, staff security, and rate-limiting audit logs.</p>
+          </div>
+          <button class="btn btn-accept" onclick="exportAuditLogsCSV()" style="display: flex; align-items: center; gap: 8px; font-weight: 700;">
+            <i data-lucide="download" style="width: 16px;"></i> Export Audit CSV
+          </button>
+        </div>
+
+        <div class="saas-card" id="admin-audit-container">
+          <!-- Audit logs rendered here -->
+        </div>
       </div>
+
     </div>
   </div>
 
@@ -174,22 +537,24 @@
 
   <!-- Create Shop Modal -->
   <div id="modal-create-shop" class="scanner-modal" style="display: none;">
-    <div class="scanner-content" style="max-width: 480px; padding: 28px;">
-      <div class="scanner-header" style="padding: 0 0 20px 0;">
-        <h4>Add New Campus Outlet</h4>
+    <div class="scanner-content" style="max-width: 480px; padding: 28px; background: #0f172a; border: 1px solid var(--saas-border);">
+      <div class="scanner-header" style="padding: 0 0 20px 0; border-bottom: 1px solid var(--saas-border);">
+        <h4 style="color: #fff;">Add New Campus Outlet</h4>
         <button class="scanner-close-btn" onclick="closeModal('modal-create-shop')">×</button>
       </div>
-      <form id="form-create-shop" style="display: flex; flex-direction: column; gap: 16px;">
+      <form id="form-create-shop" style="display: flex; flex-direction: column; gap: 16px; margin-top: 20px;">
         <div class="input-group">
-          <label>Outlet Name</label>
-          <input type="text" id="shop-name-input" placeholder="e.g. 28 Canteen (5th Floor)" required>
+          <label style="color: #cbd5e1;">Outlet Name</label>
+          <input type="text" id="shop-name-input" placeholder="e.g. Gupta Food Court (Block 25)" required>
         </div>
         <div class="input-group">
-          <label>Food Court / Block ID</label>
-          <input type="text" id="food-court-id-input" placeholder="Enter Food Court UUID" required>
+          <label style="color: #cbd5e1;">Select Campus Food Court / Block</label>
+          <select id="shop-food-court-select" style="width: 100%; padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--saas-border); border-radius: 8px; color: #fff; font-size: 0.95rem;" required>
+            <!-- Loaded dynamically -->
+          </select>
         </div>
         <div class="input-group">
-          <label>Razorpay Merchant Account ID (Optional)</label>
+          <label style="color: #cbd5e1;">Razorpay Merchant Account ID (Optional)</label>
           <input type="text" id="razorpay-id-input" placeholder="e.g. acc_123456789">
         </div>
         <button type="submit" class="btn btn-primary btn-full">Create Outlet</button>
@@ -199,38 +564,40 @@
 
   <!-- Create Staff Modal -->
   <div id="modal-create-staff" class="scanner-modal" style="display: none;">
-    <div class="scanner-content" style="max-width: 480px; padding: 28px;">
-      <div class="scanner-header" style="padding: 0 0 20px 0;">
-        <h4>Create Vendor Staff Login</h4>
+    <div class="scanner-content" style="max-width: 480px; padding: 28px; background: #0f172a; border: 1px solid var(--saas-border);">
+      <div class="scanner-header" style="padding: 0 0 20px 0; border-bottom: 1px solid var(--saas-border);">
+        <h4 style="color: #fff;">Create Vendor Staff Login</h4>
         <button class="scanner-close-btn" onclick="closeModal('modal-create-staff')">×</button>
       </div>
-      <form id="form-create-staff" style="display: flex; flex-direction: column; gap: 16px;">
+      <form id="form-create-staff" style="display: flex; flex-direction: column; gap: 16px; margin-top: 20px;">
         <div class="input-group">
-          <label>Staff Username</label>
-          <input type="text" id="staff-username-input" placeholder="e.g. vishal_staff_1" required>
+          <label style="color: #cbd5e1;">Staff Username</label>
+          <input type="text" id="staff-username-input" placeholder="e.g. gupta_staff_1" required>
         </div>
         <div class="input-group">
-          <label>Password</label>
+          <label style="color: #cbd5e1;">Password</label>
           <input type="password" id="staff-password-input" placeholder="Assign temporary password" required>
         </div>
         <div class="input-group">
-          <label>Assigned Outlet ID</label>
-          <input type="text" id="staff-shop-id-input" placeholder="Enter Shop UUID" required>
+          <label style="color: #cbd5e1;">Select Assigned Outlet</label>
+          <select id="staff-shop-select" style="width: 100%; padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--saas-border); border-radius: 8px; color: #fff; font-size: 0.95rem;" required>
+            <!-- Loaded dynamically -->
+          </select>
         </div>
-        <button type="submit" class="btn btn-primary btn-full">Create Login</button>
+        <button type="submit" class="btn btn-primary btn-full">Create Staff Login</button>
       </form>
     </div>
   </div>
 
-  <!-- Master PIN Modal -->
+  <!-- Master PIN Prompt Modal -->
   <div id="modal-master-pin" class="scanner-modal" style="display: none;">
-    <div class="scanner-content" style="max-width: 420px; padding: 28px; text-align: center;">
+    <div class="scanner-content" style="max-width: 420px; padding: 28px; text-align: center; background: #0f172a; border: 1px solid var(--saas-border);">
       <div style="width: 50px; height: 50px; border-radius: 50%; background: rgba(239, 68, 68, 0.2); border: 2px solid #ef4444; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; color: #ef4444;">
         <i data-lucide="lock" style="width: 24px;"></i>
       </div>
       <h3 style="font-size: 1.2rem; font-weight: 800; color: #fff; margin-bottom: 8px;">Master Security Prompt</h3>
-      <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 20px;" id="pin-prompt-desc">Enter 6-digit Master PIN to authorize sensitive action.</p>
-      <input type="password" id="master-pin-input" maxlength="10" placeholder="••••••" style="width: 100%; padding: 14px; text-align: center; font-size: 1.4rem; letter-spacing: 0.3em; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: #fff; margin-bottom: 20px;" required>
+      <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 20px;" id="pin-prompt-desc">Enter 6-digit Master PIN to authorize sensitive action.</p>
+      <input type="password" id="master-pin-input" maxlength="10" placeholder="••••••" style="width: 100%; padding: 14px; text-align: center; font-size: 1.4rem; letter-spacing: 0.3em; background: rgba(0,0,0,0.3); border: 1px solid var(--saas-border); border-radius: 8px; color: #fff; margin-bottom: 20px;" required>
       <div style="display: flex; gap: 12px;">
         <button class="btn btn-reject" style="flex: 1;" onclick="closeModal('modal-master-pin')">Cancel</button>
         <button class="btn btn-primary" style="flex: 1;" id="confirm-pin-btn">Authorize</button>
@@ -244,6 +611,20 @@ let adminToken = localStorage.getItem('admin_token');
 let currentPinAction = null;
 let outletChart = null;
 let statusChart = null;
+let currentAnalyticsRange = 'today';
+let autoRefreshTimer = null;
+
+// Keyboard Listener for Command Palette (Ctrl+K or Cmd+K)
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    openCommandPalette();
+  }
+  if (e.key === 'Escape') {
+    closeCommandPalette();
+    document.querySelectorAll('.scanner-modal').forEach(m => m.style.display = 'none');
+  }
+});
 
 // ── API Fetch Helper ──────────────────────────────────────
 async function adminApiFetch(endpoint, options = {}) {
@@ -302,6 +683,7 @@ document.getElementById('admin-login-form').addEventListener('submit', async (e)
 function logoutAdmin() {
   adminToken = null;
   localStorage.removeItem('admin_token');
+  if (autoRefreshTimer) clearInterval(autoRefreshTimer);
   document.getElementById('login-view').style.display = 'flex';
   document.getElementById('dashboard-view').style.display = 'none';
 }
@@ -311,19 +693,47 @@ function showAdminDashboard() {
   document.getElementById('dashboard-view').style.display = 'block';
   lucide.createIcons();
   loadAdminShops();
+  loadFoodCourtsDropdown();
 }
 
 function switchAdminTab(tabId) {
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
   
-  document.querySelector(`[data-tab="${tabId}"]`).classList.add('active');
-  document.getElementById(tabId).classList.add('active');
+  const targetTabBtn = document.querySelector(`[data-tab="${tabId}"]`);
+  if (targetTabBtn) targetTabBtn.classList.add('active');
+  
+  const targetTabContent = document.getElementById(tabId);
+  if (targetTabContent) targetTabContent.classList.add('active');
 
   if (tabId === 'tab-shops') loadAdminShops();
   if (tabId === 'tab-staff') loadAdminStaff();
+  if (tabId === 'tab-menu') loadAdminMenuItems();
   if (tabId === 'tab-analytics') loadAdminAnalytics();
   if (tabId === 'tab-audit') loadAdminAuditLogs();
+}
+
+function refreshCurrentTab() {
+  const activeTab = document.querySelector('.nav-tab.active');
+  const tabId = activeTab ? activeTab.getAttribute('data-tab') : 'tab-shops';
+  
+  const icon = document.getElementById('refresh-icon');
+  if (icon) icon.style.transform = 'rotate(360deg)';
+  
+  switchAdminTab(tabId);
+  showToast('Dashboard synchronized', 'success');
+}
+
+function toggleAutoRefresh(enabled) {
+  if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+  if (enabled) {
+    autoRefreshTimer = setInterval(() => {
+      refreshCurrentTab();
+    }, 30000);
+    showToast('30s Auto-Sync Enabled', 'info');
+  } else {
+    showToast('Auto-Sync Disabled', 'info');
+  }
 }
 
 // ── Outlets & Shops ───────────────────────────────────────
@@ -335,28 +745,37 @@ async function loadAdminShops() {
     
     const grid = document.getElementById('admin-shops-grid');
     grid.innerHTML = shops.map(s => `
-      <div class="order-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div class="saas-card" style="display: flex; flex-direction: column; justify-content: space-between;">
         <div>
-          <div class="order-header">
-            <span class="order-ref" style="color: #fff; font-size: 1.15rem;">${escHtml(s.name)}</span>
-            <span class="badge ${s.is_accepting_orders ? 'badge-green' : 'badge-blue'}">
-              ${s.is_accepting_orders ? 'ACCEPTING' : 'PAUSED'}
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <span style="color: #fff; font-size: 1.2rem; font-weight: 800;">${escHtml(s.name)}</span>
+            <span class="pill-badge ${s.is_accepting_orders ? 'pill-green' : 'pill-red'}">
+              ${s.is_accepting_orders ? 'ONLINE' : 'PAUSED'}
             </span>
           </div>
-          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 12px;">
-            <i data-lucide="map-pin" style="width: 14px; display: inline;"></i> ${escHtml(s.food_court_name)}
+          
+          <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 16px; display: flex; align-items: center; gap: 6px;">
+            <i data-lucide="map-pin" style="width: 14px; color: var(--accent-blue);"></i> ${escHtml(s.food_court_name)}
           </p>
-          <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 8px 0; border-top: 1px solid var(--border);">
-            <span style="color: var(--text-muted);">Orders: <strong>${s.total_orders_count}</strong></span>
-            <span style="color: var(--green); font-weight: 800;">₹${parseFloat(s.total_revenue).toFixed(2)}</span>
+
+          <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 12px 0; border-top: 1px solid var(--saas-border); border-bottom: 1px solid var(--saas-border);">
+            <span style="color: #94a3b8;">Orders: <strong style="color: #fff;">${s.total_orders_count}</strong></span>
+            <span style="color: var(--accent-emerald); font-weight: 800;">₹${parseFloat(s.total_revenue).toFixed(2)}</span>
           </div>
-          <p style="font-size: 0.75rem; font-family: monospace; color: var(--text-muted); margin-top: 8px; word-break: break-all;">
-            ID: ${s.id}
-          </p>
+
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 12px;">
+            <span class="pill-badge ${s.razorpay_account_id ? 'pill-blue' : 'pill-amber'}" style="font-size: 0.7rem;">
+              ${s.razorpay_account_id ? 'Razorpay Connected' : 'No Payment ID'}
+            </span>
+            <span style="font-size: 0.72rem; font-family: monospace; color: #64748b;">
+              ${s.id.substring(0, 8)}...
+            </span>
+          </div>
         </div>
-        <div style="display: flex; gap: 8px; margin-top: 16px;">
-          <button class="btn ${s.is_accepting_orders ? 'btn-reject' : 'btn-accept'}" style="flex: 1; padding: 6px 12px; font-size: 0.8rem;" onclick="toggleShopEmergency('${s.id}')">
-            ${s.is_accepting_orders ? 'Pause Orders' : 'Enable Orders'}
+
+        <div style="display: flex; gap: 8px; margin-top: 20px;">
+          <button class="btn ${s.is_accepting_orders ? 'btn-reject' : 'btn-accept'}" style="flex: 1; padding: 8px 12px; font-size: 0.82rem; font-weight: 700;" onclick="toggleShopEmergency('${s.id}')">
+            ${s.is_accepting_orders ? 'Pause Outlet' : 'Enable Outlet'}
           </button>
         </div>
       </div>
@@ -369,7 +788,20 @@ async function toggleShopEmergency(shopId) {
   try {
     const resp = await adminApiFetch(`/shops/${shopId}/toggle-status`, { method: 'POST' });
     if (resp.ok) {
-      showToast('Outlet status updated', 'success');
+      showToast('Outlet order acceptance updated', 'success');
+      loadAdminShops();
+    }
+  } catch (_) {}
+}
+
+async function triggerGlobalCircuitBreaker(enableAll) {
+  try {
+    const resp = await adminApiFetch('/shops/toggle-all-status', {
+      method: 'POST',
+      body: JSON.stringify({ is_accepting_orders: enableAll })
+    });
+    if (resp.ok) {
+      showToast(enableAll ? 'ALL campus outlets set to ONLINE' : 'EMERGENCY PAUSE engaged for ALL outlets', enableAll ? 'success' : 'error');
       loadAdminShops();
     }
   } catch (_) {}
@@ -384,10 +816,17 @@ async function loadAdminStaff() {
 
     const tbody = document.getElementById('admin-staff-table-body');
     tbody.innerHTML = staffList.map(s => `
-      <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-        <td style="padding: 16px 24px; font-weight: 700; color: #fff;">${escHtml(s.username)}</td>
-        <td style="padding: 16px 24px; color: var(--text-secondary);">${escHtml(s.shop_name)}</td>
-        <td style="padding: 16px 24px; color: var(--text-muted); font-size: 0.85rem;">${new Date(s.created_at).toLocaleDateString()}</td>
+      <tr style="border-bottom: 1px solid var(--saas-border);">
+        <td style="padding: 16px 24px; font-weight: 700; color: #fff;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--saas-glass); border: 1px solid var(--saas-border); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; color: var(--accent-blue);">
+              ${s.username.substring(0, 2).toUpperCase()}
+            </div>
+            <span>${escHtml(s.username)}</span>
+          </div>
+        </td>
+        <td style="padding: 16px 24px; color: #cbd5e1;">${escHtml(s.shop_name)}</td>
+        <td style="padding: 16px 24px; color: #94a3b8; font-size: 0.85rem;">${new Date(s.created_at).toLocaleDateString()}</td>
         <td style="padding: 16px 24px; text-align: right;">
           <button class="btn btn-reject" style="padding: 6px 12px; font-size: 0.8rem;" onclick="promptResetStaffPassword('${s.id}', '${escHtml(s.username)}')">
             Reset Password
@@ -421,16 +860,70 @@ function promptResetStaffPassword(staffId, username) {
   });
 }
 
+// ── Menu Inspector ────────────────────────────────────────
+async function loadAdminMenuItems() {
+  try {
+    const searchVal = document.getElementById('menu-search-input').value.trim();
+    const query = searchVal ? `?search=${encodeURIComponent(searchVal)}` : '';
+    const resp = await adminApiFetch(`/menu-items${query}`);
+    if (!resp.ok) return;
+    const items = await resp.json();
+
+    const tbody = document.getElementById('admin-menu-table-body');
+    tbody.innerHTML = items.map(item => `
+      <tr style="border-bottom: 1px solid var(--saas-border);">
+        <td style="padding: 16px 24px; font-weight: 700; color: #fff;">${escHtml(item.name)}</td>
+        <td style="padding: 16px 24px; color: #cbd5e1;">
+          <div>${escHtml(item.shop_name)}</div>
+          <span style="font-size: 0.75rem; color: #64748b;">${escHtml(item.category_name)}</span>
+        </td>
+        <td style="padding: 16px 24px; color: var(--accent-emerald); font-weight: 800;">₹${item.price.toFixed(2)}</td>
+        <td style="padding: 16px 24px;">
+          <span class="pill-badge ${item.is_available ? 'pill-green' : 'pill-red'}">
+            ${item.is_available ? 'IN STOCK' : 'SOLD OUT'}
+          </span>
+        </td>
+        <td style="padding: 16px 24px; text-align: right;">
+          <button class="btn ${item.is_available ? 'btn-reject' : 'btn-accept'}" style="padding: 6px 12px; font-size: 0.8rem;" onclick="toggleMenuItemStock('${item.id}')">
+            ${item.is_available ? 'Mark Sold Out' : 'Mark In Stock'}
+          </button>
+        </td>
+      </tr>
+    `).join('');
+  } catch (_) {}
+}
+
+async function toggleMenuItemStock(itemId) {
+  try {
+    const resp = await adminApiFetch(`/menu-items/${itemId}/toggle-availability`, { method: 'POST' });
+    if (resp.ok) {
+      showToast('Item availability updated', 'success');
+      loadAdminMenuItems();
+    }
+  } catch (_) {}
+}
+
 // ── Platform Analytics ────────────────────────────────────
+function setAnalyticsRange(range) {
+  currentAnalyticsRange = range;
+  document.querySelectorAll('.date-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-range') === range);
+  });
+  loadAdminAnalytics();
+}
+
 async function loadAdminAnalytics() {
   try {
-    const resp = await adminApiFetch('/analytics');
+    const resp = await adminApiFetch(`/analytics?time_range=${currentAnalyticsRange}`);
     if (!resp.ok) return;
     const data = await resp.json();
 
     document.getElementById('stat-total-revenue').textContent = `₹${parseFloat(data.total_platform_revenue).toFixed(2)}`;
     document.getElementById('stat-total-orders').textContent = data.total_orders_placed;
+    document.getElementById('stat-aov').textContent = `₹${parseFloat(data.average_order_value || 0).toFixed(2)}`;
     document.getElementById('stat-active-shops').textContent = `${data.active_shops_count} / ${data.total_shops_count}`;
+
+    document.getElementById('ticker-count').textContent = data.recent_orders_velocity || 0;
 
     renderAnalyticsCharts(data);
   } catch (_) {}
@@ -474,7 +967,7 @@ function renderAnalyticsCharts(data) {
       labels: statusLabels,
       datasets: [{
         data: statusValues,
-        backgroundColor: ['#6c63ff', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#64748b']
+        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#64748b']
       }]
     },
     options: {
@@ -483,6 +976,14 @@ function renderAnalyticsCharts(data) {
       plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8' } } }
     }
   });
+}
+
+function exportAnalyticsCSV() {
+  window.open(`/admin/analytics/export?time_range=${currentAnalyticsRange}`, '_blank');
+}
+
+function exportAuditLogsCSV() {
+  window.open('/admin/audit-logs/export', '_blank');
 }
 
 // ── Security Audit Log ────────────────────────────────────
@@ -494,24 +995,58 @@ async function loadAdminAuditLogs() {
 
     const container = document.getElementById('admin-audit-container');
     container.innerHTML = logs.map(l => `
-      <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 0.9rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--saas-border); font-size: 0.9rem;">
         <div>
-          <span style="color: #fff; font-weight: 700;">${escHtml(l.action)}</span>
-          <span style="color: var(--text-muted); font-size: 0.8rem; margin-left: 8px;">by ${escHtml(l.staff_username)}</span>
+          <span class="pill-badge ${l.action.includes('failed') ? 'pill-red' : l.action.includes('circuit') ? 'pill-amber' : 'pill-blue'}" style="margin-right: 8px; font-size: 0.7rem;">
+            ${l.action.split(':')[0]}
+          </span>
+          <span style="color: #fff; font-weight: 600;">${escHtml(l.action)}</span>
+          <span style="color: #94a3b8; font-size: 0.8rem; margin-left: 8px;">by ${escHtml(l.staff_username)}</span>
         </div>
-        <span style="color: var(--text-secondary); font-size: 0.8rem;">${new Date(l.created_at).toLocaleString()}</span>
+        <span style="color: #64748b; font-size: 0.8rem;">${new Date(l.created_at).toLocaleString()}</span>
       </div>
     `).join('');
   } catch (_) {}
 }
 
-// ── Modals & PIN Prompts ──────────────────────────────────
+// ── Dynamic Modal Selectors & Form Handlers ───────────────
+async function loadFoodCourtsDropdown() {
+  try {
+    const resp = await fetch('/food-courts');
+    if (!resp.ok) return;
+    const foodCourts = await resp.json();
+    
+    const fcSelect = document.getElementById('shop-food-court-select');
+    fcSelect.innerHTML = foodCourts.map(fc => `<option value="${fc.id}">${escHtml(fc.name)}</option>`).join('');
+
+    const shopsResp = await adminApiFetch('/shops');
+    if (shopsResp.ok) {
+      const shops = await shopsResp.json();
+      const shopSelect = document.getElementById('staff-shop-select');
+      shopSelect.innerHTML = shops.map(s => `<option value="${s.id}">${escHtml(s.name)} (${escHtml(s.food_court_name)})</option>`).join('');
+    }
+  } catch (_) {}
+}
+
 function openCreateShopModal() {
+  loadFoodCourtsDropdown();
   document.getElementById('modal-create-shop').style.display = 'flex';
 }
+
 function openCreateStaffModal() {
+  loadFoodCourtsDropdown();
   document.getElementById('modal-create-staff').style.display = 'flex';
 }
+
+function openCommandPalette() {
+  document.getElementById('modal-command-palette').style.display = 'flex';
+  document.getElementById('command-search-input').focus();
+}
+
+function closeCommandPalette() {
+  document.getElementById('modal-command-palette').style.display = 'none';
+}
+
 function closeModal(modalId) {
   document.getElementById(modalId).style.display = 'none';
 }
@@ -519,7 +1054,7 @@ function closeModal(modalId) {
 document.getElementById('form-create-shop').addEventListener('submit', async (e) => {
   e.preventDefault();
   const name = document.getElementById('shop-name-input').value;
-  const food_court_id = document.getElementById('food-court-id-input').value;
+  const food_court_id = document.getElementById('shop-food-court-select').value;
   const razorpay_account_id = document.getElementById('razorpay-id-input').value || null;
 
   try {
@@ -541,7 +1076,7 @@ document.getElementById('form-create-staff').addEventListener('submit', async (e
   e.preventDefault();
   const username = document.getElementById('staff-username-input').value;
   const password = document.getElementById('staff-password-input').value;
-  const shop_id = document.getElementById('staff-shop-id-input').value;
+  const shop_id = document.getElementById('staff-shop-select').value;
 
   try {
     const resp = await adminApiFetch('/staff', {
@@ -563,7 +1098,6 @@ function openMasterPinModal(desc, callback) {
   document.getElementById('pin-prompt-desc').textContent = desc;
   document.getElementById('master-pin-input').value = '';
   document.getElementById('modal-master-pin').style.display = 'flex';
-  
   currentPinAction = callback;
 }
 

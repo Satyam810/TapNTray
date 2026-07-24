@@ -71,10 +71,18 @@ class AdminStaffResponse(BaseModel):
     class Config:
         from_attributes = True
 
+class ToggleAllShopsRequest(BaseModel):
+    is_accepting_orders: bool
+
+class MenuItemOverrideRequest(BaseModel):
+    is_available: bool
+
 class PlatformAnalyticsResponse(BaseModel):
     total_platform_revenue: Decimal
     total_orders_placed: int
     active_shops_count: int
     total_shops_count: int
+    average_order_value: Decimal = Decimal("0.00")
+    recent_orders_velocity: int = 0
     revenue_by_shop: list[dict]
     orders_by_status: dict

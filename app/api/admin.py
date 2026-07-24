@@ -5,7 +5,7 @@ import logging
 from decimal import Decimal
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
-from fastapi import APIRouter, Depends, HTTPException, status, Request
+from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
@@ -13,7 +13,7 @@ from sqlalchemy.orm import selectinload
 from app.core.database import get_db
 from app.core.security import verify_password, get_password_hash, create_access_token
 from app.core.rate_limiter import check_and_record_rate_limit, check_admin_login_anomaly_alert
-from app.models import Shop, FoodCourt, Staff, Order, OrderStatus, OrderItem, AuditLog, AdminUser
+from app.models import Shop, FoodCourt, Staff, Order, OrderStatus, OrderItem, AuditLog, AdminUser, MenuItem
 from app.api.deps import get_current_super_admin
 from app.schemas.admin import (
     AdminLoginRequest,
@@ -27,6 +27,7 @@ from app.schemas.admin import (
     AdminShopResponse,
     AdminStaffResponse,
     PlatformAnalyticsResponse,
+    ToggleAllShopsRequest,
 )
 
 logger = logging.getLogger("app.api.admin")
@@ -364,6 +365,35 @@ async def toggle_admin_shop_status(
     await db.commit()
     return {"status": "ok", "is_accepting_orders": shop.is_accepting_orders}
 
+@router.post("/shops/toggle-all-status")
+async def toggle_all_shops_status(
+    payload: ToggleAllShopsRequest,
+    db: AsyncSession = Depends(get_db),
+    admin: AdminUser = Depends(get_current_super_admin)
+):
+    """
+    Global Emergency Circuit Breaker (Kill Switch).
+    Pauses or enables order acceptance across ALL campus outlets simultaneously.
+    """
+    shops = (await db.execute(select(Shop))).scalars().all()
+    for s in shops:
+        s.is_accepting_orders = payload.is_accepting_orders
+
+    status_str = "ENABLED_ALL" if payload.is_accepting_orders else "EMERGENCY_PAUSED_ALL"
+    audit = AuditLog(
+        order_id=None,
+        staff_id=None,
+        action=f"global_circuit_breaker:{status_str}:{admin.username}"
+    )
+    db.add(audit)
+    await db.commit()
+
+    return {
+        "status": "ok",
+        "is_accepting_orders": payload.is_accepting_orders,
+        "detail": f"All campus outlets set to {'ACCEPTING ORDERS' if payload.is_accepting_orders else 'EMERGENCY PAUSED'}"
+    }
+
 @router.put("/shops/{shop_id}", response_model=AdminShopResponse)
 async def update_admin_shop(
     shop_id: uuid.UUID,
@@ -585,14 +615,96 @@ async def get_platform_analytics(
     status_rows = (await db.execute(status_stmt)).all()
     status_dict = {row[0].value: row[1] for row in status_rows}
 
+    # Average Order Value (AOV)
+    aov = (total_revenue / Decimal(str(total_orders))) if total_orders > 0 else Decimal("0.00")
+
+    # Order Velocity (orders placed in last 15 minutes)
+    fifteen_mins_ago = datetime.now(timezone.utc) - timedelta(minutes=15)
+    velocity_stmt = select(func.count(Order.id)).where(Order.created_at >= fifteen_mins_ago)
+    recent_velocity = (await db.execute(velocity_stmt)).scalar() or 0
+
     return PlatformAnalyticsResponse(
         total_platform_revenue=total_revenue,
         total_orders_placed=total_orders,
         active_shops_count=active_shops,
         total_shops_count=total_shops,
+        average_order_value=aov,
+        recent_orders_velocity=recent_velocity,
         revenue_by_shop=rev_by_shop,
         orders_by_status=status_dict
     )
+
+@router.get("/analytics/export")
+async def export_analytics_csv(
+    time_range: str = "all",
+    db: AsyncSession = Depends(get_db),
+    admin: AdminUser = Depends(get_current_super_admin)
+):
+    """
+    Export platform analytics report as CSV.
+    """
+    analytics = await get_platform_analytics(time_range=time_range, db=db, admin=admin)
+    
+    csv_lines = ["Shop Name,Revenue (INR)\n"]
+    for item in analytics.revenue_by_shop:
+        csv_lines.append(f'"{item["shop_name"]}",{item["revenue"]:.2f}\n')
+    
+    csv_lines.append("\nOrder Status,Count\n")
+    for status_name, count in analytics.orders_by_status.items():
+        csv_lines.append(f'"{status_name}",{count}\n')
+
+    csv_data = "".join(csv_lines)
+    return Response(
+        content=csv_data,
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename=tapntray_analytics_{time_range}.csv"}
+    )
+
+@router.get("/menu-items")
+async def list_all_menu_items(
+    search: str | None = None,
+    db: AsyncSession = Depends(get_db),
+    admin: AdminUser = Depends(get_current_super_admin)
+):
+    """
+    Cross-outlet menu inspector.
+    Allows Super Admin to inspect item stock status across all food court shops.
+    """
+    stmt = select(MenuItem).options(selectinload(MenuItem.shop))
+    if search:
+        stmt = stmt.where(MenuItem.name.ilike(f"%{search}%"))
+    
+    items = (await db.execute(stmt)).scalars().all()
+    return [
+        {
+            "id": str(item.id),
+            "name": item.name,
+            "description": f"Prep time: {item.prep_time_minutes or 10} mins",
+            "price": float(item.current_price),
+            "is_available": item.is_active,
+            "category_name": "Menu Item",
+            "shop_name": item.shop.name if item.shop else "Unassigned",
+            "shop_id": str(item.shop_id) if item.shop_id else None
+        }
+        for item in items
+    ]
+
+@router.post("/menu-items/{item_id}/toggle-availability")
+async def toggle_menu_item_availability(
+    item_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    admin: AdminUser = Depends(get_current_super_admin)
+):
+    """
+    Super Admin stock override to toggle a menu item available / sold out.
+    """
+    item = await db.get(MenuItem, item_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="Menu item not found")
+    
+    item.is_active = not item.is_active
+    await db.commit()
+    return {"status": "ok", "is_available": item.is_active, "name": item.name}
 
 @router.get("/audit-logs")
 async def list_admin_audit_logs(
@@ -620,3 +732,24 @@ async def list_admin_audit_logs(
         }
         for l in logs
     ]
+
+@router.get("/audit-logs/export")
+async def export_audit_logs_csv(
+    db: AsyncSession = Depends(get_db),
+    admin: AdminUser = Depends(get_current_super_admin)
+):
+    """
+    Export system audit logs as CSV.
+    """
+    logs = await list_admin_audit_logs(db=db, admin=admin)
+    
+    csv_lines = ["Log ID,Action,Actor,Order ID,Timestamp (UTC)\n"]
+    for l in logs:
+        csv_lines.append(f'"{l["id"]}","{l["action"]}","{l["staff_username"]}","{l["order_id"] or ""}","{l["created_at"]}"\n')
+
+    csv_data = "".join(csv_lines)
+    return Response(
+        content=csv_data,
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=tapntray_audit_logs.csv"}
+    )
