@@ -663,14 +663,17 @@ async def export_analytics_csv(
 @router.get("/menu-items")
 async def list_all_menu_items(
     search: str | None = None,
+    shop_id: uuid.UUID | None = None,
     db: AsyncSession = Depends(get_db),
     admin: AdminUser = Depends(get_current_super_admin)
 ):
     """
     Cross-outlet menu inspector.
-    Allows Super Admin to inspect item stock status across all food court shops.
+    Allows Super Admin to inspect item stock status across all food court shops, or filter by specific shop_id.
     """
     stmt = select(MenuItem).options(selectinload(MenuItem.shop))
+    if shop_id:
+        stmt = stmt.where(MenuItem.shop_id == shop_id)
     if search:
         stmt = stmt.where(MenuItem.name.ilike(f"%{search}%"))
     

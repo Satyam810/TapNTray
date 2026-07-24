@@ -134,7 +134,7 @@
     /* Segment Navigation Tabs */
     .segment-tab {
       background: transparent;
-      border: none;
+      border: 1px solid transparent;
       color: var(--text-muted);
       padding: 12px 20px;
       font-size: 0.92rem;
@@ -155,6 +155,7 @@
     .segment-tab.active {
       color: #fff;
       background: var(--accent-indigo);
+      border-color: rgba(99, 102, 241, 0.5);
       box-shadow: 0 4px 15px var(--accent-indigo-glow);
     }
 
@@ -461,13 +462,21 @@
 
       <!-- ===== TAB 3: MENU INSPECTOR ===== -->
       <div class="tab-content" id="tab-menu">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 16px;">
           <div>
-            <h2 style="font-size: 1.5rem; font-weight: 800; color: #fff; margin: 0;">Cross-Outlet Menu Inspector</h2>
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">Inspect menu items across campus canteens and override stock availability globally.</p>
+            <h2 style="font-size: 1.5rem; font-weight: 800; color: #fff; margin: 0;">Shop-by-Shop Menu Inspector</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">Click any specific canteen shop below to view and manage its menu items exclusively.</p>
           </div>
           <div style="width: 100%; max-width: 320px;">
             <input type="text" id="menu-search-input" placeholder="Search menu items..." onkeyup="loadAdminMenuItems()" style="padding: 11px 16px; background: rgba(0,0,0,0.4); border: 1px solid var(--card-border); border-radius: 10px; color: #fff; font-size: 0.9rem; width: 100%;">
+          </div>
+        </div>
+
+        <!-- Dynamic Interactive Shop Filter Chips -->
+        <div style="margin-bottom: 24px;">
+          <span style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 10px;">Select Specific Canteen Outlet:</span>
+          <div style="display: flex; gap: 10px; align-items: center; overflow-x: auto; padding-bottom: 8px;" id="menu-shop-chips-bar">
+            <!-- Dynamic Shop Chips loaded here -->
           </div>
         </div>
 
@@ -642,6 +651,7 @@ let outletChart = null;
 let statusChart = null;
 let currentAnalyticsRange = 'today';
 let autoRefreshTimer = null;
+let selectedShopFilter = 'all';
 
 // Modal Close Listener
 document.addEventListener('keydown', (e) => {
@@ -798,7 +808,10 @@ async function loadAdminShops() {
         </div>
 
         <div style="display: flex; gap: 8px; margin-top: 20px;">
-          <button class="${s.is_accepting_orders ? 'btn-danger' : 'btn-success'}" style="flex: 1; justify-content: center; padding: 10px;" onclick="toggleShopEmergency('${s.id}')">
+          <button class="btn-action" style="flex: 1; justify-content: center; padding: 9px; font-size: 0.82rem;" onclick="inspectShopMenuDirectly('${s.id}')">
+            <i data-lucide="utensils" style="width: 14px;"></i> Inspect Menu
+          </button>
+          <button class="${s.is_accepting_orders ? 'btn-danger' : 'btn-success'}" style="flex: 1; justify-content: center; padding: 9px; font-size: 0.82rem;" onclick="toggleShopEmergency('${s.id}')">
             ${s.is_accepting_orders ? 'Pause Outlet' : 'Enable Outlet'}
           </button>
         </div>
@@ -884,21 +897,81 @@ function promptResetStaffPassword(staffId, username) {
   });
 }
 
-// ── Menu Inspector ────────────────────────────────────────
+// ── Shop-by-Shop Menu Inspector ───────────────────────────
+async function populateMenuShopFilterStrip() {
+  try {
+    const resp = await adminApiFetch('/shops');
+    if (!resp.ok) return;
+    const shops = await resp.json();
+    
+    const chipsBar = document.getElementById('menu-shop-chips-bar');
+    if (!chipsBar) return;
+
+    let html = `
+      <button class="segment-tab ${selectedShopFilter === 'all' ? 'active' : ''}" style="padding: 8px 16px; font-size: 0.84rem; white-space: nowrap;" onclick="filterMenuByShop('all')">
+        <i data-lucide="store" style="width: 14px;"></i> All Outlets
+      </button>
+    `;
+
+    shops.forEach(s => {
+      const isActive = selectedShopFilter === s.id;
+      html += `
+        <button class="segment-tab ${isActive ? 'active' : ''}" style="padding: 8px 16px; font-size: 0.84rem; white-space: nowrap;" onclick="filterMenuByShop('${s.id}')">
+          ${escHtml(s.name)}
+        </button>
+      `;
+    });
+
+    chipsBar.innerHTML = html;
+    lucide.createIcons();
+  } catch (_) {}
+}
+
+function filterMenuByShop(shopId) {
+  selectedShopFilter = shopId;
+  loadAdminMenuItems();
+}
+
+function inspectShopMenuDirectly(shopId) {
+  selectedShopFilter = shopId;
+  switchAdminTab('tab-menu');
+}
+
 async function loadAdminMenuItems() {
   try {
+    await populateMenuShopFilterStrip();
+
     const searchVal = document.getElementById('menu-search-input').value.trim();
-    const query = searchVal ? `?search=${encodeURIComponent(searchVal)}` : '';
-    const resp = await adminApiFetch(`/menu-items${query}`);
+    let queryParams = [];
+    if (selectedShopFilter && selectedShopFilter !== 'all') {
+      queryParams.push(`shop_id=${encodeURIComponent(selectedShopFilter)}`);
+    }
+    if (searchVal) {
+      queryParams.push(`search=${encodeURIComponent(searchVal)}`);
+    }
+    const queryString = queryParams.length > 0 ? `?${queryParams.join('&')}` : '';
+
+    const resp = await adminApiFetch(`/menu-items${queryString}`);
     if (!resp.ok) return;
     const items = await resp.json();
 
     const tbody = document.getElementById('admin-menu-table-body');
+    if (items.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="5" style="padding: 40px; text-align: center; color: var(--text-muted);">
+            No menu items found for this selected outlet.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
     tbody.innerHTML = items.map(item => `
       <tr style="border-bottom: 1px solid var(--card-border);">
         <td style="padding: 16px 24px; font-weight: 700; color: #fff;">${escHtml(item.name)}</td>
         <td style="padding: 16px 24px; color: #cbd5e1;">
-          <div>${escHtml(item.shop_name)}</div>
+          <div><strong style="color: var(--accent-indigo);">${escHtml(item.shop_name)}</strong></div>
           <span style="font-size: 0.75rem; color: var(--text-dim);">${escHtml(item.description)}</span>
         </td>
         <td style="padding: 16px 24px; color: var(--accent-emerald); font-weight: 800;">₹${item.price.toFixed(2)}</td>
