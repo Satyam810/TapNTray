@@ -1,10 +1,13 @@
-from fastapi import FastAPI
+import logging
+from fastapi import FastAPI, Request, Response, status
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, JSONResponse
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone, timedelta
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy import select
+
+logger = logging.getLogger("app.main")
 
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
