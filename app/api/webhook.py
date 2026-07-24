@@ -354,6 +354,18 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
     if not phone_number or message_text is None:
         return {"status": "ok", "detail": "Event received"}
 
+    # Scoped rate-limiting by student phone number (prevents Meta server IP lockouts)
+    from app.core.rate_limiter import check_and_record_rate_limit
+    await check_and_record_rate_limit(
+        db=db,
+        identifier=phone_number,
+        endpoint="/webhook/whatsapp",
+        action_name="student WhatsApp message",
+        max_attempts=60,
+        window_minutes=1,
+        is_failed_attempt=True
+    )
+
     print(f"\n📩 INCOMING WHATSAPP MESSAGE: {phone_number} -> '{message_text}'")
 
     clean_text = message_text.strip().lower()

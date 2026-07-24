@@ -15,10 +15,10 @@ class AuditLog(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()")
     )
-    order_id: Mapped[uuid.UUID] = mapped_column(
+    order_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("orders.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
         index=True
     )
     staff_id: Mapped[uuid.UUID | None] = mapped_column(

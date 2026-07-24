@@ -9,6 +9,7 @@ from app.models.order_item import OrderItem
 from app.models.audit_log import AuditLog
 from app.models.conversation_state import ConversationState
 from app.models.admin import AdminUser
+from app.models.rate_limit import RateLimitAttempt
 
 __all__ = [
     "Base",
@@ -22,4 +23,5 @@ __all__ = [
     "AuditLog",
     "ConversationState",
     "AdminUser",
+    "RateLimitAttempt",
 ]

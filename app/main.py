@@ -129,11 +129,27 @@ async def auto_expire_orders():
             print(f"Error in auto_expiry job: {e}")
             await db.rollback()
 
+import logging
+from fastapi import Request, status
+from fastapi.responses import JSONResponse, Response
+from app.core.rate_limiter import cleanup_old_rate_limit_attempts
+
+logger = logging.getLogger("app.main")
+
+async def periodic_rate_limit_cleanup():
+    """Periodic task to prune rate limit attempts older than 48 hours."""
+    async with AsyncSessionLocal() as db:
+        try:
+            await cleanup_old_rate_limit_attempts(db, hours=48)
+        except Exception as e:
+            logger.error(f"Error in periodic rate limit cleanup: {e}")
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Initialize and start APScheduler on application startup
     scheduler = AsyncIOScheduler()
     scheduler.add_job(auto_expire_orders, "interval", seconds=30)
+    scheduler.add_job(periodic_rate_limit_cleanup, "interval", hours=12)
     scheduler.start()
     
     yield
@@ -147,6 +163,34 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan
 )
+
+# ── Security Headers Middleware ────────────────────────────────
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response: Response = await call_next(request)
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; "
+        "font-src 'self' https://fonts.gstatic.com; "
+        "img-src 'self' data: https:; "
+        "connect-src 'self' https:;"
+    )
+    return response
+
+# ── Production Generic Exception Handler (No Stack Trace Leaks) ─
+@app.exception_handler(Exception)
+async def custom_global_exception_handler(request: Request, exc: Exception):
+    logger.error(f"Unhandled Server Exception on {request.method} {request.url}: {exc}", exc_info=True)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "An internal server error occurred. Please contact system administrator."}
+    )
 
 # Register endpoints
 app.include_router(health_router)

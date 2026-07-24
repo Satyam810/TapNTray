@@ -19,6 +19,9 @@ class AdminUser(Base):
     password_hash: Mapped[str] = mapped_column(String, nullable=False)
     master_pin_hash: Mapped[str] = mapped_column(String, nullable=False)
     role: Mapped[str] = mapped_column(String, nullable=False, default="super_admin", server_default=text("'super_admin'"))
+    totp_secret: Mapped[str | None] = mapped_column(String, nullable=True)
+    recovery_codes_hash: Mapped[str | None] = mapped_column(String, nullable=True)
+    admin_phone: Mapped[str | None] = mapped_column(String, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

@@ -6,6 +6,7 @@ from uuid import UUID
 class AdminLoginRequest(BaseModel):
     username: str
     password: str
+    totp_code: str = Field(..., description="6-digit TOTP code from Google Authenticator or single-use recovery code")
 
 class AdminTokenResponse(BaseModel):
     access_token: str
@@ -13,6 +14,7 @@ class AdminTokenResponse(BaseModel):
 
 class VerifyPinRequest(BaseModel):
     master_pin: str = Field(..., min_length=4, max_length=10)
+    totp_code: str | None = None
 
 class CreateShopRequest(BaseModel):
     name: str
@@ -34,6 +36,15 @@ class CreateStaffRequest(BaseModel):
 class ResetStaffPasswordRequest(BaseModel):
     new_password: str
     master_pin: str
+    totp_code: str
+
+class CreateAdminAccountRequest(BaseModel):
+    username: str
+    password: str
+    master_pin: str
+    admin_phone: str | None = None
+    auth_master_pin: str
+    auth_totp_code: str
 
 class AdminShopResponse(BaseModel):
     id: UUID

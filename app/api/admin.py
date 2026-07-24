@@ -1,4 +1,7 @@
 import uuid
+import pyotp
+import json
+import logging
 from decimal import Decimal
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
@@ -9,6 +12,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
 from app.core.security import verify_password, get_password_hash, create_access_token
+from app.core.rate_limiter import check_and_record_rate_limit, check_admin_login_anomaly_alert
 from app.models import Shop, FoodCourt, Staff, Order, OrderStatus, OrderItem, AuditLog, AdminUser
 from app.api.deps import get_current_super_admin
 from app.schemas.admin import (
@@ -19,40 +23,48 @@ from app.schemas.admin import (
     UpdateShopRequest,
     CreateStaffRequest,
     ResetStaffPasswordRequest,
+    CreateAdminAccountRequest,
     AdminShopResponse,
     AdminStaffResponse,
     PlatformAnalyticsResponse,
 )
 
+logger = logging.getLogger("app.api.admin")
 router = APIRouter(prefix="/admin", tags=["Admin"])
 IST = ZoneInfo("Asia/Kolkata")
 
-# ── Brute Force Rate Limiter ──────────────────────────────
-FAILED_LOGIN_ATTEMPTS: dict[str, list[datetime]] = {}
-FAILED_PIN_ATTEMPTS: dict[str, list[datetime]] = {}
-MAX_FAILED_ATTEMPTS = 5
-LOCKOUT_WINDOW_MINUTES = 15
-
-def check_rate_limit(ip_address: str, attempts_dict: dict[str, list[datetime]], action_name: str):
-    now = datetime.now(timezone.utc)
-    cutoff = now - timedelta(minutes=LOCKOUT_WINDOW_MINUTES)
-    recent_attempts = [t for t in attempts_dict.get(ip_address, []) if t > cutoff]
-    attempts_dict[ip_address] = recent_attempts
+def verify_totp_or_recovery_code(admin: AdminUser, code: str) -> bool:
+    """
+    Validates a 6-digit TOTP code against admin.totp_secret using pyotp (with 1-window drift tolerance),
+    or checks against single-use emergency recovery code hashes stored in recovery_codes_hash.
+    """
+    code_clean = code.strip()
     
-    if len(recent_attempts) >= MAX_FAILED_ATTEMPTS:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"Too many failed {action_name} attempts. Access locked for 15 minutes."
-        )
+    # 1. Check TOTP Code
+    if admin.totp_secret:
+        totp = pyotp.TOTP(admin.totp_secret)
+        if totp.verify(code_clean, valid_window=1):
+            return True
 
-def record_failed_attempt(ip_address: str, attempts_dict: dict[str, list[datetime]]):
-    now = datetime.now(timezone.utc)
-    if ip_address not in attempts_dict:
-        attempts_dict[ip_address] = []
-    attempts_dict[ip_address].append(now)
+    # 2. Check Emergency Recovery Code
+    if admin.recovery_codes_hash:
+        try:
+            hashes = json.loads(admin.recovery_codes_hash)
+            matched_index = None
+            for idx, h in enumerate(hashes):
+                if verify_password(code_clean, h):
+                    matched_index = idx
+                    break
+            if matched_index is not None:
+                # Consume single-use recovery code
+                hashes.pop(matched_index)
+                admin.recovery_codes_hash = json.dumps(hashes)
+                logger.info(f"Consumed single-use recovery code for admin '{admin.username}'. Remaining: {len(hashes)}")
+                return True
+        except Exception as e:
+            logger.error(f"Error checking recovery codes: {e}")
 
-def clear_failed_attempts(ip_address: str, attempts_dict: dict[str, list[datetime]]):
-    attempts_dict.pop(ip_address, None)
+    return False
 
 # ── Auth & Security ───────────────────────────────────────
 
@@ -64,22 +76,72 @@ async def admin_login(
 ):
     """
     Super Admin login returning JWT with admin role claims.
-    Includes 5-attempt brute-force lockout protection per IP.
+    Requires Super Admin Password AND valid 6-digit TOTP 2FA code (or emergency recovery code).
+    Includes persistent DB-backed 5-attempt lockout protection per IP address.
     """
     client_ip = request.client.host if request.client else "unknown"
-    check_rate_limit(client_ip, FAILED_LOGIN_ATTEMPTS, "login")
+    await check_and_record_rate_limit(
+        db=db,
+        identifier=client_ip,
+        endpoint="/admin/login",
+        action_name="admin login",
+        max_attempts=5,
+        window_minutes=15,
+        is_failed_attempt=False
+    )
 
     stmt = select(AdminUser).where(AdminUser.username == payload.username)
     admin = (await db.execute(stmt)).scalar_one_or_none()
 
-    if not admin or not verify_password(payload.password, admin.password_hash):
-        record_failed_attempt(client_ip, FAILED_LOGIN_ATTEMPTS)
+    is_password_valid = admin and verify_password(payload.password, admin.password_hash)
+    is_totp_valid = admin and verify_totp_or_recovery_code(admin, payload.totp_code) if is_password_valid else False
+
+    if not admin or not is_password_valid or not is_totp_valid:
+        # Record failed attempt in DB
+        await check_and_record_rate_limit(
+            db=db,
+            identifier=client_ip,
+            endpoint="/admin/login",
+            action_name="admin login",
+            max_attempts=5,
+            window_minutes=15,
+            is_failed_attempt=True
+        )
+        
+        # Check anomaly alerting threshold (3+ failed logins in 1h)
+        await check_admin_login_anomaly_alert(db, client_ip, payload.username)
+
+        # Audit log for failed login attempt
+        failed_audit = AuditLog(
+            order_id=None,
+            staff_id=None,
+            action=f"admin_login_failed:{payload.username}:{client_ip}"
+        )
+        db.add(failed_audit)
+        await db.commit()
+
+        detail_msg = "Invalid credentials or TOTP 2FA code!"
+        if not is_password_valid:
+            detail_msg = "Incorrect admin username or password!"
+        elif not is_totp_valid:
+            detail_msg = "Invalid or expired 6-digit TOTP 2FA code!"
+
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect admin username or password"
+            detail=detail_msg
         )
 
-    clear_failed_attempts(client_ip, FAILED_LOGIN_ATTEMPTS)
+    # Save any consumed recovery code state
+    await db.commit()
+
+    # Log successful admin login
+    success_audit = AuditLog(
+        order_id=None,
+        staff_id=None,
+        action=f"admin_login_success:{admin.username}:{client_ip}"
+    )
+    db.add(success_audit)
+    await db.commit()
 
     token_data = {
         "admin_id": str(admin.id),
@@ -94,24 +156,98 @@ async def admin_login(
 async def verify_admin_pin(
     payload: VerifyPinRequest,
     request: Request,
+    db: AsyncSession = Depends(get_db),
     admin: AdminUser = Depends(get_current_super_admin)
 ):
     """
-    Validates Master Security PIN for sensitive operations.
-    Includes 5-attempt brute-force lockout protection per IP.
+    Validates Master Security PIN and TOTP code for sensitive operations.
+    Includes persistent DB-backed lockout protection per IP.
     """
     client_ip = request.client.host if request.client else "unknown"
-    check_rate_limit(client_ip, FAILED_PIN_ATTEMPTS, "Master PIN")
+    await check_and_record_rate_limit(
+        db=db,
+        identifier=client_ip,
+        endpoint="/admin/verify-pin",
+        action_name="Master PIN",
+        max_attempts=5,
+        window_minutes=15,
+        is_failed_attempt=False
+    )
 
-    if not verify_password(payload.master_pin, admin.master_pin_hash):
-        record_failed_attempt(client_ip, FAILED_PIN_ATTEMPTS)
+    is_pin_valid = verify_password(payload.master_pin, admin.master_pin_hash)
+    is_totp_valid = verify_totp_or_recovery_code(admin, payload.totp_code) if payload.totp_code else True
+
+    if not is_pin_valid or not is_totp_valid:
+        await check_and_record_rate_limit(
+            db=db,
+            identifier=client_ip,
+            endpoint="/admin/verify-pin",
+            action_name="Master PIN",
+            max_attempts=5,
+            window_minutes=15,
+            is_failed_attempt=True
+        )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Invalid Master Security PIN!"
+            detail="Invalid Master Security PIN or TOTP code!"
         )
 
-    clear_failed_attempts(client_ip, FAILED_PIN_ATTEMPTS)
     return {"status": "ok", "valid": True}
+
+@router.post("/accounts", response_model=dict)
+async def create_admin_account(
+    payload: CreateAdminAccountRequest,
+    db: AsyncSession = Depends(get_db),
+    admin: AdminUser = Depends(get_current_super_admin)
+):
+    """
+    Creates a new Super Admin account.
+    Requires Master Security PIN + TOTP validation from the authenticated admin.
+    """
+    # 1. Validate authorizing admin's Master PIN + TOTP code
+    if not verify_password(payload.auth_master_pin, admin.master_pin_hash):
+        raise HTTPException(status_code=403, detail="Invalid Master Security PIN!")
+
+    if not verify_totp_or_recovery_code(admin, payload.auth_totp_code):
+        raise HTTPException(status_code=403, detail="Invalid 6-digit TOTP code!")
+
+    # 2. Check if username exists
+    existing = (await db.execute(select(AdminUser).where(AdminUser.username == payload.username))).scalar_one_or_none()
+    if existing:
+        raise HTTPException(status_code=400, detail="Admin username already exists!")
+
+    # 3. Generate TOTP secret & 3 emergency recovery codes for new admin
+    new_totp_secret = pyotp.random_base32()
+    import secrets
+    raw_recovery_codes = [secrets.token_hex(4).upper() for _ in range(3)]
+    hashed_recovery_codes = [get_password_hash(c) for c in raw_recovery_codes]
+
+    new_admin = AdminUser(
+        username=payload.username,
+        password_hash=get_password_hash(payload.password),
+        master_pin_hash=get_password_hash(payload.master_pin),
+        totp_secret=new_totp_secret,
+        recovery_codes_hash=json.dumps(hashed_recovery_codes),
+        admin_phone=payload.admin_phone,
+        role="super_admin"
+    )
+    db.add(new_admin)
+
+    # 4. Audit Log
+    audit = AuditLog(
+        order_id=None,
+        staff_id=None,
+        action=f"admin_account_created:{payload.username}"
+    )
+    db.add(audit)
+    await db.commit()
+
+    return {
+        "status": "ok",
+        "detail": f"Admin account '{payload.username}' created successfully.",
+        "totp_secret": new_totp_secret,
+        "emergency_recovery_codes": raw_recovery_codes
+    }
 
 # ── Outlets & Food Courts Management ───────────────────────
 
@@ -179,6 +315,14 @@ async def create_admin_shop(
         is_accepting_orders=True
     )
     db.add(new_shop)
+
+    audit = AuditLog(
+        order_id=None,
+        staff_id=None,
+        action=f"shop_created:{payload.name}"
+    )
+    db.add(audit)
+
     await db.commit()
     await db.refresh(new_shop)
 
@@ -209,6 +353,14 @@ async def toggle_admin_shop_status(
         raise HTTPException(status_code=404, detail="Shop not found")
 
     shop.is_accepting_orders = not shop.is_accepting_orders
+
+    audit = AuditLog(
+        order_id=None,
+        staff_id=None,
+        action=f"shop_toggled:{shop.name}:{shop.is_accepting_orders}"
+    )
+    db.add(audit)
+
     await db.commit()
     return {"status": "ok", "is_accepting_orders": shop.is_accepting_orders}
 
@@ -236,6 +388,13 @@ async def update_admin_shop(
         shop.is_active = payload.is_active
     if payload.is_accepting_orders is not None:
         shop.is_accepting_orders = payload.is_accepting_orders
+
+    audit = AuditLog(
+        order_id=None,
+        staff_id=None,
+        action=f"shop_updated:{shop.name}"
+    )
+    db.add(audit)
 
     await db.commit()
     await db.refresh(shop)
@@ -300,6 +459,14 @@ async def create_admin_staff(
         shop_id=payload.shop_id
     )
     db.add(new_staff)
+
+    audit = AuditLog(
+        order_id=None,
+        staff_id=None,
+        action=f"staff_created:{payload.username}:{shop.name}"
+    )
+    db.add(audit)
+
     await db.commit()
 
     return AdminStaffResponse(
@@ -318,16 +485,27 @@ async def reset_staff_password(
     admin: AdminUser = Depends(get_current_super_admin)
 ):
     """
-    Reset vendor staff password (requires Master Security PIN).
+    Reset vendor staff password (requires Master Security PIN + TOTP 2FA validation).
     """
     if not verify_password(payload.master_pin, admin.master_pin_hash):
         raise HTTPException(status_code=403, detail="Invalid Master Security PIN!")
+
+    if not verify_totp_or_recovery_code(admin, payload.totp_code):
+        raise HTTPException(status_code=403, detail="Invalid 6-digit TOTP code!")
 
     staff = await db.get(Staff, staff_id)
     if not staff:
         raise HTTPException(status_code=404, detail="Staff account not found")
 
     staff.password_hash = get_password_hash(payload.new_password)
+
+    audit = AuditLog(
+        order_id=None,
+        staff_id=staff.id,
+        action=f"staff_password_reset:{staff.username}"
+    )
+    db.add(audit)
+
     await db.commit()
     return {"status": "ok", "detail": f"Password for staff '{staff.username}' reset successfully"}
 
@@ -335,28 +513,46 @@ async def reset_staff_password(
 
 @router.get("/analytics", response_model=PlatformAnalyticsResponse)
 async def get_platform_analytics(
+    time_range: str = "all",
     db: AsyncSession = Depends(get_db),
     admin: AdminUser = Depends(get_current_super_admin)
 ):
     """
     System-wide platform analytics across all campus outlets.
+    Supports time_range filtering in IST (today, week, month, all).
     """
     PAID_STATUSES = [OrderStatus.confirmed, OrderStatus.preparing, OrderStatus.ready, OrderStatus.picked_up, OrderStatus.abandoned]
+    now_ist = datetime.now(IST)
+
+    # Determine date filter
+    start_filter = None
+    if time_range == "today":
+        start_filter = now_ist.replace(hour=0, minute=0, second=0, microsecond=0)
+    elif time_range == "week":
+        start_filter = (now_ist - timedelta(days=now_ist.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+    elif time_range == "month":
+        start_filter = now_ist.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+    # Base order filter
+    order_conditions = [Order.status.in_(PAID_STATUSES)]
+    if start_filter:
+        order_conditions.append(Order.created_at >= start_filter)
 
     # Total revenue
     rev_stmt = (
         select(func.coalesce(func.sum(OrderItem.qty * OrderItem.price_at_order_time), 0))
         .select_from(Order)
         .join(OrderItem, OrderItem.order_id == Order.id)
-        .where(Order.status.in_(PAID_STATUSES))
+        .where(*order_conditions)
     )
     total_revenue = Decimal(str((await db.execute(rev_stmt)).scalar() or "0.00"))
 
     # Total orders count
-    orders_count_stmt = select(func.count(Order.id))
+    count_conds = [Order.created_at >= start_filter] if start_filter else []
+    orders_count_stmt = select(func.count(Order.id)).where(*count_conds) if count_conds else select(func.count(Order.id))
     total_orders = (await db.execute(orders_count_stmt)).scalar() or 0
 
-    # Active shops
+    # Active & Total shops
     active_shops_stmt = select(func.count(Shop.id)).where(Shop.is_active == True)
     active_shops = (await db.execute(active_shops_stmt)).scalar() or 0
 
@@ -367,11 +563,15 @@ async def get_platform_analytics(
     shops = (await db.execute(select(Shop))).scalars().all()
     rev_by_shop = []
     for s in shops:
+        shop_conds = [Order.shop_id == s.id, Order.status.in_(PAID_STATUSES)]
+        if start_filter:
+            shop_conds.append(Order.created_at >= start_filter)
+
         s_rev_stmt = (
             select(func.coalesce(func.sum(OrderItem.qty * OrderItem.price_at_order_time), 0))
             .select_from(Order)
             .join(OrderItem, OrderItem.order_id == Order.id)
-            .where(Order.shop_id == s.id, Order.status.in_(PAID_STATUSES))
+            .where(*shop_conds)
         )
         s_rev = Decimal(str((await db.execute(s_rev_stmt)).scalar() or "0.00"))
         rev_by_shop.append({
@@ -381,7 +581,7 @@ async def get_platform_analytics(
         })
 
     # Orders by status breakdown
-    status_stmt = select(Order.status, func.count(Order.id)).group_by(Order.status)
+    status_stmt = select(Order.status, func.count(Order.id)).where(*count_conds).group_by(Order.status) if count_conds else select(Order.status, func.count(Order.id)).group_by(Order.status)
     status_rows = (await db.execute(status_stmt)).all()
     status_dict = {row[0].value: row[1] for row in status_rows}
 

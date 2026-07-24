@@ -40,8 +40,13 @@
           <input type="password" id="password" placeholder="Enter admin password" required autocomplete="current-password">
         </div>
 
+        <div class="input-group">
+          <label for="totp_code">6-Digit TOTP / Emergency Recovery Code</label>
+          <input type="text" id="totp_code" placeholder="Enter 6-digit Authenticator code" required autocomplete="one-time-code" maxlength="10">
+        </div>
+
         <button type="submit" class="btn btn-primary btn-full" id="login-btn">
-          <span>Authenticate</span>
+          <span>Authenticate & Verify 2FA</span>
           <i data-lucide="shield-check"></i>
         </button>
       </form>
@@ -270,22 +275,24 @@ document.getElementById('admin-login-form').addEventListener('submit', async (e)
   e.preventDefault();
   const username = document.getElementById('username').value.trim();
   const password = document.getElementById('password').value;
+  const totp_code = document.getElementById('totp_code').value.trim();
 
   try {
     const resp = await fetch('/admin/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
+      body: JSON.stringify({ username, password, totp_code })
     });
 
     if (resp.ok) {
       const data = await resp.json();
       adminToken = data.access_token;
       localStorage.setItem('admin_token', adminToken);
-      showToast('Authenticated as Super Admin', 'success');
+      showToast('Authenticated as Super Admin with 2FA', 'success');
       showAdminDashboard();
     } else {
-      showToast('Invalid admin credentials', 'error');
+      const errData = await resp.json();
+      showToast(errData.detail || 'Invalid admin credentials or 2FA code', 'error');
     }
   } catch (err) {
     showToast('Network error authenticating', 'error');
@@ -393,13 +400,16 @@ async function loadAdminStaff() {
 
 function promptResetStaffPassword(staffId, username) {
   openMasterPinModal(`Reset password for staff '${username}'`, async (pin) => {
+    const totpCode = prompt(`Enter 6-Digit TOTP 2FA Code from Authenticator:`);
+    if (!totpCode) return showToast('TOTP code required', 'error');
+
     const newPwd = prompt(`Enter new password for staff '${username}':`);
     if (!newPwd) return;
 
     try {
       const resp = await adminApiFetch(`/staff/${staffId}/reset-password`, {
         method: 'POST',
-        body: JSON.stringify({ new_password: newPwd, master_pin: pin })
+        body: JSON.stringify({ new_password: newPwd, master_pin: pin, totp_code: totpCode })
       });
       if (resp.ok) {
         showToast(`Password for '${username}' reset successfully!`, 'success');
