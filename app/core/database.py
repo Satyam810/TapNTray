@@ -2,11 +2,14 @@ from typing import AsyncGenerator
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from app.core.config import settings
 
-# Create async engine
+# Create async engine with SSL requirement for Neon PostgreSQL
 engine = create_async_engine(
     settings.DATABASE_URL,
-    echo=True,  # Set to True to log all generated SQL queries for debugging
+    echo=False,
     future=True,
+    pool_pre_ping=True,
+    pool_recycle=300,
+    connect_args={"ssl": "require", "timeout": 30}
 )
 
 # Create sessionmaker for async sessions
