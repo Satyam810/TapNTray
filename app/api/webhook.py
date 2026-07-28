@@ -18,7 +18,11 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.models import Area, SubArea, Shop, Category, MenuItem, Order, OrderStatus, OrderItem, ConversationState, AuditLog, FoodCourt
 
-from app.services.whatsapp import send_whatsapp_message
+from app.services.whatsapp import (
+    send_whatsapp_message, 
+    send_whatsapp_interactive_buttons, 
+    send_whatsapp_interactive_list
+)
 from app.core.events import manager
 
 logger = logging.getLogger("app.api.webhook")
@@ -81,10 +85,10 @@ def parse_whatsapp_payload(payload: dict) -> Tuple[Optional[str], Optional[str]]
                 itype = interactive.get("type")
                 if itype == "button_reply":
                     reply_obj = interactive.get("button_reply", {})
-                    message_text = reply_obj.get("title") or reply_obj.get("id")
+                    message_text = reply_obj.get("id") or reply_obj.get("title")
                 elif itype == "list_reply":
                     reply_obj = interactive.get("list_reply", {})
-                    message_text = reply_obj.get("title") or reply_obj.get("id")
+                    message_text = reply_obj.get("id") or reply_obj.get("title")
             elif msg_type == "button":
                 button = msg.get("button", {})
                 message_text = button.get("text") or button.get("payload")
@@ -191,19 +195,25 @@ async def handle_welcome_flow(phone_number: str, db: AsyncSession) -> str:
 
 def get_grouped_distinct_items(items: List[MenuItem]) -> List[dict]:
     """
-    Groups menu items by distinct base name.
+    Groups menu items by distinct base name, deduplicating identical variants.
     Returns a list of dicts: {"name": str, "variants": [MenuItem]}
     """
     grouped = []
     seen = {}
     for item in items:
         name = item.name.strip()
+        var_name = (item.variant or "").strip()
+        price = item.current_price
+        var_key = (var_name, price)
+
         if name not in seen:
-            entry = {"name": name, "variants": [item]}
+            entry = {"name": name, "variants": [item], "seen_var_keys": {var_key}}
             seen[name] = entry
             grouped.append(entry)
         else:
-            seen[name]["variants"].append(item)
+            if var_key not in seen[name]["seen_var_keys"]:
+                seen[name]["seen_var_keys"].add(var_key)
+                seen[name]["variants"].append(item)
     return grouped
 
 def render_menu_page(grouped_items: List[dict], cat_name: str, page: int, total_pages: int) -> str:
@@ -551,9 +561,19 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
         selected_entry = grouped_items[selection[0] - 1]
         qty = selection[1]
-        variants = selected_entry["variants"]
+        raw_variants = selected_entry["variants"]
 
-        # Multiple variants check
+        # Deduplicate variants by (variant_name, current_price)
+        variants = []
+        seen_keys = set()
+        for v in raw_variants:
+            var_name = (v.variant or "").strip()
+            v_key = (var_name, v.current_price)
+            if v_key not in seen_keys:
+                seen_keys.add(v_key)
+                variants.append(v)
+
+        # Multiple unique variants check
         if len(variants) > 1:
             cart["pending_item_name"] = selected_entry["name"]
             cart["pending_qty"] = qty
@@ -563,15 +583,35 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             flag_modified(state, "current_step")
             await db.commit()
 
-            reply = f"Please select a variant/size for {selected_entry['name']}:\n\n"
-            for idx, var_item in enumerate(variants, 1):
-                var_label = var_item.variant or "Standard"
-                reply += f"{idx}. {var_label} - Rs. {var_item.current_price:.2f}\n"
+            body_text = f"Please select a variant/size for {selected_entry['name']}:"
 
-            await send_whatsapp_message(phone_number, reply)
-            return {"status": "ok", "response": reply}
+            if len(variants) <= 3:
+                # Send Meta WhatsApp Interactive Buttons (<= 3 choices)
+                buttons = []
+                text_lines = [body_text + "\n"]
+                for idx, var_item in enumerate(variants, 1):
+                    var_label = var_item.variant or f"Option {idx}"
+                    lbl = f"{idx}. {var_label} - Rs. {var_item.current_price:.2f}"
+                    buttons.append({"id": str(idx), "title": lbl})
+                    text_lines.append(lbl)
+                await send_whatsapp_interactive_buttons(phone_number, body_text, buttons)
+                return {"status": "ok", "response": "\n".join(text_lines)}
+            else:
+                # Send Meta WhatsApp Interactive List (4 - 10 choices)
+                rows = []
+                text_lines = [body_text + "\n"]
+                for idx, var_item in enumerate(variants, 1):
+                    var_label = var_item.variant or f"Option {idx}"
+                    rows.append({
+                        "id": str(idx),
+                        "title": f"{idx}. {var_label}",
+                        "description": f"Rs. {var_item.current_price:.2f}"
+                    })
+                    text_lines.append(f"{idx}. {var_label} - Rs. {var_item.current_price:.2f}")
+                await send_whatsapp_interactive_list(phone_number, body_text, "Select Size", rows)
+                return {"status": "ok", "response": "\n".join(text_lines)}
 
-        # Single variant item add to cart
+        # Single unique variant item -> auto add to cart
         chosen_item = variants[0]
         item_key = str(chosen_item.id)
         cart["items"][item_key] = {
@@ -586,7 +626,8 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         flag_modified(state, "cart_json")
         await db.commit()
 
-        reply = f"Added {qty} x {chosen_item.name} to your cart.\nReply with another item number, or reply 'done' to confirm your order."
+        var_label = f" ({chosen_item.variant})" if chosen_item.variant else ""
+        reply = f"Added {qty} x {chosen_item.name}{var_label} at Rs. {chosen_item.current_price:.2f} to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
         await send_whatsapp_message(phone_number, reply)
         return {"status": "ok", "response": reply}
 
@@ -601,16 +642,28 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             MenuItem.name == pending_name,
             MenuItem.is_active == True
         ).order_by(MenuItem.current_price)
-        variants = (await db.execute(var_stmt)).scalars().all()
+        raw_variants = (await db.execute(var_stmt)).scalars().all()
+
+        # Deduplicate variants
+        variants = []
+        seen_keys = set()
+        for v in raw_variants:
+            var_name = (v.variant or "").strip()
+            v_key = (var_name, v.current_price)
+            if v_key not in seen_keys:
+                seen_keys.add(v_key)
+                variants.append(v)
 
         selection = parse_item_selection(message_text)
         if not selection or selection[0] > len(variants):
-            reply = f"Invalid variant selection. Reply with a valid number for {pending_name}:\n\n"
-            for idx, var_item in enumerate(variants, 1):
-                var_label = var_item.variant or "Standard"
-                reply += f"{idx}. {var_label} - Rs. {var_item.current_price:.2f}\n"
-            await send_whatsapp_message(phone_number, reply)
-            return {"status": "ok", "response": reply}
+            body_text = f"Invalid variant selection. Please select a valid size for {pending_name}:"
+            if len(variants) <= 3:
+                buttons = [{"id": str(idx), "title": f"{idx}. {v.variant or 'Standard'} - Rs. {v.current_price:.2f}"} for idx, v in enumerate(variants, 1)]
+                await send_whatsapp_interactive_buttons(phone_number, body_text, buttons)
+            else:
+                rows = [{"id": str(idx), "title": f"{idx}. {v.variant or 'Standard'}", "description": f"Rs. {v.current_price:.2f}"} for idx, v in enumerate(variants, 1)]
+                await send_whatsapp_interactive_list(phone_number, body_text, "Select Size", rows)
+            return {"status": "ok", "response": body_text}
 
         chosen_variant_item = variants[selection[0] - 1]
         item_key = str(chosen_variant_item.id)
