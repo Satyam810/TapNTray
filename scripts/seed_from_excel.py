@@ -206,18 +206,28 @@ async def seed_data(db_url: str = None):
             else:
                 cat_obj = categories_map[cat_key]
 
-            # MenuItem
-            menu_item = MenuItem(
-                shop_id=sh_obj.id,
-                category_id=cat_obj.id,
-                name=d["item"],
-                variant=d["variant"],
-                current_price=d["price"],
-                notes=d["notes"],
-                is_active=True
+            # MenuItem (check existing to ensure idempotency)
+            mi_stmt = select(MenuItem).where(
+                MenuItem.shop_id == sh_obj.id,
+                MenuItem.category_id == cat_obj.id,
+                MenuItem.name == d["item"],
+                MenuItem.variant == d["variant"],
+                MenuItem.current_price == d["price"]
             )
-            session.add(menu_item)
-            inserted_items_count += 1
+            res = await session.execute(mi_stmt)
+            existing_mi = res.scalar_one_or_none()
+            if not existing_mi:
+                menu_item = MenuItem(
+                    shop_id=sh_obj.id,
+                    category_id=cat_obj.id,
+                    name=d["item"],
+                    variant=d["variant"],
+                    current_price=d["price"],
+                    notes=d["notes"],
+                    is_active=True
+                )
+                session.add(menu_item)
+                inserted_items_count += 1
 
         await session.commit()
 

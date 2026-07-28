@@ -218,7 +218,8 @@ def get_grouped_distinct_items(items: List[MenuItem]) -> List[dict]:
 
 async def get_shop_topping_items(shop_id: uuid.UUID, db: AsyncSession) -> List[MenuItem]:
     """
-    Returns active topping items for a shop if it has a Topping/Toppings category.
+    Returns active topping items for a shop if it has a Topping/Toppings category,
+    deduplicated by distinct item name and price.
     """
     stmt = select(Category).where(
         Category.shop_id == shop_id,
@@ -232,8 +233,18 @@ async def get_shop_topping_items(shop_id: uuid.UUID, db: AsyncSession) -> List[M
     item_stmt = select(MenuItem).where(
         MenuItem.category_id.in_(cat_ids),
         MenuItem.is_active == True
-    ).order_by(MenuItem.current_price)
-    return (await db.execute(item_stmt)).scalars().all()
+    ).order_by(MenuItem.current_price, MenuItem.name)
+    raw_items = (await db.execute(item_stmt)).scalars().all()
+
+    dedup_toppings = []
+    seen = set()
+    for item in raw_items:
+        key = (item.name.strip().lower(), item.current_price)
+        if key not in seen:
+            seen.add(key)
+            dedup_toppings.append(item)
+
+    return dedup_toppings
 
 def render_menu_page(grouped_items: List[dict], cat_name: str, page: int, total_pages: int) -> str:
     start_idx = (page - 1) * PAGE_SIZE
