@@ -111,11 +111,19 @@ async def send_whatsapp_interactive_buttons(phone_number: str, body_text: str, b
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.post(url, json=payload, headers=headers)
             if resp.status_code not in (200, 201, 202):
-                logger.error(f"Meta API failed status {resp.status_code}: {resp.text}")
+                logger.error(f"Meta API failed status {resp.status_code}: {resp.text}. Falling back to plain text.")
+                fallback_lines = [body_text + "\n"]
+                for b in buttons:
+                    fallback_lines.append(f"{b['title']}")
+                await send_whatsapp_message(phone_number, "\n".join(fallback_lines))
             else:
                 logger.info(f"Sent WhatsApp interactive buttons to {phone_number}")
     except Exception as e:
-        logger.error(f"Exception calling Meta API for {phone_number}: {e}", exc_info=True)
+        logger.error(f"Exception calling Meta API for {phone_number}: {e}. Falling back to plain text.", exc_info=True)
+        fallback_lines = [body_text + "\n"]
+        for b in buttons:
+            fallback_lines.append(f"{b['title']}")
+        await send_whatsapp_message(phone_number, "\n".join(fallback_lines))
 
 
 async def send_whatsapp_interactive_list(
@@ -185,8 +193,18 @@ async def send_whatsapp_interactive_list(
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.post(url, json=payload, headers=headers)
             if resp.status_code not in (200, 201, 202):
-                logger.error(f"Meta API failed status {resp.status_code}: {resp.text}")
+                logger.error(f"Meta API failed status {resp.status_code}: {resp.text}. Falling back to plain text.")
+                fallback_lines = [body_text + "\n"]
+                for r in rows:
+                    desc = f" - {r['description']}" if r.get("description") else ""
+                    fallback_lines.append(f"{r['title']}{desc}")
+                await send_whatsapp_message(phone_number, "\n".join(fallback_lines))
             else:
                 logger.info(f"Sent WhatsApp interactive list to {phone_number}")
     except Exception as e:
-        logger.error(f"Exception calling Meta API for {phone_number}: {e}", exc_info=True)
+        logger.error(f"Exception calling Meta API for {phone_number}: {e}. Falling back to plain text.", exc_info=True)
+        fallback_lines = [body_text + "\n"]
+        for r in rows:
+            desc = f" - {r['description']}" if r.get("description") else ""
+            fallback_lines.append(f"{r['title']}{desc}")
+        await send_whatsapp_message(phone_number, "\n".join(fallback_lines))
