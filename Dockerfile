@@ -26,5 +26,5 @@ COPY . .
 # Expose default port
 EXPOSE 10000
 
-# Command to run migrations and then start the application
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]
+# Command to run migrations, seed 6 test shops, and start application
+CMD ["sh", "-c", "alembic upgrade head && python scripts/seed_from_excel.py && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]

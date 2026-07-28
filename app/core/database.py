@@ -2,11 +2,12 @@ from typing import AsyncGenerator
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from app.core.config import settings
 
-# Create async engine
+# Create async engine with SSL support for Neon PostgreSQL
 engine = create_async_engine(
     settings.DATABASE_URL,
-    echo=True,  # Set to True to log all generated SQL queries for debugging
+    echo=True,
     future=True,
+    connect_args={"ssl": True}
 )
 
 # Create sessionmaker for async sessions
@@ -19,10 +20,6 @@ AsyncSessionLocal = async_sessionmaker(
 )
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
-    """
-    Dependency generator that provides a database session to FastAPI endpoint handlers,
-    ensuring it is closed after the request lifecycle.
-    """
     async with AsyncSessionLocal() as session:
         try:
             yield session

@@ -1,6 +1,8 @@
+from __future__ import annotations
 import uuid
 from decimal import Decimal
-from sqlalchemy import ForeignKey, Integer, Numeric
+from typing import Optional
+from sqlalchemy import String, ForeignKey, Integer, Numeric
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text
@@ -26,6 +28,10 @@ class OrderItem(Base):
         ForeignKey("menu_items.id", ondelete="RESTRICT"),  # Prevent deleting menu items that are ordered
         nullable=False,
         index=True
+    )
+    variant_name: Mapped[Optional[str]] = mapped_column(
+        String,
+        nullable=True
     )
     qty: Mapped[int] = mapped_column(
         Integer,
