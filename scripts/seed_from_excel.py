@@ -1,5 +1,6 @@
 import os
 import sys
+import uuid
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import asyncio
@@ -28,7 +29,7 @@ import random
 import string
 
 def hash_password(password: str) -> str:
-    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt(rounds=4)).decode("utf-8")
 
 def generate_shop_credentials(shop_name: str) -> tuple[str, str]:
     username = re.sub(r'[^a-zA-Z0-9]', '', shop_name).lower()
@@ -75,14 +76,14 @@ def parse_excel():
             price_str = r[6].strip() if len(r) > 6 else "0"
             notes = r[7].strip() if len(r) > 7 else ""
             
-            # Clean single anomaly
+            # Clean single anomaly if present
             if area == "CC" or (area == "" and sub_area == "Amul IceCream Parlour"):
                 area = "Uni-Hospital"
                 sub_area = "CC"
                 if not shop: shop = "Amul IceCream Parlour"
 
-            # Filter only target 6 shops
-            if area in TARGET_SHOPS and shop == TARGET_SHOPS[area]:
+            if area and shop and item:
+                cat_val = cat if cat else "General Menu"
                 try:
                     price = Decimal(price_str)
                 except Exception:
@@ -91,7 +92,7 @@ def parse_excel():
                     "area": area,
                     "sub_area": sub_area,
                     "shop": shop,
-                    "category": cat or "General",
+                    "category": cat_val,
                     "item": item,
                     "variant": variant or None,
                     "price": price,
@@ -116,7 +117,7 @@ async def seed_data(db_url: str = None):
         await conn.run_sync(Base.metadata.create_all)
 
     items_data = parse_excel()
-    print(f"Parsed {len(items_data)} items from Excel for the 6 target test shops.")
+    print(f"Parsed {len(items_data)} items from Excel for full campus rollout.")
 
     async with async_session() as session:
         # Cache for created entities
@@ -124,10 +125,14 @@ async def seed_data(db_url: str = None):
         sub_areas_map = {}
         shops_map = {}
         categories_map = {}
+        inserted_shops = set()
+        inserted_categories = set()
+        inserted_items_count = 0
+        generated_staff_creds = {}
 
         # 1. Create Areas
-        target_area_names = list(TARGET_SHOPS.keys())
-        for a_name in target_area_names:
+        all_area_names = sorted(list(set(d["area"] for d in items_data)))
+        for a_name in all_area_names:
             stmt = select(Area).where(Area.name == a_name)
             res = await session.execute(stmt)
             area_obj = res.scalar_one_or_none()
@@ -137,11 +142,28 @@ async def seed_data(db_url: str = None):
                 await session.flush()
             areas_map[a_name] = area_obj
 
-        # 2. Process items and build hierarchy
-        inserted_items_count = 0
-        inserted_shops = set()
-        inserted_categories = set()
-        generated_staff_creds = {}
+        # Batch preload existing SubAreas, Shops, Categories, MenuItems to eliminate all N+1 loop queries
+        all_subs = (await session.execute(select(SubArea))).scalars().all()
+        for sa in all_subs:
+            sub_areas_map[(sa.area_id, sa.name)] = sa
+
+        all_shops = (await session.execute(select(Shop))).scalars().all()
+        for sh in all_shops:
+            shops_map[(sh.sub_area_id, sh.name)] = sh
+
+        all_cats = (await session.execute(select(Category))).scalars().all()
+        for c in all_cats:
+            categories_map[(c.shop_id, c.name)] = c
+
+        existing_items_stmt = select(MenuItem.shop_id, MenuItem.category_id, MenuItem.name, MenuItem.variant, MenuItem.current_price)
+        existing_items_res = await session.execute(existing_items_stmt)
+        existing_menu_items = set(
+            (r[0], r[1], str(r[2]), str(r[3]) if r[3] else None, float(r[4]))
+            for r in existing_items_res.all()
+        )
+
+        all_staff = (await session.execute(select(Staff))).scalars().all()
+        existing_staff_usernames = set(s.username for s in all_staff)
 
         for d in items_data:
             a_name = d["area"]
@@ -154,13 +176,8 @@ async def seed_data(db_url: str = None):
             # SubArea
             sa_key = (area_obj.id, sa_name)
             if sa_key not in sub_areas_map:
-                stmt = select(SubArea).where(SubArea.area_id == area_obj.id, SubArea.name == sa_name)
-                res = await session.execute(stmt)
-                sa_obj = res.scalar_one_or_none()
-                if not sa_obj:
-                    sa_obj = SubArea(area_id=area_obj.id, name=sa_name, is_active=True)
-                    session.add(sa_obj)
-                    await session.flush()
+                sa_obj = SubArea(id=uuid.uuid4(), area_id=area_obj.id, name=sa_name, is_active=True)
+                session.add(sa_obj)
                 sub_areas_map[sa_key] = sa_obj
             else:
                 sa_obj = sub_areas_map[sa_key]
@@ -168,25 +185,18 @@ async def seed_data(db_url: str = None):
             # Shop
             sh_key = (sa_obj.id, sh_name)
             if sh_key not in shops_map:
-                stmt = select(Shop).where(Shop.sub_area_id == sa_obj.id, Shop.name == sh_name)
-                res = await session.execute(stmt)
-                sh_obj = res.scalar_one_or_none()
-                if not sh_obj:
-                    sh_obj = Shop(sub_area_id=sa_obj.id, name=sh_name, is_active=True, is_accepting_orders=True)
-                    session.add(sh_obj)
-                    await session.flush()
+                sh_obj = Shop(id=uuid.uuid4(), sub_area_id=sa_obj.id, name=sh_name, is_active=True, is_accepting_orders=True)
+                session.add(sh_obj)
                 shops_map[sh_key] = sh_obj
                 inserted_shops.add(sh_name)
 
                 # Create Staff login for this shop
                 username, raw_pwd = generate_shop_credentials(sh_name)
-                pwd_hash = hash_password(raw_pwd)
-                stmt = select(Staff).where(Staff.username == username)
-                res = await session.execute(stmt)
-                staff_obj = res.scalar_one_or_none()
-                if not staff_obj:
-                    staff_obj = Staff(shop_id=sh_obj.id, username=username, password_hash=pwd_hash)
+                if username not in existing_staff_usernames:
+                    pwd_hash = hash_password(raw_pwd)
+                    staff_obj = Staff(id=uuid.uuid4(), shop_id=sh_obj.id, username=username, password_hash=pwd_hash)
                     session.add(staff_obj)
+                    existing_staff_usernames.add(username)
                 generated_staff_creds[sh_name] = (username, raw_pwd)
             else:
                 sh_obj = shops_map[sh_key]
@@ -194,29 +204,19 @@ async def seed_data(db_url: str = None):
             # Category
             cat_key = (sh_obj.id, cat_name)
             if cat_key not in categories_map:
-                stmt = select(Category).where(Category.shop_id == sh_obj.id, Category.name == cat_name)
-                res = await session.execute(stmt)
-                cat_obj = res.scalar_one_or_none()
-                if not cat_obj:
-                    cat_obj = Category(shop_id=sh_obj.id, name=cat_name, is_active=True)
-                    session.add(cat_obj)
-                    await session.flush()
+                cat_obj = Category(id=uuid.uuid4(), shop_id=sh_obj.id, name=cat_name, is_active=True)
+                session.add(cat_obj)
                 categories_map[cat_key] = cat_obj
                 inserted_categories.add((sh_name, cat_name))
             else:
                 cat_obj = categories_map[cat_key]
 
-            # MenuItem (check existing to ensure idempotency)
-            mi_stmt = select(MenuItem).where(
-                MenuItem.shop_id == sh_obj.id,
-                MenuItem.category_id == cat_obj.id,
-                MenuItem.name == d["item"],
-                MenuItem.variant == d["variant"],
-                MenuItem.current_price == d["price"]
-            )
-            res = await session.execute(mi_stmt)
-            existing_mi = res.scalar_one_or_none()
-            if not existing_mi:
+            # MenuItem (check batch cache for fast idempotency)
+            var_val = str(d["variant"]) if d["variant"] else None
+            p_val = float(d["price"])
+            mi_key = (sh_obj.id, cat_obj.id, str(d["item"]), var_val, p_val)
+            if mi_key not in existing_menu_items:
+                existing_menu_items.add(mi_key)
                 menu_item = MenuItem(
                     shop_id=sh_obj.id,
                     category_id=cat_obj.id,
