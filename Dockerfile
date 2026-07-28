@@ -4,6 +4,7 @@ FROM python:3.11-slim
 # Set environment variables
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/app \
     PORT=8080
 
 # Set the working directory in the container
@@ -27,4 +28,4 @@ COPY . .
 EXPOSE 10000
 
 # Command to run migrations, seed 6 test shops, and start application
-CMD ["sh", "-c", "alembic upgrade head && python scripts/seed_from_excel.py && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]
+CMD ["sh", "-c", "alembic upgrade head && python -m scripts.seed_from_excel && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]
