@@ -216,6 +216,25 @@ def get_grouped_distinct_items(items: List[MenuItem]) -> List[dict]:
                 seen[name]["variants"].append(item)
     return grouped
 
+async def get_shop_topping_items(shop_id: uuid.UUID, db: AsyncSession) -> List[MenuItem]:
+    """
+    Returns active topping items for a shop if it has a Topping/Toppings category.
+    """
+    stmt = select(Category).where(
+        Category.shop_id == shop_id,
+        Category.name.ilike("%topping%"),
+        Category.is_active == True
+    )
+    cats = (await db.execute(stmt)).scalars().all()
+    if not cats:
+        return []
+    cat_ids = [c.id for c in cats]
+    item_stmt = select(MenuItem).where(
+        MenuItem.category_id.in_(cat_ids),
+        MenuItem.is_active == True
+    ).order_by(MenuItem.current_price)
+    return (await db.execute(item_stmt)).scalars().all()
+
 def render_menu_page(grouped_items: List[dict], cat_name: str, page: int, total_pages: int) -> str:
     start_idx = (page - 1) * PAGE_SIZE
     end_idx = min(start_idx + PAGE_SIZE, len(grouped_items))
@@ -611,8 +630,47 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                 await send_whatsapp_interactive_list(phone_number, body_text, "Select Size", rows)
                 return {"status": "ok", "response": "\n".join(text_lines)}
 
-        # Single unique variant item -> auto add to cart
+        # Single unique variant item
         chosen_item = variants[0]
+        is_pizza_cat = "pizza" in cat_name.lower() if cat_name else False
+        toppings = await get_shop_topping_items(state.selected_shop_id, db) if is_pizza_cat else []
+
+        if toppings:
+            cart["pending_pizza"] = {
+                "menu_item_id": str(chosen_item.id),
+                "name": chosen_item.name,
+                "variant_name": chosen_item.variant,
+                "price": float(chosen_item.current_price),
+                "qty": qty
+            }
+            state.cart_json = cart
+            state.current_step = "awaiting_topping_selection"
+            flag_modified(state, "cart_json")
+            flag_modified(state, "current_step")
+            await db.commit()
+
+            var_str = f" ({chosen_item.variant})" if chosen_item.variant else ""
+            body_text = f"Would you like to add a topping to your {chosen_item.name}{var_str}? (Optional)"
+
+            options = []
+            text_lines = [body_text + "\n"]
+            for idx, t_item in enumerate(toppings, 1):
+                lbl = f"{t_item.name} - Rs. {t_item.current_price:.2f}"
+                options.append({"id": str(idx), "title": f"{idx}. {t_item.name}"})
+                text_lines.append(f"{idx}. {lbl}")
+
+            skip_idx = len(toppings) + 1
+            options.append({"id": str(skip_idx), "title": f"{skip_idx}. None / Skip"})
+            text_lines.append(f"{skip_idx}. None / Skip")
+
+            if len(options) <= 3:
+                await send_whatsapp_interactive_buttons(phone_number, body_text, options)
+            else:
+                rows = [{"id": o["id"], "title": o["title"][:24]} for o in options]
+                await send_whatsapp_interactive_list(phone_number, body_text, "Select Topping", rows)
+            return {"status": "ok", "response": "\n".join(text_lines)}
+
+        # Direct add to cart (non-pizza or shop has no toppings)
         item_key = str(chosen_item.id)
         cart["items"][item_key] = {
             "menu_item_id": str(chosen_item.id),
@@ -666,8 +724,51 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             return {"status": "ok", "response": body_text}
 
         chosen_variant_item = variants[selection[0] - 1]
-        item_key = str(chosen_variant_item.id)
 
+        cat_obj = await db.get(Category, state.selected_category_id)
+        cat_name_val = cat_obj.name if cat_obj else ""
+        is_pizza_cat = "pizza" in cat_name_val.lower()
+        toppings = await get_shop_topping_items(state.selected_shop_id, db) if is_pizza_cat else []
+
+        if toppings:
+            cart["pending_pizza"] = {
+                "menu_item_id": str(chosen_variant_item.id),
+                "name": chosen_variant_item.name,
+                "variant_name": chosen_variant_item.variant,
+                "price": float(chosen_variant_item.current_price),
+                "qty": pending_qty
+            }
+            cart.pop("pending_item_name", None)
+            cart.pop("pending_qty", None)
+
+            state.cart_json = cart
+            state.current_step = "awaiting_topping_selection"
+            flag_modified(state, "cart_json")
+            flag_modified(state, "current_step")
+            await db.commit()
+
+            var_str = f" ({chosen_variant_item.variant})" if chosen_variant_item.variant else ""
+            body_text = f"Would you like to add a topping to your {chosen_variant_item.name}{var_str}? (Optional)"
+
+            options = []
+            text_lines = [body_text + "\n"]
+            for idx, t_item in enumerate(toppings, 1):
+                lbl = f"{t_item.name} - Rs. {t_item.current_price:.2f}"
+                options.append({"id": str(idx), "title": f"{idx}. {t_item.name}"})
+                text_lines.append(f"{idx}. {lbl}")
+
+            skip_idx = len(toppings) + 1
+            options.append({"id": str(skip_idx), "title": f"{skip_idx}. None / Skip"})
+            text_lines.append(f"{skip_idx}. None / Skip")
+
+            if len(options) <= 3:
+                await send_whatsapp_interactive_buttons(phone_number, body_text, options)
+            else:
+                rows = [{"id": o["id"], "title": o["title"][:24]} for o in options]
+                await send_whatsapp_interactive_list(phone_number, body_text, "Select Topping", rows)
+            return {"status": "ok", "response": "\n".join(text_lines)}
+
+        item_key = str(chosen_variant_item.id)
         if "items" not in cart:
             cart["items"] = {}
 
@@ -690,6 +791,70 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
         var_label = chosen_variant_item.variant or "Standard"
         reply = f"Added {pending_qty} x {chosen_variant_item.name} ({var_label}) at Rs. {chosen_variant_item.current_price:.2f} to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+        await send_whatsapp_message(phone_number, reply)
+        return {"status": "ok", "response": reply}
+
+    # --- STEP 7: AWAITING TOPPING SELECTION ---
+    elif current_step == "awaiting_topping_selection":
+        cart = copy.deepcopy(state.cart_json or {})
+        pending_pizza = cart.get("pending_pizza", {})
+        toppings = await get_shop_topping_items(state.selected_shop_id, db)
+        skip_idx = len(toppings) + 1
+
+        selection = parse_item_selection(message_text)
+        is_skip = (clean_text in ["none", "skip", "no", "n"]) or (selection and selection[0] == skip_idx)
+
+        if not is_skip and (not selection or selection[0] < 1 or selection[0] > len(toppings)):
+            var_str = f" ({pending_pizza.get('variant_name')})" if pending_pizza.get("variant_name") else ""
+            body_text = f"Invalid selection. Would you like to add a topping to your {pending_pizza.get('name', 'Pizza')}{var_str}? (Optional)"
+            options = []
+            for idx, t_item in enumerate(toppings, 1):
+                options.append({"id": str(idx), "title": f"{idx}. {t_item.name}"})
+            options.append({"id": str(skip_idx), "title": f"{skip_idx}. None / Skip"})
+
+            if len(options) <= 3:
+                await send_whatsapp_interactive_buttons(phone_number, body_text, options)
+            else:
+                rows = [{"id": o["id"], "title": o["title"][:24]} for o in options]
+                await send_whatsapp_interactive_list(phone_number, body_text, "Select Topping", rows)
+            return {"status": "ok", "response": body_text}
+
+        if "items" not in cart:
+            cart["items"] = {}
+
+        p_key = pending_pizza["menu_item_id"]
+        cart["items"][p_key] = {
+            "menu_item_id": pending_pizza["menu_item_id"],
+            "name": pending_pizza["name"],
+            "variant_name": pending_pizza.get("variant_name"),
+            "price": float(pending_pizza["price"]),
+            "qty": cart["items"].get(p_key, {}).get("qty", 0) + pending_pizza.get("qty", 1)
+        }
+
+        if not is_skip:
+            chosen_topping = toppings[selection[0] - 1]
+            t_key = str(chosen_topping.id)
+            cart["items"][t_key] = {
+                "menu_item_id": str(chosen_topping.id),
+                "name": chosen_topping.name,
+                "variant_name": chosen_topping.variant,
+                "price": float(chosen_topping.current_price),
+                "qty": cart["items"].get(t_key, {}).get("qty", 0) + pending_pizza.get("qty", 1)
+            }
+
+        cart.pop("pending_pizza", None)
+        state.cart_json = cart
+        state.current_step = "awaiting_menu_selection"
+        flag_modified(state, "cart_json")
+        flag_modified(state, "current_step")
+        await db.commit()
+
+        var_label = f" ({pending_pizza.get('variant_name')})" if pending_pizza.get("variant_name") else ""
+        if not is_skip:
+            reply = f"Added {pending_pizza['qty']} x {pending_pizza['name']}{var_label} at Rs. {pending_pizza['price']:.2f} and {pending_pizza['qty']} x {chosen_topping.name} at Rs. {chosen_topping.current_price:.2f} to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+        else:
+            reply = f"Added {pending_pizza['qty']} x {pending_pizza['name']}{var_label} at Rs. {pending_pizza['price']:.2f} to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+
         await send_whatsapp_message(phone_number, reply)
         return {"status": "ok", "response": reply}
 

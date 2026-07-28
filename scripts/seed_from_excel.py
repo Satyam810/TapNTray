@@ -23,17 +23,18 @@ TARGET_SHOPS = {
     "Girls Hostel": "Kitchen Ette"
 }
 
-STAFF_CREDENTIALS = {
-    "LovelyBakeStudio": ("staff_lovelybake", "lovelybake123"),
-    "CHICAGO DELIGHTS": ("staff_chicagodelights", "chicagodelights123"),
-    "Amul IceCream Parlour": ("staff_amul", "amul123"),
-    "Biryani House": ("staff_biryanihouse", "biryanihouse123"),
-    "Pakka Adda": ("staff_pakkaadda", "pakkaadda123"),
-    "Kitchen Ette": ("staff_kitchenette", "kitchenette123")
-}
+import re
+import random
+import string
 
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+def generate_shop_credentials(shop_name: str) -> tuple[str, str]:
+    username = re.sub(r'[^a-zA-Z0-9]', '', shop_name).lower()
+    random_suffix = ''.join(random.choices(string.ascii_lowercase + string.digits, k=4))
+    password = f"{username}-{random_suffix}"
+    return username, password
 
 def parse_excel():
     with zipfile.ZipFile('Project2_merged_data.xlsx') as z:
@@ -140,6 +141,7 @@ async def seed_data(db_url: str = None):
         inserted_items_count = 0
         inserted_shops = set()
         inserted_categories = set()
+        generated_staff_creds = {}
 
         for d in items_data:
             a_name = d["area"]
@@ -177,15 +179,15 @@ async def seed_data(db_url: str = None):
                 inserted_shops.add(sh_name)
 
                 # Create Staff login for this shop
-                if sh_name in STAFF_CREDENTIALS:
-                    username, raw_pwd = STAFF_CREDENTIALS[sh_name]
-                    pwd_hash = hash_password(raw_pwd)
-                    stmt = select(Staff).where(Staff.username == username)
-                    res = await session.execute(stmt)
-                    staff_obj = res.scalar_one_or_none()
-                    if not staff_obj:
-                        staff_obj = Staff(shop_id=sh_obj.id, username=username, password_hash=pwd_hash)
-                        session.add(staff_obj)
+                username, raw_pwd = generate_shop_credentials(sh_name)
+                pwd_hash = hash_password(raw_pwd)
+                stmt = select(Staff).where(Staff.username == username)
+                res = await session.execute(stmt)
+                staff_obj = res.scalar_one_or_none()
+                if not staff_obj:
+                    staff_obj = Staff(shop_id=sh_obj.id, username=username, password_hash=pwd_hash)
+                    session.add(staff_obj)
+                generated_staff_creds[sh_name] = (username, raw_pwd)
             else:
                 sh_obj = shops_map[sh_key]
 
@@ -225,7 +227,9 @@ async def seed_data(db_url: str = None):
         print(f"Total Shops Seeded: {len(inserted_shops)} -> {sorted(list(inserted_shops))}")
         print(f"Total Categories Seeded: {len(inserted_categories)}")
         print(f"Total Menu Items Seeded: {inserted_items_count}")
-        print(f"Staff Logins Seeded: 6 Accounts")
+        print(f"Staff Logins Seeded ({len(generated_staff_creds)} Accounts):")
+        for s_name, (u_name, p_val) in generated_staff_creds.items():
+            print(f"  * Shop: {s_name:<25} | Username: {u_name:<20} | Password: {p_val}")
 
     await engine.dispose()
 
