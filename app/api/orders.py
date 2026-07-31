@@ -1,4 +1,7 @@
 import uuid
+import io
+import base64
+import qrcode
 from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -563,6 +566,15 @@ async def get_receipt(order_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
         </div>
         """
         
+    qr_container_html = ""
+    if order.status == OrderStatus.ready and order.pickup_token:
+        qr_payload = json.dumps({"order_id": str(order.id), "token": order.pickup_token})
+        qr_img = qrcode.make(qr_payload)
+        buf = io.BytesIO()
+        qr_img.save(buf, format="PNG")
+        base64_qr = base64.b64encode(buf.getvalue()).decode("utf-8")
+        qr_container_html = f'<div class="qr-container"><img src="data:image/png;base64,{base64_qr}" alt="Pickup QR Code" style="width: 200px; height: 200px; display: block; border-radius: 8px;" /></div>'
+        
     html_content = f"""
     <!DOCTYPE html>
     <html lang="en">
@@ -694,13 +706,12 @@ async def get_receipt(order_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
                 color: #f43f5e;
             }}
         </style>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
     </head>
     <body>
         <div class="receipt-card">
             <div class="brand-logo">TAP N TRAY</div>
             
-            {"<div class='qr-container'><canvas id='qr-code'></canvas></div>" if order.status == OrderStatus.ready else ""}
+            {qr_container_html}
             
             <div class="order-number">Order #{order.order_number or "N/A"}</div>
             <div class="shop-name">{order.shop.name}</div>
@@ -722,20 +733,6 @@ async def get_receipt(order_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
                 {order.status.value.replace('_', ' ')}
             </div>
         </div>
-        
-        <script>
-            const qrVal = JSON.stringify({json.dumps({"order_id": str(order.id), "token": order.pickup_token})});
-            if (document.getElementById('qr-code')) {{
-                new QRious({{
-                    element: document.getElementById('qr-code'),
-                    value: qrVal,
-                    size: 200,
-                    background: '#ffffff',
-                    foreground: '#090b11',
-                    level: 'H'
-                }});
-            }}
-        </script>
     </body>
     </html>
     """
