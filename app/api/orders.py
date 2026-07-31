@@ -572,14 +572,12 @@ async def get_receipt(order_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
     if order.status == OrderStatus.ready and order.pickup_token:
         try:
             qr_payload = json.dumps({"order_id": str(order.id), "token": order.pickup_token})
-            factory = qrcode.image.svg.SvgImage
+            factory = qrcode.image.svg.SvgPathImage
             img = qrcode.make(qr_payload, image_factory=factory)
-            buf = io.BytesIO()
-            img.save(buf)
-            svg_xml = buf.getvalue().decode("utf-8")
-            if svg_xml.startswith("<?xml"):
-                svg_xml = svg_xml[svg_xml.find(">")+1:].strip()
-            qr_container_html = f'<div class="qr-container">{svg_xml}</div>'
+            svg_bytes = img.to_string()
+            base64_svg = base64.b64encode(svg_bytes).decode("utf-8")
+            data_uri = f"data:image/svg+xml;base64,{base64_svg}"
+            qr_container_html = f'<div class="qr-container"><img src="{data_uri}" alt="Pickup QR Code" style="width: 200px; height: 200px; display: block;" /></div>'
         except Exception as err:
             logger.error(f"Failed to generate QR SVG: {err}")
             qr_container_html = f'<div class="qr-container"><p style="color:#090b11; font-weight:600; font-size:0.9rem;">Token: {order.pickup_token[:8]}</p></div>'
