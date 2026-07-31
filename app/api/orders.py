@@ -1,7 +1,9 @@
 import uuid
 import io
 import base64
+import logging
 import qrcode
+import qrcode.image.svg
 from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -568,12 +570,19 @@ async def get_receipt(order_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
         
     qr_container_html = ""
     if order.status == OrderStatus.ready and order.pickup_token:
-        qr_payload = json.dumps({"order_id": str(order.id), "token": order.pickup_token})
-        qr_img = qrcode.make(qr_payload)
-        buf = io.BytesIO()
-        qr_img.save(buf, format="PNG")
-        base64_qr = base64.b64encode(buf.getvalue()).decode("utf-8")
-        qr_container_html = f'<div class="qr-container"><img src="data:image/png;base64,{base64_qr}" alt="Pickup QR Code" style="width: 200px; height: 200px; display: block; border-radius: 8px;" /></div>'
+        try:
+            qr_payload = json.dumps({"order_id": str(order.id), "token": order.pickup_token})
+            factory = qrcode.image.svg.SvgImage
+            img = qrcode.make(qr_payload, image_factory=factory)
+            buf = io.BytesIO()
+            img.save(buf)
+            svg_xml = buf.getvalue().decode("utf-8")
+            if svg_xml.startswith("<?xml"):
+                svg_xml = svg_xml[svg_xml.find(">")+1:].strip()
+            qr_container_html = f'<div class="qr-container">{svg_xml}</div>'
+        except Exception as err:
+            logger.error(f"Failed to generate QR SVG: {err}")
+            qr_container_html = f'<div class="qr-container"><p style="color:#090b11; font-weight:600; font-size:0.9rem;">Token: {order.pickup_token[:8]}</p></div>'
         
     html_content = f"""
     <!DOCTYPE html>
@@ -636,6 +645,12 @@ async def get_receipt(order_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
                 display: flex;
                 align-items: center;
                 justify-content: center;
+            }}
+            .qr-container svg {{
+                width: 200px;
+                height: 200px;
+                max-width: 100%;
+                display: block;
             }}
             .order-number {{
                 font-size: 2.2rem;
