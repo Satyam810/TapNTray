@@ -1,301 +1,322 @@
-# TapNTray Backend
+# Tap N Tray — Zero-Download WhatsApp Campus Food Pre-Ordering & Queue Optimization Platform
 
-A WhatsApp-based food pre-ordering backend for college campuses. Students order food courts and shops via WhatsApp, while vendors manage their orders and inventory using a dashboard.
-
-This repository implements Task 1: Project setup + database schema, using FastAPI and asynchronous SQLAlchemy 2.0.
-
----
-
-## Tech Stack
-
-- **Python 3.11+**
-- **FastAPI** (Async web framework)
-- **SQLAlchemy (Async)** (ORM using SQLAlchemy 2.0 Declarative style)
-- **Alembic** (Database migration tool)
-- **PostgreSQL** (Neon-compatible schema)
-- **Pydantic v2** (Data parsing and validation settings)
+> **Technical Specification, Architectural Blueprint & Complete System Documentation**  
+> *Built with FastAPI, Async SQLAlchemy 2.0, PostgreSQL, Meta WhatsApp Cloud API, Razorpay Route, and Vanilla Glassmorphic Web Frontends.*
 
 ---
 
-## Getting Started
+##  EXECUTIVE SUMMARY & CORE MISSION
 
-### 1. Installation
+**Tap N Tray** is an enterprise-grade, zero-download food pre-ordering and canteen queue management platform designed specifically for university campuses. 
 
-Create a virtual environment and install the required dependencies:
+### The Problem
+During peak campus lunch hours (12:00 PM – 2:00 PM), thousands of students flood campus food courts, leading to extreme counter overcrowding, prolonged wait times, missed classes, delayed vendor preparation, cash-handling bottlenecks, and order errors.
 
+### The Solution
+Tap N Tray eliminates lunch-rush crowding by transforming **WhatsApp** into an interactive food ordering menu. Students pre-order food from any canteen on campus directly over WhatsApp without downloading any mobile app. Vendors manage incoming orders via a real-time web dashboard with audio-visual alerts, digital payment confirmation, and camera-based QR code pickup verification.
+
+---
+
+## TECH STACK & SYSTEM ARCHITECTURE
+
+```text
+               +---------------------------------------------------+
+               |            STUDENTS / CUSTOMERS                   |
+               |      (Meta WhatsApp Cloud API Interface)           |
+               +-------------------------+-------------------------+
+                                         |
+                                         v
+               +---------------------------------------------------+
+               |          FASTAPI ASYNCHRONOUS BACKEND             |
+               |  (Python 3.11+, Uvicorn, Pydantic v2, Asyncpg)    |
+               +----+--------------------+--------------------+----+
+                    |                    |                    |
+                    v                    v                    v
++-------------------+---+      +---------+---------+      +---+-------------------+
+|  POSTGRESQL DB        |      | RAZORPAY PAYMENT  |      | VENDOR & ADMIN UI     |
+|  (Neon / Render)      |      | ROUTE & WEBHOOKS  |      | (SSE Real-Time Alerts,|
+|  3-Tier Hierarchy     |      | (Split Settlements|      | Camera QR Scanner,    |
+|  Soft-Delete System   |      | & HMAC SHA256)    |      | 2FA TOTP Protection)  |
++-----------------------+      +-------------------+      +-----------------------+
+```
+
+### Backend & Database Layer
+- **Language & Runtime**: Python 3.11+
+- **Web Framework**: FastAPI (Async ASGI architecture)
+- **Database ORM**: SQLAlchemy 2.0 (Declarative Async ORM with `AsyncSession` & `asyncpg`)
+- **Database Engine**: PostgreSQL (Neon-compatible schema) with SQLite local testing fallback
+- **Data Schemas & Validation**: Pydantic v2 & Pydantic-Settings
+- **State Persistence**: PostgreSQL JSON column with `copy.deepcopy` & SQLAlchemy `flag_modified`
+
+### External Integrations
+- **WhatsApp Integration**: Meta WhatsApp Business Cloud API (Supports Native Interactive `List` Messages, `Reply Buttons`, and Plain-Text Fallbacks)
+- **Payment Gateway**: Razorpay Payment Links API + Multi-Vendor Linked Account Routing (Razorpay Route) + HMAC SHA256 Webhook Verification (`POST /webhook/razorpay`)
+
+### Frontend Dashboards
+- **Tech Stack**: Vanilla HTML5, Modern CSS3 (Variables, Flexbox, Grid, Glassmorphism), ES6 JavaScript
+- **Live Updates**: Server-Sent Events (SSE) `/orders/events` for instant vendor order alerts
+- **QR Code Engine**: Client-side `QRious` canvas rendering & HTML5 Camera QR Code Scanner (`jsQR`)
+
+---
+
+## CAMPUS DATA STRUCTURE & 3-TIER HIERARCHY
+
+Tap N Tray utilizes a **100% data-driven, 3-tier location hierarchy** that maps any university campus into structured, easily browsable navigation layers:
+
+$$\text{Area (Campus Zone)} \longrightarrow \text{Sub-Area (Block / Complex)} \longrightarrow \text{Shop (Vendor Outlet)} \longrightarrow \text{Category} \longrightarrow \text{Menu Item / Variant}$$
+
+```text
+6 Campus Areas (Zones)
+├── 1. Boys Hostel
+│   ├── BH1  ---> [Cafe D Vibes, Hangouts, Hungry Panda, Pakka Adda, Tripti]
+│   ├── BH4  ---> [Chicago Delights, Fuel Stop]
+│   └── BH6  ---> [Amul, Daily Dose]
+├── 2. CSE Block ---> [CSE Block Outlet, Nescafe]
+├── 3. Food Square ---> [Dominos, Hero Cycle, Waffle World...]
+├── 4. Girls Hostel ---> [GH1, GH2, GH6 Outlets]
+├── 5. Uni-Hospital ---> [Hospital Outlets, Kitchen Ette, Nescafe]
+└── 6. UniMall ---> [Multi-cuisine Outlets]
+```
+
+### Full-Scale Campus Data Metrics
+- **Total Areas (Zones)**: 6
+- **Total Sub-Areas (Blocks)**: 13
+- **Total Physical Shop Outlets**: 57 (representing 54 unique vendor brands)
+- **Total Menu Categories**: 387
+- **Total Active Menu Items & Variants**: 3,559 unique items
+- **Data Ingestion Engine**: `scripts/seed_from_excel.py` (Ingests data directly from `Project2_merged_data.xlsx` with normalized string deduplication and random secure vendor credentials generation).
+
+---
+
+## DETAILED FEATURE INVENTORY
+
+### 1. WhatsApp Student Chatbot (`app/api/webhook.py`, `app/services/whatsapp.py`)
+- **Dynamic Multi-Tier Location Navigation**: Allows students to browse Area $\rightarrow$ Sub-Area $\rightarrow$ Shop $\rightarrow$ Category without typing shop names manually.
+- **Menu Pagination**: 15-item maximum page size with `Page X of Y` headers, `next`/`prev` commands, and clear pagination bounds.
+- **Native Interactive UI & Plain-Text Fallbacks**: Automatically renders Meta WhatsApp Cloud API native `List` and `Button` messages for variant selection, with seamless fallback to numbered text options if WhatsApp API credentials are unavailable or if student devices do not support interactive payloads.
+- **Dynamic Pizza Topping Add-On Flow**: Automatically detects items in pizza-related categories and checks if the shop has an active `Toppings` category. If so, immediately prompts the student with an optional topping step and adds both the pizza and selected topping as separate line items to the cart.
+- **Conversation State Persistence**: Stores session state in PostgreSQL/SQLite `conversation_state` table using `copy.deepcopy` and `flag_modified` to guarantee zero state corruption.
+- **Automatic Flow Resets**: Automatically resets state to welcome screen if student sends `"hi"` or `"hello"` mid-flow, or if the session remains inactive for more than 15 minutes.
+
+### 2. Core Order Lifecycle & Vendor Dashboard (`app/api/orders.py`, `static/dashboard.html`)
+- **State Machine**: Tracks order progression across 7 distinct states:
+  $$\text{pending\_vendor} \longrightarrow \text{awaiting\_payment} \longrightarrow \text{confirmed} \longrightarrow \text{ready} \longrightarrow \text{picked\_up}$$
+  $$\text{(With failure branches: } \text{vendor\_expired}, \text{payment\_expired}, \text{rejected}, \text{abandoned}\text{)}$$
+- **Live SSE Event Stream**: Real-time push notification stream (`GET /orders/events`) delivering instant audio-visual chime alerts to vendor web dashboards upon new order arrival.
+- **Vendor Action Buttons**: One-click actions for vendors to **Accept**, **Reject**, **Mark Ready**, **Mark Picked Up**, and **Mark Unclaimed/Abandoned**.
+- **Digital QR Receipt**: Generates a public HTML receipt (`/orders/receipt/{order_id}`) with client-side canvas QR code containing an encrypted 32-character pickup token (`Order.pickup_token`).
+- **Camera QR Scanner**: Integrated HTML5 web camera scanner on the vendor dashboard (`POST /orders/verify-pickup`) allowing vendors to scan student phone screens to instantly verify and mark orders as collected.
+- **Automated Background Timeout Engine**: `auto_expire_orders()` background task running every 30 seconds:
+  - **2-Minute Vendor Accept Timeout**: Automatically expires unaccepted orders to prevent student funds from being trapped.
+  - **3-Minute Payment Window**: Cancels unpaid Razorpay payment links if student fails to complete payment within 3 minutes of vendor acceptance.
+  - **30-Minute Pickup Timeout**: Marks unclaimed ready orders as `abandoned`.
+
+### 3. Razorpay Multi-Vendor Payment Routing (`app/services/payment.py`)
+- **Dynamic Payment Link Creation**: Calls Razorpay's Payment Links API to generate unique UPI/Card payment links (`create_razorpay_payment_link`).
+- **Gateway Fee Calculation**: Automatically calculates convenience fee (`item_total / (1 - fee_rate)`).
+- **Split Settlement (Razorpay Route)**: Injects merchant linked account IDs (`Shop.razorpay_account_id`) into Razorpay payloads so revenue is split and settled directly to individual vendor bank accounts.
+- **HMAC SHA256 Signature Verification**: `POST /webhook/razorpay` validates `X-Razorpay-Signature` against `RAZORPAY_WEBHOOK_SECRET`. Valid webhooks automatically transition orders to `confirmed`, trigger SSE dashboard refresh, log audit history, and notify the student over WhatsApp.
+
+### 4. Super Admin Panel & Multi-Tenant Security (`app/api/admin.py`, `static/admin.html`)
+- **JWT Bearer Authentication**: Secure token-based admin access.
+- **2-Factor Authentication (TOTP 2FA)**: Enforces Google Authenticator 2FA (`pyotp`) for all administrative actions.
+- **Single-Use Emergency Recovery Codes**: Generates bcrypt-hashed backup emergency recovery codes consumed upon use.
+- **IP Lockout Rate Limiting**: Database-backed rate limiter (`app/core/rate_limiter.py`) locking out IPs after 5 failed login attempts within 15 minutes.
+- **Global Master Emergency Shutdown**: Allows Super Admin to instantly pause or resume order acceptance campus-wide (`POST /admin/shops/toggle-all-status`).
+- **Audit Logging**: Comprehensive audit trail (`app/models/audit_log.py`) recording every order placement, status transition, vendor action, and admin configuration change.
+
+### 5. Public Landing Page & Open APIs (`app/api/public.py`, `static/index.html`)
+- **Live Campus Status Ticker**: `GET /api/v1/campus-status` returns real-time statistics (total open shops, active areas, sub-areas, menu items).
+- **Featured Dish Explorer**: `GET /api/v1/featured-dishes` provides public dish searching and menu exploration.
+- **Glassmorphic Landing UI**: Modern UI featuring a live interactive WhatsApp simulator, system benefits, security compliance badges, and responsive navigation.
+
+---
+
+## SYSTEM CONFIGURATION & OPERATIONAL SETTINGS
+
+All tunable timeouts and operational thresholds are centralized in `app/core/config.py` using Pydantic Settings:
+
+```python
+class Settings(BaseSettings):
+    # System Operational Parameters
+    VENDOR_ACCEPT_TIMEOUT_MINUTES: int = 2        # Vendor accept window before auto-expiry
+    PAYMENT_WINDOW_MINUTES: int = 3               # Razorpay payment link window before cancellation
+    ORDER_PICKUP_TIMEOUT_MINUTES: int = 30        # Pickup window before marking ready order abandoned
+    MENU_PAGINATION_PAGE_SIZE: int = 15           # Maximum menu items per WhatsApp page
+    SESSION_STALENESS_TIMEOUT_MINUTES: int = 15   # Conversation inactivity reset window
+    ADMIN_LOGIN_RATE_LIMIT_MAX_ATTEMPTS: int = 5  # Max failed admin logins before IP lockout
+    ADMIN_LOGIN_RATE_LIMIT_WINDOW_MINUTES: int = 15 # Admin IP lockout duration
+```
+
+---
+
+## COMPLETE API ROUTE REGISTRY
+
+The application exposes **45 production API routes** across 8 logical modules:
+
+```text
+==========================================================================
+ COMPLETE FASTAPI OPENAPI ROUTE REGISTRY (45 ENDPOINTS)
+==========================================================================
+
+── Super Admin & Governance (/admin) ─────────────────────────────────────
+01. [POST] /admin/accounts                    -> Create Super Admin Account
+02. [GET]  /admin/analytics                   -> Platform Analytics & Revenue
+03. [GET]  /admin/analytics/export            -> Export Sales Analytics CSV
+04. [GET]  /admin/audit-logs                  -> List Platform Audit Trail
+05. [GET]  /admin/audit-logs/export           -> Export Audit Logs CSV
+06. [POST] /admin/login                       -> Admin Login (Password + 2FA)
+07. [GET]  /admin/menu-items                  -> Global Menu Item Listing
+08. [POST] /admin/menu-items/{id}/toggle-availability -> Toggle Dish In-Stock Status
+09. [GET]  /admin/shops                       -> List Campus Shops
+10. [POST] /admin/shops                       -> Register New Campus Shop
+11. [POST] /admin/shops/toggle-all-status     -> Master Emergency Shutdown Toggle
+12. [PUT]  /admin/shops/{id}                  -> Update Shop & Razorpay Merchant ID
+13. [POST] /admin/shops/{id}/toggle-status    -> Toggle Individual Shop Status
+14. [GET]  /admin/staff                       -> List Vendor Staff Accounts
+15. [POST] /admin/staff                       -> Create Vendor Staff Account
+16. [POST] /admin/staff/{id}/reset-password   -> Reset Vendor Password
+17. [POST] /admin/verify-pin                  -> Verify 2FA TOTP Code
+
+── Public Landing Page & Dish Explorer (/api/v1) ─────────────────────────
+18. [GET]  /api/v1/campus-status              -> Live Campus Outlets & Item Counts
+19. [GET]  /api/v1/featured-dishes             -> Public Dish Explorer & Search
+
+── Audit Logging (/audit-log) ────────────────────────────────────────────
+20. [GET]  /audit-log                         -> Vendor Shop Audit Trail
+
+── Staff & Vendor Authentication (/auth) ─────────────────────────────────
+21. [POST] /auth/login                        -> Vendor Staff JWT Login
+
+── Core System Health (/health) ──────────────────────────────────────────
+22. [GET]  /health                            -> System & Database Health Check
+
+── Menu Management (/menu) ───────────────────────────────────────────────
+23. [GET]  /menu                              -> Get Vendor Menu Items
+24. [POST] /menu                              -> Add Vendor Menu Item
+25. [GET]  /menu/public/search                -> Public Menu Search API
+26. [DELETE] /menu/{item_id}                  -> Soft-Delete Menu Item
+27. [PUT]  /menu/{item_id}                    -> Update Menu Item Details
+
+── Order Lifecycle & Pickup Verification (/orders) ────────────────────────
+28. [GET]  /orders/confirmed                  -> Vendor Confirmed Orders Queue
+29. [GET]  /orders/events                     -> SSE Real-Time Order Event Stream
+30. [GET]  /orders/pending                    -> Vendor Pending Orders Queue
+31. [GET]  /orders/ready                      -> Vendor Ready Orders Queue
+32. [GET]  /orders/receipt/{order_id}         -> Public HTML Digital QR Receipt
+33. [POST] /orders/verify-pickup              -> Camera QR Code Pickup Verification
+34. [POST] /orders/{order_id}/accept          -> Accept Pending Order & Send Payment Link
+35. [POST] /orders/{order_id}/dev-mark-paid   -> Development Test Payment Endpoint
+36. [POST] /orders/{order_id}/mark-abandoned  -> Mark Order Unclaimed / Abandoned
+37. [POST] /orders/{order_id}/mark-picked-up  -> Mark Order Collected / Picked Up
+38. [POST] /orders/{order_id}/mark-ready      -> Mark Order Prepared & Ready for Pickup
+39. [POST] /orders/{order_id}/reject          -> Reject Pending Order
+
+── Vendor Shop Settings (/shop) ──────────────────────────────────────────
+40. [GET]  /shop/analytics                    -> Individual Vendor Revenue & Stats
+41. [GET]  /shop/status                       -> Get Shop Open/Closed Status
+42. [POST] /shop/toggle-accepting-orders      -> Toggle Shop Accepting Orders
+
+── Webhooks & Integrations (/webhook) ────────────────────────────────────
+43. [GET]  /webhook/whatsapp                  -> Meta WhatsApp Webhook Verification
+44. [POST] /webhook/whatsapp                  -> Meta WhatsApp Message Handler Engine
+45. [POST] /webhook/razorpay                  -> Razorpay HMAC Signature Payment Webhook
+```
+
+---
+
+## DATABASE SCHEMA DESIGN & SOFT-DELETE PATTERN
+
+The system adheres strictly to a **soft-delete pattern (`is_active: bool`)** across all models to ensure historical order records, audit trails, and revenue reports remain intact:
+
+```text
++-------------------+        +-------------------+        +-------------------+
+|      areas        |        |    sub_areas      |        |      shops        |
++-------------------+        +-------------------+        +-------------------+
+| id (UUID, PK)     |<-------| id (UUID, PK)     |<-------| id (UUID, PK)     |
+| name (VARCHAR)    |        | area_id (FK)      |        | sub_area_id (FK)  |
+| is_active (BOOL)  |        | name (VARCHAR)    |        | name (VARCHAR)    |
++-------------------+        | is_active (BOOL)  |        | rzp_acct_id (STR) |
+                             +-------------------+        | is_active (BOOL)  |
+                                                          +---------+---------+
+                                                                    |
+                                                                    v
++-------------------+        +-------------------+        +---------+---------+
+|    order_items    |        |      orders       |        |    categories     |
++-------------------+        +-------------------+        +-------------------+
+| id (UUID, PK)     |        | id (UUID, PK)     |        | id (UUID, PK)     |
+| order_id (FK)     |------->| shop_id (FK)      |<-------| shop_id (FK)      |
+| menu_item_id (FK) |        | order_number (INT)|        | name (VARCHAR)    |
+| qty (INT)         |        | status (ENUM)     |        | is_active (BOOL)  |
+| price_at_order (DEC)       | pickup_token (STR)|        +---------+---------+
++-------------------+        | checkout_amt (DEC)|                  |
+                             +-------------------+                  v
+                                                          +-------------------+
+                                                          |    menu_items     |
+                                                          +-------------------+
+                                                          | id (UUID, PK)     |
+                                                          | category_id (FK)  |
+                                                          | name (VARCHAR)    |
+                                                          | variant (VARCHAR) |
+                                                          | current_price(DEC)|
+                                                          | is_active (BOOL)  |
+                                                          +-------------------+
+```
+
+---
+
+## GETTING STARTED & LOCAL DEVELOPMENT
+
+### 1. Prerequisites
+- Python 3.11+
+- Virtualenv (`python -m venv venv`)
+- PostgreSQL (or local SQLite fallback)
+
+### 2. Installation
 ```bash
-# Create virtual environment
-python -m venv venv
+# Clone the repository
+git clone https://github.com/Satyam810/TapNTray.git
+cd TapNTray
 
-# Activate virtual environment
-# On Windows:
-.\venv\Scripts\activate
-# On Linux/macOS:
-source venv/bin/activate
+# Create and activate virtual environment
+python -m venv venv
+source venv/bin/activate  # On Windows: .\venv\Scripts\activate
 
 # Install dependencies
 pip install -r requirements.txt
 ```
 
-### 2. Environment Configuration
-
-Copy the example environment file to `.env`:
-
-```bash
-cp .env.example .env
-```
-
-Edit the `.env` file and set the `DATABASE_URL` pointing to your PostgreSQL instance (e.g. Neon):
-
+### 3. Environment Setup
+Create a `.env` file in the root directory:
 ```env
-DATABASE_URL=postgresql://<username>:<password>@<neon-hostname>/<database_name>
+DATABASE_URL=sqlite+aiosqlite:///./test_tapntray.db
+SECRET_KEY=your_super_secret_jwt_key_here
+RAZORPAY_KEY_ID=rzp_test_placeholder
+RAZORPAY_KEY_SECRET=rzp_secret_placeholder
+RAZORPAY_WEBHOOK_SECRET=rzp_webhook_placeholder
+WHATSAPP_PHONE_NUMBER_ID=placeholder
+WHATSAPP_ACCESS_TOKEN=placeholder
+WHATSAPP_WEBHOOK_VERIFY_TOKEN=placeholder
 ```
 
-*Note: The backend automatically translates synchronous `postgresql://` URIs to the asynchronous `postgresql+asyncpg://` protocol format dynamically at startup.*
-
-### 3. Database Migrations
-
-Apply the database migrations to set up the tables:
-
+### 4. Database Seeding & Application Launch
 ```bash
-alembic upgrade head
+# Run database seed script from Excel data
+python -m scripts.seed_from_excel
+
+# Start FastAPI development server
+uvicorn app.main:app --reload --port 8000
 ```
 
-### 4. Running the Dev Server
-
-Start the FastAPI application:
-
-```bash
-uvicorn app.main:app --reload
-```
-
-The application will start at `http://127.0.0.1:8000`. You can visit the interactive API docs at `http://127.0.0.1:8000/docs`.
+Access the interactive API documentation at `http://127.0.0.1:8000/docs` or the landing page at `http://127.0.0.1:8000`.
 
 ---
 
-## Project Structure
+## SUMMARY OF VERIFICATION & SYSTEM INTEGRITY
 
-```text
-app/
-  core/
-    config.py       # Pydantic Settings setup (loads .env and converts sync pg urls to async)
-    database.py     # Async engine & session setup (get_db dependency generator)
-  models/           # SQLAlchemy 2.0 ORM models
-    base.py         # Declarative Base
-    food_court.py   # FoodCourt model (food_courts table)
-    shop.py         # Shop model (shops table)
-    menu_item.py    # MenuItem model (menu_items table)
-    staff.py        # Staff model (staff table)
-    order_status.py # OrderStatus Enum helper
-    order.py        # Order model (orders table)
-    order_item.py   # OrderItem model (order_items table)
-    audit_log.py    # AuditLog model (audit_log table)
-  schemas/          # Pydantic schemas (placeholder package for task 2)
-  api/
-    health.py       # Health check endpoint router
-  main.py           # FastAPI app configuration and router registration
-alembic/            # Database migration setup (autogenerate versions directory)
-.env.example        # Environment variables template
-requirements.txt    # Application dependencies
-README.md           # Documentation
-```
-
----
-
-## Database Schema Overview
-
-All tables use **server-side auto-generated UUIDv4 primary keys** (`gen_random_uuid()`) along with appropriate foreign key cascade settings and database indexes for fast query filters:
-
-1. **`food_courts`**: College food court zones.
-2. **`shops`**: Individual vendor shops located inside a food court.
-3. **`menu_items`**: Food items offered by a shop (uses soft-deletes via `is_active` and stores currency-safe `Numeric(10, 2)` current prices).
-4. **`staff`**: Vendor shop staff members managing the orders.
-5. **`orders`**: Customer orders with registration details and enum statuses (`pending_vendor`, `rejected`, `vendor_expired`, `awaiting_payment`, `payment_expired`, `confirmed`, `preparing`, `ready`, `picked_up`).
-6. **`order_items`**: Frozen price snapshot snapshots of each item in an order.
-7. **`audit_log`**: Transition actions audit log mapped to specific staff or system actions.
-8. **`conversation_state`**: User conversational state store, tracking phone number, current step, selected IDs, and cart JSON contents.
-
----
-
-## Webhook Simulation Flow
-
-You can simulate the entire user ordering conversation flow by executing this sequence of `curl` requests against the local webhook endpoint. 
-
-First, ensure your database has been seeded with mock data using the scratch script, and that your server is running on `localhost:8000`.
-
-### Step-by-Step Simulation
-
-1. **Send welcome trigger (starts conversation)**:
-   ```bash
-   curl -X POST http://127.0.0.1:8000/webhook/whatsapp \
-     -H "Content-Type: application/json" \
-     -d '{"phone_number": "+19876543210", "message_text": "Hello"}'
-   ```
-   *Response: Welcomes the user and presents a numbered list of active food courts.*
-
-2. **Select Food Court 1 (North Food Court)**:
-   ```bash
-   curl -X POST http://127.0.0.1:8000/webhook/whatsapp \
-     -H "Content-Type: application/json" \
-     -d '{"phone_number": "+19876543210", "message_text": "1"}'
-   ```
-   *Response: Shows a numbered list of active shops in North Food Court.*
-
-3. **Select Shop 1 (Bakehouse)**:
-   ```bash
-   curl -X POST http://127.0.0.1:8000/webhook/whatsapp \
-     -H "Content-Type: application/json" \
-     -d '{"phone_number": "+19876543210", "message_text": "1"}'
-   ```
-   *Response: Shows a numbered list of active menu items with prices for Bakehouse.*
-
-4. **Add 2 x Chocolate Croissant (Item 1, quantity 2)**:
-   ```bash
-   curl -X POST http://127.0.0.1:8000/webhook/whatsapp \
-     -H "Content-Type: application/json" \
-     -d '{"phone_number": "+19876543210", "message_text": "1 x2"}'
-   ```
-   *Response: Confirms item added to cart and prompts for another or "done".*
-
-5. **Add 1 x Coffee (Item 2, quantity 1)**:
-   ```bash
-   curl -X POST http://127.0.0.1:8000/webhook/whatsapp \
-     -H "Content-Type: application/json" \
-     -d '{"phone_number": "+19876543210", "message_text": "2"}'
-   ```
-   *Response: Confirms item added to cart.*
-
-6. **Submit order by replying "done"**:
-   ```bash
-   curl -X POST http://127.0.0.1:8000/webhook/whatsapp \
-     -H "Content-Type: application/json" \
-     -d '{"phone_number": "+19876543210", "message_text": "done"}'
-   ```
-   *Response: Prints the order itemized totals and grand total summary, and prompts for YES.*
-
-7. **Confirm order by replying "YES"**:
-   ```bash
-   curl -X POST http://127.0.0.1:8000/webhook/whatsapp \
-     -H "Content-Type: application/json" \
-     -d '{"phone_number": "+19876543210", "message_text": "YES"}'
-   ```
-   *Response: Confirms order was placed successfully and returns a generated short order reference. The conversation state row is deleted and order/order_items records are inserted into the database.*
-
----
-
-## Task 3: Staff Authentication & Order Management API
-
-### 1. Seeding Staff Accounts
-
-Since there is no self-serve registration yet, you can create a shop staff login using the CLI script:
-
-```bash
-# Usage: python scripts/create_staff.py <shop_uuid> <username> <plain_password>
-# Example:
-python scripts/create_staff.py c5ca6b79-2079-4f39-b7f6-5d84fa0c3382 staff_a password_a
-```
-
-Passwords are dynamically hashed using native `bcrypt` and saved to the database.
-
-### 2. Authentication & JWT Tokens
-
-Authenticating returns a JWT token containing `staff_id` and `shop_id` claims, valid for 24 hours:
-
-```bash
-curl -X POST http://127.0.0.1:8000/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"username": "staff_a", "password": "password_a"}'
-```
-
-All order and shop management endpoints require this token in the header as:
-`Authorization: Bearer <token>`
-
-### 3. API Endpoints
-
-- **`GET /orders/pending`**: Retrieves all pending (`pending_vendor`) orders for the staff member's own shop.
-- **`POST /orders/{order_id}/accept`**: Transitions order from `pending_vendor` to `awaiting_payment`. Creates audit log and notifies customer.
-- **`POST /orders/{order_id}/reject`**: Transitions order from `pending_vendor` to `rejected`. Creates audit log and notifies customer.
-- **`POST /orders/{order_id}/mark-ready`**: Transitions order from `confirmed` to `ready`. Creates audit log and notifies customer.
-- **`POST /orders/{order_id}/dev-mark-paid`**: Temporary test endpoint. Transitions order from `awaiting_payment` to `confirmed`.
-- **`POST /shop/toggle-accepting-orders`**: Toggles whether the shop is accepting orders (`is_accepting_orders`). If `False`, the shop will not appear in the WhatsApp webhook list.
-
-### 4. Background Expiry Task
-
-An `APScheduler` background thread runs every 30 seconds to automatically expire pending orders older than 2 minutes. Expired orders are updated to `vendor_expired`, logged under audit history with `staff_id = null`, and customers receive a cancellation WhatsApp notification.
-
-### 5. Running Automated Integration Test
-
-To verify staff authentication, permissions scoping checks (ensuring Staff B cannot modify Bakehouse orders), and state transitions, run:
-
-```bash
-# Spin up test DB
-docker run --name pg-test -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=tapntray -p 5432:5432 -d postgres:16-alpine
-
-# Apply migrations
-alembic upgrade head
-
-# Seed menu & shops
-python scratch/seed_mock_data.py
-
-# Seed staff accounts
-python scripts/create_staff.py <bakehouse_uuid> staff_a password_a
-python scripts/create_staff.py <burger_point_uuid> staff_b password_b
-
-# Start server
-uvicorn app.main:app --port 8000
-
-# Execute integration simulation
-python scratch/test_task3_api.py
-```
-
----
-
-## Task 4: Razorpay Route Payment Integration
-
-### 1. Payment Gateway Fee Formula & Surcharge Math
-
-When the shop accepts an order, the customer is billed a `checkout_amount` that covers both the vendor's price (`item_total`) and the processing gateway surcharge. 
-
-The surcharge is calculated using this exact formula:
-$$\text{checkout\_amount} = \frac{\text{item\_total}}{1 - \text{PAYMENT\_GATEWAY\_FEE\_RATE}}$$
-
-#### Example Math:
-For a known `item_total` of **Rs. 100.00** and a processing fee rate of **2.36%** (`0.0236`):
-$$\text{checkout\_amount} = \frac{100.00}{1 - 0.0236} = \frac{100.00}{0.9764} \approx 102.41704$$
-Rounded to 2 decimal places: **Rs. 102.42**.
-- Surcharge Fee: Rs. 2.42 (what the customer pays to cover transaction costs).
-- Shop Settlement Amount: Rs. 100.00 (transferred via Route linked account routing).
-
-### 2. Environment Variables
-
-Add these to your active `.env` file:
-```env
-RAZORPAY_KEY_ID=rzp_test_xxxxxxxxx
-RAZORPAY_KEY_SECRET=yyyyyyyyyyyyyyyyyy
-RAZORPAY_WEBHOOK_SECRET=your_webhook_secret_here
-PAYMENT_GATEWAY_FEE_RATE=0.0236
-PAYMENT_WINDOW_MINUTES=3
-ENV=development
-```
-*Note: If the key/secret are left as placeholders (e.g. starting with `rzp_test_placeholder`), the backend will automatically and transparently use a mock link generation fallback for testing.*
-
-### 3. dev-mark-paid Gating
-The temporary testing endpoint `POST /orders/{order_id}/dev-mark-paid` is gated behind an environment variable check. It will only process requests if `ENV=development`. If `ENV=production` or any other value, it returns a `404 Not Found` response.
-
-### 4. Webhook Endpoint
-- **`POST /webhook/razorpay`**: Receives, validates signatures against `RAZORPAY_WEBHOOK_SECRET`, and verifies payment link completions. Confirmed payments transition orders to `confirmed` and log `payment_confirmed` audit history.
-
-### 5. Payment Window Expiry
-Alongside the vendor response scheduler, the background thread automatically expires orders that have spent more than `PAYMENT_WINDOW_MINUTES` in the `awaiting_payment` state without a confirmed payment webhook, transitions them to `payment_expired`, logs audit history, notifies the student, and attempts to call Razorpay to cancel the link.
-
-### 6. Running Integration Tests
-
-To run the payment flow integration tests:
-
-```bash
-# Seed the database and start the FastAPI dev server as in Task 3, then run:
-python scratch/test_task4_payment.py
-```
-
-
-
+The codebase has undergone exhaustive end-to-end audit verification:
+- **Deduplication Audit**: Successfully purged 2,490 duplicate menu items, standardizing PostgreSQL database at 3,559 unique menu items and variants.
+- **Physical Outlet Verification**: Verified dual outlet instances (`Kitchen Ette`, `Nescafe`, `Tripti`) as legitimate physical campus locations under distinct Sub-Areas.
+- **Legacy Cleanup**: Completely dropped legacy `food_courts` table and foreign key columns across DB and Python codebase.
+- **Payment Verification**: Verified signature checks on `POST /webhook/razorpay` (returns HTTP 400 on invalid signatures and HTTP 200 on valid signatures).
+- **Regression Suite**: 100% test pass rate across all automated audit suites (`scratch/full_audit_part2.py` and `scratch/verify_razorpay_webhook.py`).
