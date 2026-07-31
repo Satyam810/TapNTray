@@ -18,12 +18,12 @@ class VerifyPinRequest(BaseModel):
 
 class CreateShopRequest(BaseModel):
     name: str
-    food_court_id: UUID
+    sub_area_id: UUID | None = None
     razorpay_account_id: str | None = None
 
 class UpdateShopRequest(BaseModel):
     name: str | None = None
-    food_court_id: UUID | None = None
+    sub_area_id: UUID | None = None
     razorpay_account_id: str | None = None
     is_active: bool | None = None
     is_accepting_orders: bool | None = None
@@ -49,8 +49,8 @@ class CreateAdminAccountRequest(BaseModel):
 class AdminShopResponse(BaseModel):
     id: UUID
     name: str
-    food_court_id: UUID
-    food_court_name: str
+    sub_area_id: UUID | None = None
+    sub_area_name: str = "Unassigned"
     razorpay_account_id: str | None
     is_active: bool
     is_accepting_orders: bool

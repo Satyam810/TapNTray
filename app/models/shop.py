@@ -23,12 +23,6 @@ class Shop(Base):
         nullable=True,
         index=True
     )
-    food_court_id: Mapped[Optional[uuid.UUID]] = mapped_column(
-        PG_UUID(as_uuid=True),
-        ForeignKey("food_courts.id", ondelete="SET NULL"),
-        nullable=True,
-        index=True
-    )
     name: Mapped[str] = mapped_column(String, nullable=False)
     razorpay_account_id: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     is_active: Mapped[bool] = mapped_column(
@@ -52,7 +46,6 @@ class Shop(Base):
 
     # Relationships (Soft-delete pattern: NO cascade delete)
     sub_area: Mapped[Optional["SubArea"]] = relationship(back_populates="shops")
-    food_court: Mapped[Optional["FoodCourt"]] = relationship(back_populates="shops")
     categories: Mapped[list["Category"]] = relationship(back_populates="shop")
     menu_items: Mapped[list["MenuItem"]] = relationship(back_populates="shop")
     staff: Mapped[list["Staff"]] = relationship(back_populates="shop")

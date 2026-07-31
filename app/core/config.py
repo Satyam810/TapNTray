@@ -14,8 +14,16 @@ class Settings(BaseSettings):
     RAZORPAY_KEY_SECRET: str = "rzp_secret_placeholder"
     RAZORPAY_WEBHOOK_SECRET: str = "rzp_webhook_placeholder"
     PAYMENT_GATEWAY_FEE_RATE: float = 0.0236
+    
+    # ── Tunable Operational Timeouts & Limits ──────────────────
+    VENDOR_ACCEPT_TIMEOUT_MINUTES: int = 2
     PAYMENT_WINDOW_MINUTES: int = 3
     ORDER_PICKUP_TIMEOUT_MINUTES: int = 30
+    MENU_PAGINATION_PAGE_SIZE: int = 15
+    SESSION_STALENESS_TIMEOUT_MINUTES: int = 15
+    ADMIN_LOGIN_RATE_LIMIT_MAX_ATTEMPTS: int = 5
+    ADMIN_LOGIN_RATE_LIMIT_WINDOW_MINUTES: int = 15
+
     ENV: str = "production"
 
     WHATSAPP_PHONE_NUMBER_ID: str = "placeholder"

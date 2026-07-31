@@ -25,6 +25,7 @@ from app.api.shop import router as shop_router
 from app.api.audit_log import router as audit_log_router
 from app.api.menu import router as menu_router
 from app.api.admin import router as admin_router
+from app.api.public import router as public_router
 
 
 async def auto_expire_orders():
@@ -37,7 +38,7 @@ async def auto_expire_orders():
        marks them abandoned, notifies live dashboard, and alerts the customer via WhatsApp.
     """
     now_utc = datetime.now(timezone.utc)
-    cutoff_vendor = now_utc - timedelta(minutes=2)
+    cutoff_vendor = now_utc - timedelta(minutes=settings.VENDOR_ACCEPT_TIMEOUT_MINUTES)
     cutoff_payment = now_utc - timedelta(minutes=settings.PAYMENT_WINDOW_MINUTES)
     cutoff_pickup = now_utc - timedelta(minutes=settings.ORDER_PICKUP_TIMEOUT_MINUTES)
     
@@ -204,6 +205,7 @@ app.include_router(shop_router)
 app.include_router(audit_log_router)
 app.include_router(menu_router)
 app.include_router(admin_router)
+app.include_router(public_router)
 
 @app.get("/receipt/{order_id}", include_in_schema=False)
 async def redirect_receipt(order_id: str):

@@ -10,10 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import verify_password, get_password_hash, create_access_token
 from app.core.rate_limiter import check_and_record_rate_limit, check_admin_login_anomaly_alert
-from app.models import Shop, FoodCourt, Staff, Order, OrderStatus, OrderItem, AuditLog, AdminUser, MenuItem
+from app.models import Shop, SubArea, Staff, Order, OrderStatus, OrderItem, AuditLog, AdminUser, MenuItem
 from app.api.deps import get_current_super_admin
 from app.schemas.admin import (
     AdminLoginRequest,
@@ -86,8 +87,8 @@ async def admin_login(
         identifier=client_ip,
         endpoint="/admin/login",
         action_name="admin login",
-        max_attempts=5,
-        window_minutes=15,
+        max_attempts=settings.ADMIN_LOGIN_RATE_LIMIT_MAX_ATTEMPTS,
+        window_minutes=settings.ADMIN_LOGIN_RATE_LIMIT_WINDOW_MINUTES,
         is_failed_attempt=False
     )
 
@@ -260,7 +261,7 @@ async def list_admin_shops(
     """
     List all outlets on campus with status, order count, and revenue metrics.
     """
-    stmt = select(Shop).options(selectinload(Shop.food_court))
+    stmt = select(Shop).options(selectinload(Shop.sub_area))
     shops = (await db.execute(stmt)).scalars().all()
 
     result = []
@@ -283,8 +284,8 @@ async def list_admin_shops(
         result.append(AdminShopResponse(
             id=shop.id,
             name=shop.name,
-            food_court_id=shop.food_court_id,
-            food_court_name=shop.food_court.name if shop.food_court else "Unassigned",
+            sub_area_id=shop.sub_area_id,
+            sub_area_name=shop.sub_area.name if shop.sub_area else "Unassigned",
             razorpay_account_id=shop.razorpay_account_id,
             is_active=shop.is_active,
             is_accepting_orders=shop.is_accepting_orders,
@@ -302,15 +303,13 @@ async def create_admin_shop(
     admin: AdminUser = Depends(get_current_super_admin)
 ):
     """
-    Create a new shop/outlet assigned to a Food Court.
+    Create a new shop/outlet assigned to a Sub-Area.
     """
-    food_court = await db.get(FoodCourt, payload.food_court_id)
-    if not food_court:
-        raise HTTPException(status_code=404, detail="Food Court not found")
+    sub_area = await db.get(SubArea, payload.sub_area_id) if payload.sub_area_id else None
 
     new_shop = Shop(
         name=payload.name,
-        food_court_id=payload.food_court_id,
+        sub_area_id=payload.sub_area_id,
         razorpay_account_id=payload.razorpay_account_id,
         is_active=True,
         is_accepting_orders=True
@@ -330,8 +329,8 @@ async def create_admin_shop(
     return AdminShopResponse(
         id=new_shop.id,
         name=new_shop.name,
-        food_court_id=new_shop.food_court_id,
-        food_court_name=food_court.name,
+        sub_area_id=new_shop.sub_area_id,
+        sub_area_name=sub_area.name if sub_area else "Unassigned",
         razorpay_account_id=new_shop.razorpay_account_id,
         is_active=new_shop.is_active,
         is_accepting_orders=new_shop.is_accepting_orders,
@@ -402,16 +401,16 @@ async def update_admin_shop(
     admin: AdminUser = Depends(get_current_super_admin)
 ):
     """
-    Update shop details (name, food court, Razorpay merchant account ID).
+    Update shop details (name, sub-area, Razorpay merchant account ID).
     """
-    shop = (await db.execute(select(Shop).where(Shop.id == shop_id).options(selectinload(Shop.food_court)))).scalar_one_or_none()
+    shop = (await db.execute(select(Shop).where(Shop.id == shop_id).options(selectinload(Shop.sub_area)))).scalar_one_or_none()
     if not shop:
         raise HTTPException(status_code=404, detail="Shop not found")
 
     if payload.name is not None:
         shop.name = payload.name
-    if payload.food_court_id is not None:
-        shop.food_court_id = payload.food_court_id
+    if payload.sub_area_id is not None:
+        shop.sub_area_id = payload.sub_area_id
     if payload.razorpay_account_id is not None:
         shop.razorpay_account_id = payload.razorpay_account_id
     if payload.is_active is not None:
@@ -432,8 +431,8 @@ async def update_admin_shop(
     return AdminShopResponse(
         id=shop.id,
         name=shop.name,
-        food_court_id=shop.food_court_id,
-        food_court_name=shop.food_court.name if shop.food_court else "Unassigned",
+        sub_area_id=shop.sub_area_id,
+        sub_area_name=shop.sub_area.name if shop.sub_area else "Unassigned",
         razorpay_account_id=shop.razorpay_account_id,
         is_active=shop.is_active,
         is_accepting_orders=shop.is_accepting_orders,

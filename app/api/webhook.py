@@ -16,7 +16,8 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.models import Area, SubArea, Shop, Category, MenuItem, Order, OrderStatus, OrderItem, ConversationState, AuditLog, FoodCourt
+from app.core.events import manager
+from app.models import Area, SubArea, Shop, Category, MenuItem, Order, OrderStatus, OrderItem, ConversationState, AuditLog
 
 from app.services.whatsapp import (
     send_whatsapp_message, 
@@ -32,7 +33,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func
 
 IST = ZoneInfo("Asia/Kolkata")
-PAGE_SIZE = 15
+PAGE_SIZE = settings.MENU_PAGINATION_PAGE_SIZE
 
 async def get_next_order_number(db: AsyncSession, shop_id: uuid.UUID) -> int:
     now_ist = datetime.now(IST)
@@ -333,7 +334,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         state_time = state.updated_at
         if state_time.tzinfo is None:
             state_time = state_time.replace(tzinfo=timezone.utc)
-        if (now - state_time) > timedelta(minutes=15):
+        if (now - state_time) > timedelta(minutes=settings.SESSION_STALENESS_TIMEOUT_MINUTES):
             reply = await handle_welcome_flow(phone_number, db)
             return {"status": "ok", "response": reply}
 
@@ -870,3 +871,113 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         return {"status": "ok", "response": reply}
 
     return {"status": "ok"}
+
+
+@router.post("/razorpay")
+async def razorpay_webhook(
+    request: Request,
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Receives, validates HMAC SHA256 signatures against RAZORPAY_WEBHOOK_SECRET,
+    and verifies payment link completions. Confirmed payments transition orders to
+    confirmed, log audit history, refresh live vendor dashboard, and alert student.
+    """
+    signature = request.headers.get("X-Razorpay-Signature")
+    if not signature:
+        logger.warning("Missing X-Razorpay-Signature header in webhook")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Missing signature header"
+        )
+        
+    body_bytes = await request.body()
+    
+    computed_signature = hmac.new(
+        settings.RAZORPAY_WEBHOOK_SECRET.encode("utf-8"),
+        body_bytes,
+        hashlib.sha256
+    ).hexdigest()
+    
+    if not hmac.compare_digest(computed_signature, signature):
+        logger.warning("Invalid Razorpay webhook signature detected")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid signature"
+        )
+        
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid JSON payload"
+        )
+        
+    event_type = payload.get("event")
+    if event_type not in ("payment_link.paid", "payment.captured"):
+        return {"status": "ignored", "reason": f"Event type {event_type} ignored"}
+        
+    plink_id = payload.get("payload", {}).get("payment_link", {}).get("entity", {}).get("id")
+    ref_id = payload.get("payload", {}).get("payment_link", {}).get("entity", {}).get("reference_id")
+    pay_order_id = payload.get("payload", {}).get("payment", {}).get("entity", {}).get("notes", {}).get("order_id")
+    
+    order = None
+    if ref_id:
+        try:
+            order_uuid = uuid.UUID(ref_id)
+            stmt = (
+                select(Order)
+                .where(Order.id == order_uuid)
+                .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
+            )
+            order = (await db.execute(stmt)).scalar_one_or_none()
+        except ValueError:
+            pass
+            
+    if not order and pay_order_id:
+        try:
+            order_uuid = uuid.UUID(pay_order_id)
+            stmt = (
+                select(Order)
+                .where(Order.id == order_uuid)
+                .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
+            )
+            order = (await db.execute(stmt)).scalar_one_or_none()
+        except ValueError:
+            pass
+            
+    if not order and plink_id:
+        stmt = (
+            select(Order)
+            .where(Order.razorpay_payment_link_id == plink_id)
+            .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
+        )
+        order = (await db.execute(stmt)).scalar_one_or_none()
+        
+    if not order:
+        logger.warning(f"No matching order found for Razorpay webhook: plink_id={plink_id}, ref_id={ref_id}")
+        return {"status": "ok", "detail": "Order not found"}
+        
+    if order.status != OrderStatus.awaiting_payment:
+        return {"status": "ok", "detail": f"Order status is {order.status.value}, ignored"}
+        
+    order.status = OrderStatus.confirmed
+    
+    audit = AuditLog(
+        order_id=order.id,
+        staff_id=None,
+        action="payment_confirmed"
+    )
+    db.add(audit)
+    await db.commit()
+    
+    # Notify live vendor dashboard
+    manager.notify(order.shop_id, "refresh")
+    
+    student_phone = order.phone_number or "+19876543210"
+    order_ref = order.order_number or str(order.id)[-6:].upper()
+    msg = f"Your payment has been successfully verified! Your order #{order_ref} is now confirmed and being prepared."
+    await send_whatsapp_message(student_phone, msg)
+    
+    return {"status": "ok", "detail": "Payment confirmed successfully"}

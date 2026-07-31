@@ -13,11 +13,6 @@ class ConversationState(Base):
 
     phone_number: Mapped[str] = mapped_column(String, primary_key=True)
     current_step: Mapped[str] = mapped_column(String, nullable=False)
-    selected_food_court_id: Mapped[Optional[uuid.UUID]] = mapped_column(
-        PG_UUID(as_uuid=True),
-        ForeignKey("food_courts.id", ondelete="SET NULL"),
-        nullable=True
-    )
     selected_area_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("areas.id", ondelete="SET NULL"),
@@ -47,7 +42,6 @@ class ConversationState(Base):
     )
 
     # Relationships
-    selected_food_court: Mapped[Optional["FoodCourt"]] = relationship()
     selected_area: Mapped[Optional["Area"]] = relationship()
     selected_sub_area: Mapped[Optional["SubArea"]] = relationship()
     selected_shop: Mapped[Optional["Shop"]] = relationship()

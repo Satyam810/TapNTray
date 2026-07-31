@@ -789,7 +789,7 @@ async function loadAdminShops() {
           </div>
           
           <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px; display: flex; align-items: center; gap: 6px;">
-            <i data-lucide="map-pin" style="width: 14px; color: var(--accent-blue);"></i> ${escHtml(s.food_court_name)}
+            <i data-lucide="map-pin" style="width: 14px; color: var(--accent-blue);"></i> ${escHtml(s.sub_area_name || 'Campus Outlet')}
           </p>
 
           <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 12px 0; border-top: 1px solid var(--card-border); border-bottom: 1px solid var(--card-border);">
@@ -1120,7 +1120,7 @@ async function loadFoodCourtsDropdown() {
     if (shopsResp.ok) {
       const shops = await shopsResp.json();
       const shopSelect = document.getElementById('staff-shop-select');
-      shopSelect.innerHTML = shops.map(s => `<option value="${s.id}">${escHtml(s.name)} (${escHtml(s.food_court_name)})</option>`).join('');
+      shopSelect.innerHTML = shops.map(s => `<option value="${s.id}">${escHtml(s.name)} (${escHtml(s.sub_area_name || 'Campus Outlet')})</option>`).join('');
     }
   } catch (_) {}
 }
@@ -1142,13 +1142,13 @@ function closeModal(modalId) {
 document.getElementById('form-create-shop').addEventListener('submit', async (e) => {
   e.preventDefault();
   const name = document.getElementById('shop-name-input').value;
-  const food_court_id = document.getElementById('shop-food-court-select').value;
+  const sub_area_id = document.getElementById('shop-sub-area-select').value;
   const razorpay_account_id = document.getElementById('razorpay-id-input').value || null;
 
   try {
     const resp = await adminApiFetch('/shops', {
       method: 'POST',
-      body: JSON.stringify({ name, food_court_id, razorpay_account_id })
+      body: JSON.stringify({ name, sub_area_id, razorpay_account_id })
     });
     if (resp.ok) {
       showToast('Outlet created successfully', 'success');

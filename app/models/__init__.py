@@ -1,5 +1,4 @@
 from app.models.base import Base
-from app.models.food_court import FoodCourt
 from app.models.area import Area
 from app.models.sub_area import SubArea
 from app.models.shop import Shop
@@ -16,7 +15,6 @@ from app.models.rate_limit import RateLimitAttempt
 
 __all__ = [
     "Base",
-    "FoodCourt",
     "Area",
     "SubArea",
     "Shop",

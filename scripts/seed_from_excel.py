@@ -158,7 +158,7 @@ async def seed_data(db_url: str = None):
         existing_items_stmt = select(MenuItem.shop_id, MenuItem.category_id, MenuItem.name, MenuItem.variant, MenuItem.current_price)
         existing_items_res = await session.execute(existing_items_stmt)
         existing_menu_items = set(
-            (r[0], r[1], str(r[2]), str(r[3]) if r[3] else None, float(r[4]))
+            (r[0], r[1], str(r[2]).strip().lower(), (str(r[3]).strip().lower() if r[3] else None), float(r[4]))
             for r in existing_items_res.all()
         )
 
@@ -212,9 +212,9 @@ async def seed_data(db_url: str = None):
                 cat_obj = categories_map[cat_key]
 
             # MenuItem (check batch cache for fast idempotency)
-            var_val = str(d["variant"]) if d["variant"] else None
+            var_val = str(d["variant"]).strip().lower() if d["variant"] else None
             p_val = float(d["price"])
-            mi_key = (sh_obj.id, cat_obj.id, str(d["item"]), var_val, p_val)
+            mi_key = (sh_obj.id, cat_obj.id, str(d["item"]).strip().lower(), var_val, p_val)
             if mi_key not in existing_menu_items:
                 existing_menu_items.add(mi_key)
                 menu_item = MenuItem(
