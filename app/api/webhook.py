@@ -505,6 +505,54 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             reply = await handle_welcome_flow(phone_number, db)
             return {"status": "ok", "response": reply}
 
+        if clean_text in ("cancel", "cancel order", "cancel_order"):
+            stmt_active = (
+                select(Order)
+                .where(
+                    Order.phone_number == phone_number,
+                    Order.status.in_([
+                        OrderStatus.scheduled,
+                        OrderStatus.scheduled_awaiting_payment,
+                        OrderStatus.pending_vendor,
+                        OrderStatus.confirmed,
+                        OrderStatus.preparing
+                    ])
+                )
+                .order_by(Order.created_at.desc())
+            )
+            active_order = (await db.execute(stmt_active)).scalars().first()
+
+            if not active_order:
+                reply = "You do not have any active orders to cancel. Reply 'hi' to start a new order."
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            from app.api.orders import calculate_and_process_order_cancellation
+            cancel_result = await calculate_and_process_order_cancellation(db, active_order)
+
+            ref_str = active_order.order_number or str(active_order.id)[-6:].upper()
+            rf_amt = cancel_result.get("refund_amount", 0.0)
+            rf_id = cancel_result.get("refund_id") or "N/A"
+            ctype = cancel_result.get("cancellation_type", "pre_prep")
+
+            if ctype == "pre_prep":
+                reply = (
+                    f"Order #{ref_str} has been successfully cancelled.\n\n"
+                    f"Automatic 90% Refund: Rs. {rf_amt:.2f}\n"
+                    f"Razorpay Refund ID: {rf_id}\n\n"
+                    f"Reply 'hi' if you wish to place a new order."
+                )
+            else:
+                reply = (
+                    f"Order #{ref_str} has been cancelled post-preparation.\n\n"
+                    f"Automatic Refund (Eligible items): Rs. {rf_amt:.2f}\n"
+                    f"Razorpay Refund ID: {rf_id}\n\n"
+                    f"Reply 'hi' if you wish to place a new order."
+                )
+
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply, "cancellation_result": cancel_result}
+
         if not state or state.current_step == "completed":
             reply = await handle_welcome_flow(phone_number, db)
             return {"status": "ok", "response": reply}

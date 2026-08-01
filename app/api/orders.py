@@ -936,9 +936,10 @@ async def calculate_and_process_order_cancellation(db: AsyncSession, order: Orde
     order.status = OrderStatus.cancelled
 
     refund_id = None
+    raw_refund_resp = None
     if refund_amt > Decimal("0.00") and order.razorpay_payment_link_id:
         try:
-            refund_id = await create_razorpay_refund(
+            refund_id, raw_refund_resp = await create_razorpay_refund(
                 payment_id_or_link=order.razorpay_payment_link_id,
                 amount=refund_amt,
                 notes={"order_id": str(order.id), "cancellation_type": cancellation_type}
@@ -969,7 +970,8 @@ async def calculate_and_process_order_cancellation(db: AsyncSession, order: Orde
         "status": "cancelled",
         "cancellation_type": cancellation_type,
         "refund_amount": float(refund_amt),
-        "refund_id": refund_id
+        "refund_id": refund_id,
+        "raw_razorpay_response": raw_refund_resp
     }
 
 

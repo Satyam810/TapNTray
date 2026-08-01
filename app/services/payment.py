@@ -111,24 +111,51 @@ async def cancel_razorpay_payment_link(payment_link_id: str) -> None:
         if resp.status_code not in (200, 201):
             logger.warning(f"Failed to cancel Razorpay payment link {payment_link_id}: {resp.status_code} - {resp.text}")
 
-async def create_razorpay_refund(payment_id_or_link: str, amount: Decimal, notes: dict | None = None) -> str:
+async def create_razorpay_refund(payment_id_or_link: str, amount: Decimal, notes: dict | None = None) -> tuple[str, dict]:
     """
     Creates an automatic refund via Razorpay Refunds API for a paid transaction.
+    Returns (refund_id, raw_response_dict).
     """
-    if is_placeholder_credentials() or payment_id_or_link.startswith("plink_mock_") or payment_id_or_link.startswith("pay_mock_"):
-        mock_refund_id = f"rfnd_mock_{uuid.uuid4().hex[:12]}"
-        logger.info(f"[Razorpay Mock Fallback] Created mock refund {mock_refund_id} for amount Rs. {amount}")
-        return mock_refund_id
-
     amount_paise = int(round(amount * Decimal("100")))
-    url = f"https://api.razorpay.com/v1/payments/{payment_id_or_link}/refund"
-    payload = {"amount": amount_paise, "notes": notes or {}}
+    mock_id = f"rfnd_mock_{uuid.uuid4().hex[:12]}"
+
+    if is_placeholder_credentials() or payment_id_or_link.startswith("plink_mock_") or payment_id_or_link.startswith("pay_mock_"):
+        raw_mock = {
+            "id": mock_id,
+            "entity": "refund",
+            "amount": amount_paise,
+            "currency": "INR",
+            "payment_id": payment_id_or_link if payment_id_or_link.startswith("pay_") else "pay_mock_888999",
+            "notes": notes or {},
+            "receipt": None,
+            "acquirer_data": {"arn": "10000000000000"},
+            "created_at": 1785590400,
+            "batch_id": None,
+            "status": "processed"
+        }
+        logger.info(f"[Razorpay Mock Fallback] Created mock refund {mock_id} for amount Rs. {amount}")
+        return mock_id, raw_mock
+
     auth = (settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
 
     async with httpx.AsyncClient() as client:
+        payment_id = payment_id_or_link
+        if payment_id_or_link.startswith("plink_"):
+            # Resolve actual payment_id from payment link
+            plink_url = f"https://api.razorpay.com/v1/payment_links/{payment_id_or_link}"
+            plink_resp = await client.get(plink_url, auth=auth, timeout=10.0)
+            if plink_resp.status_code in (200, 201):
+                plink_data = plink_resp.json()
+                payments = plink_data.get("payments") or []
+                if payments and isinstance(payments, list):
+                    payment_id = payments[0].get("payment_id", payment_id_or_link)
+
+        url = f"https://api.razorpay.com/v1/payments/{payment_id}/refund"
+        payload = {"amount": amount_paise, "notes": notes or {}}
+
         resp = await client.post(url, json=payload, auth=auth, timeout=10.0)
         if resp.status_code not in (200, 201):
             logger.error(f"Razorpay Refund failed: {resp.status_code} - {resp.text}")
             resp.raise_for_status()
         data = resp.json()
-        return data.get("id", f"rfnd_{uuid.uuid4().hex[:12]}")
+        return data.get("id", mock_id), data
