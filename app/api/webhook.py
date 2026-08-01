@@ -78,6 +78,10 @@ async def get_open_slots_for_cart(
     active_items: dict,
     target_date = None
 ) -> list[tuple[str, str]]:
+    try:
+        await db.rollback()
+    except Exception:
+        pass
     ist = timezone(timedelta(hours=5, minutes=30))
     now_ist = datetime.now(ist)
     if target_date is None:
