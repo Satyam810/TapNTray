@@ -96,17 +96,21 @@ async def get_open_slots_for_cart(
     if not item_ids:
         return []
 
-    menu_items_res = await db.execute(select(MenuItem).where(MenuItem.id.in_(item_ids)))
-    menu_items_map = {mi.id: mi for mi in menu_items_res.scalars().all()}
+    menu_items_res = await db.execute(
+        select(MenuItem.id, MenuItem.default_slot_capacity).where(MenuItem.id.in_(item_ids))
+    )
+    menu_items_map = {r[0]: r[1] for r in menu_items_res.all() if r[0]}
 
     try:
-        overrides_res = await db.execute(
-            select(ItemSlotOverride).where(ItemSlotOverride.menu_item_id.in_(item_ids))
-        )
-        overrides_map = {(o.menu_item_id, o.slot_start_time): o.override_capacity for o in overrides_res.scalars().all()}
+        overrides_stmt = select(
+            ItemSlotOverride.menu_item_id,
+            ItemSlotOverride.slot_start_time,
+            ItemSlotOverride.override_capacity
+        ).where(ItemSlotOverride.menu_item_id.in_(item_ids))
+        overrides_res = await db.execute(overrides_stmt)
+        overrides_map = {(r[0], r[1]): r[2] for r in overrides_res.all() if r[0] and r[1]}
     except Exception as ex:
         logger.warning(f"Could not load item slot overrides: {ex}")
-        await db.rollback()
         overrides_map = {}
 
     start_dt = datetime.combine(target_date, time.min, tzinfo=timezone.utc)
@@ -139,7 +143,6 @@ async def get_open_slots_for_cart(
                 bookings_map[(r[0], r[1])] = qty_val
     except Exception as ex:
         logger.warning(f"Could not load existing slot bookings: {ex}")
-        await db.rollback()
         bookings_map = {}
 
     open_slots = []
@@ -159,14 +162,12 @@ async def get_open_slots_for_cart(
             except (ValueError, TypeError):
                 continue
             requested_qty = int(entry.get("qty", 1))
-            mi = menu_items_map.get(mi_id)
-            if not mi:
-                continue
+            default_cap = menu_items_map.get(mi_id, 5)
 
             if (mi_id, slot_start) in overrides_map:
                 max_cap = overrides_map[(mi_id, slot_start)]
             else:
-                max_cap = mi.default_slot_capacity
+                max_cap = default_cap
 
             if max_cap is not None:
                 already_booked = bookings_map.get((slot_start, mi_id), 0)
