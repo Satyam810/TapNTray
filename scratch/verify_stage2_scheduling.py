@@ -25,9 +25,12 @@ async def verify_stage2():
     print("        VERIFYING STAGE 2: SCHEDULING ENTRY POINT & CAPACITY ENGINE        ")
     print("==========================================================================")
 
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
     async with async_session() as session:
         # Seed test data
-        area = Area(name="Test Area Scheduling", is_active=True)
+        area = Area(name=f"Test Area {uuid.uuid4().hex[:6]}", is_active=True)
         session.add(area)
         await session.flush()
 

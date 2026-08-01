@@ -273,18 +273,28 @@ def parse_whatsapp_payload(payload: dict) -> Tuple[Optional[str], Optional[str]]
     return phone_str, str(message_text).strip()
 
 def parse_item_selection(text: str) -> Optional[Tuple[int, int]]:
-    cleaned = text.strip().lower()
+    cleaned = text.strip().lower().rstrip(".,;")
     match = re.match(r"^(\d+)(?:\s*[x\*]\s*(\d+))?$", cleaned)
-    if not match:
-        return None
-    try:
-        item_idx = int(match.group(1))
-        qty = int(match.group(2)) if match.group(2) else 1
-        if item_idx <= 0 or qty <= 0:
-            return None
-        return item_idx, qty
-    except ValueError:
-        return None
+    if match:
+        try:
+            item_idx = int(match.group(1))
+            qty = int(match.group(2)) if match.group(2) else 1
+            if item_idx > 0 and qty > 0:
+                return item_idx, qty
+        except ValueError:
+            pass
+
+    # Fallback: check if message starts with a digit (e.g. "1. general menu" or "1 general menu")
+    start_match = re.match(r"^(\d+)\b", cleaned)
+    if start_match:
+        try:
+            idx = int(start_match.group(1))
+            if idx > 0:
+                return idx, 1
+        except ValueError:
+            pass
+
+    return None
 
 async def handle_welcome_flow(phone_number: str, db: AsyncSession) -> str:
     stmt = select(Area).where(Area.is_active == True).order_by(Area.name)
@@ -451,310 +461,647 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
     if not phone_number or message_text is None:
         return {"status": "ok", "detail": "Event received"}
 
-    clean_text = message_text.strip().lower()
+    try:
+        clean_text = message_text.strip().lower()
 
-    clean_num = phone_number.lstrip('+')
-    state_stmt = select(ConversationState).where(
-        ConversationState.phone_number.in_([phone_number, clean_num, f"+{clean_num}"])
-    )
-    state = (await db.execute(state_stmt)).scalar_one_or_none()
+        clean_num = phone_number.lstrip('+')
+        state_stmt = select(ConversationState).where(
+            ConversationState.phone_number.in_([phone_number, clean_num, f"+{clean_num}"])
+        )
+        state = (await db.execute(state_stmt)).scalar_one_or_none()
 
-    if clean_text in GREETINGS:
-        reply = await handle_welcome_flow(phone_number, db)
-        return {"status": "ok", "response": reply}
-
-    if not state or state.current_step == "completed":
-        reply = await handle_welcome_flow(phone_number, db)
-        return {"status": "ok", "response": reply}
-
-    if state.updated_at:
-        now = datetime.now(timezone.utc)
-        state_time = state.updated_at
-        if state_time.tzinfo is None:
-            state_time = state_time.replace(tzinfo=timezone.utc)
-        if (now - state_time) > timedelta(minutes=settings.SESSION_STALENESS_TIMEOUT_MINUTES):
+        if clean_text in GREETINGS:
             reply = await handle_welcome_flow(phone_number, db)
             return {"status": "ok", "response": reply}
 
-    state.updated_at = datetime.now(timezone.utc)
-    flag_modified(state, "updated_at")
-
-    current_step = state.current_step
-
-    # --- STEP 0: AWAITING MODE ---
-    if current_step == "awaiting_mode":
-        if clean_text in ("1", "1.", "order now", "instant"):
-            ordering_mode = "instant"
-        elif clean_text in ("2", "2.", "schedule for later", "schedule", "later"):
-            ordering_mode = "scheduled"
-        else:
-            reply = "Invalid choice. Please reply:\n1. Order Now (Instant)\n2. Schedule for Later (Select Slot)"
-            await send_whatsapp_message(phone_number, reply)
+        if not state or state.current_step == "completed":
+            reply = await handle_welcome_flow(phone_number, db)
             return {"status": "ok", "response": reply}
 
-        cart = copy.deepcopy(state.cart_json or {})
-        cart["ordering_mode"] = ordering_mode
-        state.cart_json = cart
-        flag_modified(state, "cart_json")
+        if state.updated_at:
+            now = datetime.now(timezone.utc)
+            state_time = state.updated_at
+            if state_time.tzinfo is None:
+                state_time = state_time.replace(tzinfo=timezone.utc)
+            if (now - state_time) > timedelta(minutes=settings.SESSION_STALENESS_TIMEOUT_MINUTES):
+                reply = await handle_welcome_flow(phone_number, db)
+                return {"status": "ok", "response": reply}
 
-        stmt = select(Area).where(Area.is_active == True).order_by(Area.name)
-        areas = (await db.execute(stmt)).scalars().all()
+        state.updated_at = datetime.now(timezone.utc)
+        flag_modified(state, "updated_at")
 
-        if not areas:
-            reply = "Welcome to Tap N Tray! Currently, there are no active areas on campus."
-            await send_whatsapp_message(phone_number, reply)
-            return {"status": "ok", "response": reply}
+        current_step = state.current_step
 
-        mode_hdr = "Schedule Order - " if ordering_mode == "scheduled" else ""
-        reply = f"{mode_hdr}Select an Area by replying with its number:\n\n"
-        for idx, area in enumerate(areas, 1):
-            reply += f"{idx}. {area.name}\n"
-
-        state.current_step = "awaiting_area"
-        flag_modified(state, "current_step")
-        await db.commit()
-        await send_whatsapp_message(phone_number, reply)
-        return {"status": "ok", "response": reply}
-
-    # --- STEP 1: AWAITING AREA ---
-    elif current_step == "awaiting_area":
-        stmt = select(Area).where(Area.is_active == True).order_by(Area.name)
-        areas = (await db.execute(stmt)).scalars().all()
-
-        selection = parse_item_selection(message_text)
-        if not selection or selection[0] > len(areas):
-            reply = "Invalid selection. Please reply with a valid Area number:\n\n"
-            for idx, area in enumerate(areas, 1):
-                reply += f"{idx}. {area.name}\n"
-            await send_whatsapp_message(phone_number, reply)
-            return {"status": "ok", "response": reply}
-
-        selected_area = areas[selection[0] - 1]
-        state.selected_area_id = selected_area.id
-        flag_modified(state, "selected_area_id")
-
-        sa_stmt = select(SubArea).where(SubArea.area_id == selected_area.id, SubArea.is_active == True).order_by(SubArea.name)
-        sub_areas = (await db.execute(sa_stmt)).scalars().all()
-
-        if not sub_areas:
-            reply = f"No active sub-areas in {selected_area.name}. Please select another Area."
-            await send_whatsapp_message(phone_number, reply)
-            return {"status": "ok", "response": reply}
-
-        reply = f"Great! Select a Block/Sub-Area in {selected_area.name} by replying with its number:\n\n"
-        for idx, sa in enumerate(sub_areas, 1):
-            reply += f"{idx}. {sa.name}\n"
-
-        state.current_step = "awaiting_sub_area"
-        flag_modified(state, "current_step")
-        await db.commit()
-        await send_whatsapp_message(phone_number, reply)
-        return {"status": "ok", "response": reply}
-
-    # --- STEP 2: AWAITING SUB-AREA ---
-    elif current_step == "awaiting_sub_area":
-        sa_stmt = select(SubArea).where(SubArea.area_id == state.selected_area_id, SubArea.is_active == True).order_by(SubArea.name)
-        sub_areas = (await db.execute(sa_stmt)).scalars().all()
-
-        selection = parse_item_selection(message_text)
-        if not selection or selection[0] > len(sub_areas):
-            reply = "Invalid selection. Please reply with a valid number from the list:\n\n"
-            for idx, sa in enumerate(sub_areas, 1):
-                reply += f"{idx}. {sa.name}\n"
-            await send_whatsapp_message(phone_number, reply)
-            return {"status": "ok", "response": reply}
-
-        selected_sa = sub_areas[selection[0] - 1]
-        state.selected_sub_area_id = selected_sa.id
-        flag_modified(state, "selected_sub_area_id")
-
-        sh_stmt = select(Shop).where(Shop.sub_area_id == selected_sa.id, Shop.is_active == True, Shop.is_accepting_orders == True).order_by(Shop.name)
-        shops = (await db.execute(sh_stmt)).scalars().all()
-
-        if not shops:
-            reply = f"No active shops in {selected_sa.name}. Please select another Block."
-            await send_whatsapp_message(phone_number, reply)
-            return {"status": "ok", "response": reply}
-
-        reply = f"Select a shop in {selected_sa.name}:\n\n"
-        for idx, shop in enumerate(shops, 1):
-            reply += f"{idx}. {shop.name}\n"
-
-        state.current_step = "awaiting_shop"
-        flag_modified(state, "current_step")
-        await db.commit()
-        await send_whatsapp_message(phone_number, reply)
-        return {"status": "ok", "response": reply}
-
-    # --- STEP 3: AWAITING SHOP ---
-    elif current_step == "awaiting_shop":
-        sh_stmt = select(Shop).where(Shop.sub_area_id == state.selected_sub_area_id, Shop.is_active == True, Shop.is_accepting_orders == True).order_by(Shop.name)
-        shops = (await db.execute(sh_stmt)).scalars().all()
-
-        selection = parse_item_selection(message_text)
-        if not selection or selection[0] > len(shops):
-            reply = "Invalid selection. Please reply with a valid shop number from the list:\n\n"
-            for idx, shop in enumerate(shops, 1):
-                reply += f"{idx}. {shop.name}\n"
-            await send_whatsapp_message(phone_number, reply)
-            return {"status": "ok", "response": reply}
-
-        selected_shop = shops[selection[0] - 1]
-        state.selected_shop_id = selected_shop.id
-        flag_modified(state, "selected_shop_id")
-
-        cat_stmt = select(Category).where(Category.shop_id == selected_shop.id, Category.is_active == True).order_by(Category.display_order, Category.name)
-        categories = (await db.execute(cat_stmt)).scalars().all()
-
-        if not categories:
-            reply = f"No menu categories found for {selected_shop.name}."
-            await send_whatsapp_message(phone_number, reply)
-            return {"status": "ok", "response": reply}
-
-        reply = f"Welcome to {selected_shop.name}! Select a Category:\n\n"
-        for idx, cat in enumerate(categories, 1):
-            reply += f"{idx}. {cat.name}\n"
-
-        state.current_step = "awaiting_category"
-        cart = copy.deepcopy(state.cart_json or {})
-        cart["items"] = cart.get("items", {})
-        cart["menu_page"] = 1
-        state.cart_json = cart
-        flag_modified(state, "cart_json")
-        flag_modified(state, "current_step")
-        await db.commit()
-        await send_whatsapp_message(phone_number, reply)
-        return {"status": "ok", "response": reply}
-
-    # --- STEP 4: AWAITING CATEGORY ---
-    elif current_step == "awaiting_category":
-        cat_stmt = select(Category).where(Category.shop_id == state.selected_shop_id, Category.is_active == True).order_by(Category.display_order, Category.name)
-        categories = (await db.execute(cat_stmt)).scalars().all()
-
-        selection = parse_item_selection(message_text)
-        if not selection or selection[0] > len(categories):
-            reply = "Invalid category selection. Please reply with a valid number:\n\n"
-            for idx, cat in enumerate(categories, 1):
-                reply += f"{idx}. {cat.name}\n"
-            await send_whatsapp_message(phone_number, reply)
-            return {"status": "ok", "response": reply}
-
-        selected_cat = categories[selection[0] - 1]
-        state.selected_category_id = selected_cat.id
-        flag_modified(state, "selected_category_id")
-
-        menu_stmt = select(MenuItem).where(MenuItem.category_id == selected_cat.id, MenuItem.is_active == True).order_by(MenuItem.name)
-        items = (await db.execute(menu_stmt)).scalars().all()
-
-        if not items:
-            reply = f"No active items in {selected_cat.name}. Select another category:\n\n"
-            for idx, cat in enumerate(categories, 1):
-                reply += f"{idx}. {cat.name}\n"
-            await send_whatsapp_message(phone_number, reply)
-            return {"status": "ok", "response": reply}
-
-        grouped_items = get_grouped_distinct_items(items)
-        total_pages = (len(grouped_items) + PAGE_SIZE - 1) // PAGE_SIZE
-
-        cart = copy.deepcopy(state.cart_json or {})
-        cart["menu_page"] = 1
-        state.cart_json = cart
-        flag_modified(state, "cart_json")
-
-        reply = render_menu_page(grouped_items, selected_cat.name, 1, total_pages)
-
-        state.current_step = "awaiting_menu_selection"
-        flag_modified(state, "current_step")
-        await db.commit()
-        await send_whatsapp_message(phone_number, reply)
-        return {"status": "ok", "response": reply}
-
-    # --- STEP 5: AWAITING MENU SELECTION (WITH PAGINATION & VARIANT GROUPING) ---
-    elif current_step == "awaiting_menu_selection":
-        cat_obj = await db.get(Category, state.selected_category_id)
-        cat_name = cat_obj.name if cat_obj else "Category"
-
-        menu_stmt = select(MenuItem).where(MenuItem.category_id == state.selected_category_id, MenuItem.is_active == True).order_by(MenuItem.name)
-        items = (await db.execute(menu_stmt)).scalars().all()
-
-        grouped_items = get_grouped_distinct_items(items)
-        total_pages = max(1, (len(grouped_items) + PAGE_SIZE - 1) // PAGE_SIZE)
-
-        cart = copy.deepcopy(state.cart_json or {})
-        if "items" not in cart:
-            cart["items"] = {}
-        current_page = cart.get("menu_page", 1)
-
-        # Handle 'next' / 'n' pagination command
-        if clean_text in ["next", "n"]:
-            if current_page < total_pages:
-                current_page += 1
-                cart["menu_page"] = current_page
-                state.cart_json = cart
-                flag_modified(state, "cart_json")
-                await db.commit()
-            reply = render_menu_page(grouped_items, cat_name, current_page, total_pages)
-            await send_whatsapp_message(phone_number, reply)
-            return {"status": "ok", "response": reply}
-
-        # Handle 'prev' / 'p' pagination command
-        if clean_text in ["prev", "p"]:
-            if current_page > 1:
-                current_page -= 1
-                cart["menu_page"] = current_page
-                state.cart_json = cart
-                flag_modified(state, "cart_json")
-                await db.commit()
-            reply = render_menu_page(grouped_items, cat_name, current_page, total_pages)
-            await send_whatsapp_message(phone_number, reply)
-            return {"status": "ok", "response": reply}
-
-        # Handle 'done' command
-        if clean_text == "done":
-            active_items = cart.get("items", {})
-            if not active_items:
-                reply = "Your cart is empty! Select at least one item first."
+        # --- STEP 0: AWAITING MODE ---
+        if current_step == "awaiting_mode":
+            if clean_text in ("1", "1.", "order now", "instant"):
+                ordering_mode = "instant"
+            elif clean_text in ("2", "2.", "schedule for later", "schedule", "later"):
+                ordering_mode = "scheduled"
+            else:
+                reply = "Invalid choice. Please reply:\n1. Order Now (Instant)\n2. Schedule for Later (Select Slot)"
                 await send_whatsapp_message(phone_number, reply)
                 return {"status": "ok", "response": reply}
 
-            ordering_mode = cart.get("ordering_mode", "instant")
+            cart = copy.deepcopy(state.cart_json or {})
+            cart["ordering_mode"] = ordering_mode
+            state.cart_json = cart
+            flag_modified(state, "cart_json")
 
-            if ordering_mode == "scheduled":
-                ist = timezone(timedelta(hours=5, minutes=30))
-                today_date = datetime.now(ist).date()
-                open_slots = await get_open_slots_for_cart(db, state.selected_shop_id, active_items, target_date=today_date)
+            stmt = select(Area).where(Area.is_active == True).order_by(Area.name)
+            areas = (await db.execute(stmt)).scalars().all()
 
-                if not open_slots:
-                    reply = "Sorry, all pickup slots for today are currently at full capacity for your selected items! You can reply 'hi' to start over or select another shop."
+            if not areas:
+                reply = "Welcome to Tap N Tray! Currently, there are no active areas on campus."
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            mode_hdr = "Schedule Order - " if ordering_mode == "scheduled" else ""
+            reply = f"{mode_hdr}Select an Area by replying with its number:\n\n"
+            for idx, area in enumerate(areas, 1):
+                reply += f"{idx}. {area.name}\n"
+
+            state.current_step = "awaiting_area"
+            flag_modified(state, "current_step")
+            await db.commit()
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        # --- STEP 1: AWAITING AREA ---
+        elif current_step == "awaiting_area":
+            stmt = select(Area).where(Area.is_active == True).order_by(Area.name)
+            areas = (await db.execute(stmt)).scalars().all()
+
+            selection = parse_item_selection(message_text)
+            if not selection or selection[0] > len(areas):
+                reply = "Invalid selection. Please reply with a valid number from the list:\n\n"
+                for idx, area in enumerate(areas, 1):
+                    reply += f"{idx}. {area.name}\n"
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            selected_area = areas[selection[0] - 1]
+            state.selected_area_id = selected_area.id
+            flag_modified(state, "selected_area_id")
+
+            sub_stmt = select(SubArea).where(SubArea.area_id == selected_area.id, SubArea.is_active == True).order_by(SubArea.name)
+            sub_areas = (await db.execute(sub_stmt)).scalars().all()
+
+            if not sub_areas:
+                reply = f"No active blocks/sub-areas found in {selected_area.name}. Please select another area:\n\n"
+                for idx, area in enumerate(areas, 1):
+                    reply += f"{idx}. {area.name}\n"
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            reply = f"Great! Select a Block/Sub-Area in {selected_area.name} by replying with its number:\n\n"
+            for idx, sub in enumerate(sub_areas, 1):
+                reply += f"{idx}. {sub.name}\n"
+
+            state.current_step = "awaiting_sub_area"
+            flag_modified(state, "current_step")
+            await db.commit()
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        # --- STEP 2: AWAITING SUB AREA ---
+        elif current_step == "awaiting_sub_area":
+            sub_stmt = select(SubArea).where(SubArea.area_id == state.selected_area_id, SubArea.is_active == True).order_by(SubArea.name)
+            sub_areas = (await db.execute(sub_stmt)).scalars().all()
+
+            selection = parse_item_selection(message_text)
+            if not selection or selection[0] > len(sub_areas):
+                reply = "Invalid selection. Please reply with a valid number from the list:\n\n"
+                for idx, sub in enumerate(sub_areas, 1):
+                    reply += f"{idx}. {sub.name}\n"
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            selected_sub = sub_areas[selection[0] - 1]
+            state.selected_sub_area_id = selected_sub.id
+            flag_modified(state, "selected_sub_area_id")
+
+            shop_stmt = select(Shop).where(Shop.sub_area_id == selected_sub.id, Shop.is_active == True).order_by(Shop.name)
+            shops = (await db.execute(shop_stmt)).scalars().all()
+
+            if not shops:
+                reply = f"No active shops found in {selected_sub.name}. Select another sub-area:\n\n"
+                for idx, sub in enumerate(sub_areas, 1):
+                    reply += f"{idx}. {sub.name}\n"
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            reply = f"Select a shop in {selected_sub.name}:\n\n"
+            for idx, shop in enumerate(shops, 1):
+                reply += f"{idx}. {shop.name}\n"
+
+            state.current_step = "awaiting_shop"
+            flag_modified(state, "current_step")
+            await db.commit()
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        # --- STEP 3: AWAITING SHOP ---
+        elif current_step == "awaiting_shop":
+            shop_stmt = select(Shop).where(Shop.sub_area_id == state.selected_sub_area_id, Shop.is_active == True).order_by(Shop.name)
+            shops = (await db.execute(shop_stmt)).scalars().all()
+
+            selection = parse_item_selection(message_text)
+            if not selection or selection[0] > len(shops):
+                reply = "Invalid shop selection. Please reply with a valid number from the list:\n\n"
+                for idx, shop in enumerate(shops, 1):
+                    reply += f"{idx}. {shop.name}\n"
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            selected_shop = shops[selection[0] - 1]
+            state.selected_shop_id = selected_shop.id
+            flag_modified(state, "selected_shop_id")
+
+            if not selected_shop.is_accepting_orders:
+                reply = f"Sorry, {selected_shop.name} is currently paused and not accepting new orders. Please select another shop:\n\n"
+                for idx, shop in enumerate(shops, 1):
+                    reply += f"{idx}. {shop.name}\n"
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            cat_stmt = select(Category).where(Category.shop_id == selected_shop.id, Category.is_active == True).order_by(Category.display_order, Category.name)
+            categories = (await db.execute(cat_stmt)).scalars().all()
+
+            if not categories:
+                reply = f"No menu categories found for {selected_shop.name}."
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            reply = f"Welcome to {selected_shop.name}! Select a Category:\n\n"
+            for idx, cat in enumerate(categories, 1):
+                reply += f"{idx}. {cat.name}\n"
+
+            state.current_step = "awaiting_category"
+            cart = copy.deepcopy(state.cart_json or {})
+            cart["items"] = cart.get("items", {})
+            cart["menu_page"] = 1
+            state.cart_json = cart
+            flag_modified(state, "cart_json")
+            flag_modified(state, "current_step")
+            await db.commit()
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        # --- STEP 4: AWAITING CATEGORY ---
+        elif current_step == "awaiting_category":
+            cat_stmt = select(Category).where(Category.shop_id == state.selected_shop_id, Category.is_active == True).order_by(Category.display_order, Category.name)
+            categories = (await db.execute(cat_stmt)).scalars().all()
+
+            selection = parse_item_selection(message_text)
+            if not selection or selection[0] > len(categories):
+                reply = "Invalid category selection. Please reply with a valid number:\n\n"
+                for idx, cat in enumerate(categories, 1):
+                    reply += f"{idx}. {cat.name}\n"
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            selected_cat = categories[selection[0] - 1]
+            state.selected_category_id = selected_cat.id
+            flag_modified(state, "selected_category_id")
+
+            menu_stmt = select(MenuItem).where(MenuItem.category_id == selected_cat.id, MenuItem.is_active == True).order_by(MenuItem.name)
+            items = (await db.execute(menu_stmt)).scalars().all()
+
+            if not items:
+                reply = f"No active items in {selected_cat.name}. Select another category:\n\n"
+                for idx, cat in enumerate(categories, 1):
+                    reply += f"{idx}. {cat.name}\n"
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            grouped_items = get_grouped_distinct_items(items)
+            total_pages = max(1, (len(grouped_items) + PAGE_SIZE - 1) // PAGE_SIZE)
+
+            cart = copy.deepcopy(state.cart_json or {})
+            cart["menu_page"] = 1
+            state.cart_json = cart
+            flag_modified(state, "cart_json")
+
+            reply = render_menu_page(grouped_items, selected_cat.name, 1, total_pages)
+
+            state.current_step = "awaiting_menu_selection"
+            flag_modified(state, "current_step")
+            await db.commit()
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        # --- STEP 5: AWAITING MENU SELECTION (WITH PAGINATION & VARIANT GROUPING) ---
+        elif current_step == "awaiting_menu_selection":
+            cat_obj = await db.get(Category, state.selected_category_id)
+            cat_name = cat_obj.name if cat_obj else "Category"
+
+            menu_stmt = select(MenuItem).where(MenuItem.category_id == state.selected_category_id, MenuItem.is_active == True).order_by(MenuItem.name)
+            items = (await db.execute(menu_stmt)).scalars().all()
+
+            grouped_items = get_grouped_distinct_items(items)
+            total_pages = max(1, (len(grouped_items) + PAGE_SIZE - 1) // PAGE_SIZE)
+
+            cart = copy.deepcopy(state.cart_json or {})
+            if "items" not in cart:
+                cart["items"] = {}
+            current_page = cart.get("menu_page", 1)
+
+            # Handle 'next' / 'n' pagination command
+            if clean_text in ["next", "n"]:
+                if current_page < total_pages:
+                    current_page += 1
+                    cart["menu_page"] = current_page
+                    state.cart_json = cart
+                    flag_modified(state, "cart_json")
+                    await db.commit()
+                reply = render_menu_page(grouped_items, cat_name, current_page, total_pages)
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            # Handle 'prev' / 'p' pagination command
+            if clean_text in ["prev", "p"]:
+                if current_page > 1:
+                    current_page -= 1
+                    cart["menu_page"] = current_page
+                    state.cart_json = cart
+                    flag_modified(state, "cart_json")
+                    await db.commit()
+                reply = render_menu_page(grouped_items, cat_name, current_page, total_pages)
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            # Handle 'done' command
+            if clean_text == "done":
+                active_items = cart.get("items", {})
+                if not active_items:
+                    reply = "Your cart is empty! Select at least one item first."
                     await send_whatsapp_message(phone_number, reply)
                     return {"status": "ok", "response": reply}
 
-                cart["open_slots"] = open_slots
-                cart["scheduled_date_str"] = today_date.strftime("%Y-%m-%d")
-                state.cart_json = copy.deepcopy(cart)
-                state.current_step = "awaiting_slot_selection"
+                ordering_mode = cart.get("ordering_mode", "instant")
+
+                if ordering_mode == "scheduled":
+                    ist = timezone(timedelta(hours=5, minutes=30))
+                    today_date = datetime.now(ist).date()
+                    open_slots = await get_open_slots_for_cart(db, state.selected_shop_id, active_items, target_date=today_date)
+
+                    if not open_slots:
+                        reply = "Sorry, all pickup slots for today are currently at full capacity for your selected items! You can reply 'hi' to start over or select another shop."
+                        await send_whatsapp_message(phone_number, reply)
+                        return {"status": "ok", "response": reply}
+
+                    cart["open_slots"] = open_slots
+                    cart["scheduled_date_str"] = today_date.strftime("%Y-%m-%d")
+                    state.cart_json = copy.deepcopy(cart)
+                    state.current_step = "awaiting_slot_selection"
+                    flag_modified(state, "cart_json")
+                    flag_modified(state, "current_step")
+                    await db.commit()
+
+                    reply = f"Available 30-minute pickup slots for today ({today_date.strftime('%d %b %Y')}):\n\n"
+                    for idx, (s_start, s_end) in enumerate(open_slots, 1):
+                        s_fmt = f"{format_slot_time_ampm(s_start)} - {format_slot_time_ampm(s_end)}"
+                        reply += f"{idx}. {s_fmt}\n"
+
+                    reply += "\nReply with the slot number, or reply with a specific time (e.g. '1:15' or '13:15')."
+                    await send_whatsapp_message(phone_number, reply)
+                    return {"status": "ok", "response": reply}
+
+                # Instant order flow
+                next_num = await get_next_order_number(db, state.selected_shop_id)
+                new_order = Order(
+                    student_reg_no="PLACEHOLDER_REG_NO",
+                    phone_number=phone_number,
+                    shop_id=state.selected_shop_id,
+                    status=OrderStatus.pending_vendor,
+                    order_number=next_num,
+                    pickup_token=secrets.token_urlsafe(32)
+                )
+                db.add(new_order)
+                await db.flush()
+
+                placement_audit = AuditLog(
+                    order_id=new_order.id,
+                    staff_id=None,
+                    action="placed"
+                )
+                db.add(placement_audit)
+
+                for item_key, entry in active_items.items():
+                    item_uuid = uuid.UUID(entry["menu_item_id"])
+                    order_item = OrderItem(
+                        order_id=new_order.id,
+                        menu_item_id=item_uuid,
+                        variant_name=entry.get("variant_name"),
+                        qty=int(entry["qty"]),
+                        price_at_order_time=Decimal(str(entry["price"]))
+                    )
+                    db.add(order_item)
+
+                await db.delete(state)
+                await db.commit()
+
+                manager.notify(new_order.shop_id, "refresh")
+
+                reply = "We have notified the vendor with your exact items and variants. You will receive a notification once the shop accepts your order."
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            # Parse item selection
+            selection = parse_item_selection(message_text)
+            if not selection or selection[0] > len(grouped_items):
+                reply = "Invalid selection.\n\n" + render_menu_page(grouped_items, cat_name, current_page, total_pages)
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            selected_entry = grouped_items[selection[0] - 1]
+            qty = selection[1]
+            raw_variants = selected_entry["variants"]
+
+            # Deduplicate variants by (variant_name, current_price)
+            variants = []
+            seen_keys = set()
+            for v in raw_variants:
+                var_name = (v.variant or "").strip()
+                v_key = (var_name, v.current_price)
+                if v_key not in seen_keys:
+                    seen_keys.add(v_key)
+                    variants.append(v)
+
+            # Multiple unique variants check
+            if len(variants) > 1:
+                cart["pending_item_name"] = selected_entry["name"]
+                cart["pending_qty"] = qty
+                state.cart_json = cart
+                state.current_step = "awaiting_variant_selection"
                 flag_modified(state, "cart_json")
                 flag_modified(state, "current_step")
                 await db.commit()
 
-                reply = f"Available 30-minute pickup slots for today ({today_date.strftime('%d %b %Y')}):\n\n"
+                body_text = f"Please select a variant/size for {selected_entry['name']}:"
+                buttons = [
+                    {"id": f"var_{v.id}", "title": f"{(v.variant or 'Regular')[:15]} - Rs.{float(v.current_price):.0f}"[:20]}
+                    for v in variants[:3]
+                ]
+                await send_whatsapp_interactive_buttons(phone_number, body_text, buttons)
+                return {"status": "ok"}
+
+            selected_item = variants[0]
+
+            # Pizza topping prompt check
+            cat_obj = await db.get(Category, state.selected_category_id)
+            is_pizza = cat_obj and "pizza" in cat_obj.name.lower()
+            toppings = await get_shop_topping_items(state.selected_shop_id, db) if is_pizza else []
+
+            if is_pizza and toppings:
+                cart["pending_item_id"] = str(selected_item.id)
+                cart["pending_item_name"] = selected_item.name
+                cart["pending_variant_name"] = selected_item.variant
+                cart["pending_price"] = float(selected_item.current_price)
+                cart["pending_qty"] = qty
+                state.cart_json = cart
+                state.current_step = "awaiting_topping_selection"
+                flag_modified(state, "cart_json")
+                flag_modified(state, "current_step")
+                await db.commit()
+
+                topping_list_str = "\n".join([f"{i}. {t.name} - Rs. {float(t.current_price):.2f}" for i, t in enumerate(toppings, 1)])
+                body_text = f"Would you like to add a topping to your {selected_item.name}? (Optional)\n\n{topping_list_str}\n\n{len(toppings)+1}. None / Skip"
+                
+                rows = [
+                    {"id": f"top_{t.id}", "title": f"{t.name[:18]}", "description": f"Rs. {float(t.current_price):.2f}"}
+                    for t in toppings[:9]
+                ]
+                rows.append({"id": "top_skip", "title": "None / Skip", "description": "No extra topping"})
+
+                await send_whatsapp_interactive_list(phone_number, body_text, "Select Topping", rows)
+                return {"status": "ok"}
+
+            # Direct add item to cart
+            key = str(selected_item.id)
+            if key in cart["items"]:
+                cart["items"][key]["qty"] += qty
+            else:
+                cart["items"][key] = {
+                    "menu_item_id": str(selected_item.id),
+                    "name": selected_item.name,
+                    "variant_name": selected_item.variant,
+                    "price": float(selected_item.current_price),
+                    "qty": qty
+                }
+
+            state.cart_json = cart
+            flag_modified(state, "cart_json")
+            await db.commit()
+
+            var_str = f" ({selected_item.variant})" if selected_item.variant else ""
+            reply = f"Added {qty} x {selected_item.name}{var_str} at Rs. {selected_item.current_price:.2f} to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        # --- STEP 6: AWAITING VARIANT SELECTION ---
+        elif current_step == "awaiting_variant_selection":
+            cart = copy.deepcopy(state.cart_json or {})
+            item_name = cart.get("pending_item_name")
+            qty = cart.get("pending_qty", 1)
+
+            menu_stmt = select(MenuItem).where(
+                MenuItem.category_id == state.selected_category_id,
+                MenuItem.name == item_name,
+                MenuItem.is_active == True
+            )
+            raw_variants = (await db.execute(menu_stmt)).scalars().all()
+
+            variants = []
+            seen_keys = set()
+            for v in raw_variants:
+                var_name = (v.variant or "").strip()
+                v_key = (var_name, v.current_price)
+                if v_key not in seen_keys:
+                    seen_keys.add(v_key)
+                    variants.append(v)
+
+            selected_item = None
+            if message_text.startswith("var_"):
+                var_id = message_text.replace("var_", "")
+                selected_item = next((v for v in variants if str(v.id) == var_id), None)
+            else:
+                selection = parse_item_selection(message_text)
+                if selection and 1 <= selection[0] <= len(variants):
+                    selected_item = variants[selection[0] - 1]
+
+            if not selected_item:
+                body_text = f"Invalid choice. Please select a variant for {item_name}:"
+                buttons = [
+                    {"id": f"var_{v.id}", "title": f"{(v.variant or 'Regular')[:15]} - Rs.{float(v.current_price):.0f}"[:20]}
+                    for v in variants[:3]
+                ]
+                await send_whatsapp_interactive_buttons(phone_number, body_text, buttons)
+                return {"status": "ok"}
+
+            cat_obj = await db.get(Category, state.selected_category_id)
+            is_pizza = cat_obj and "pizza" in cat_obj.name.lower()
+            toppings = await get_shop_topping_items(state.selected_shop_id, db) if is_pizza else []
+
+            if is_pizza and toppings:
+                cart["pending_item_id"] = str(selected_item.id)
+                cart["pending_item_name"] = selected_item.name
+                cart["pending_variant_name"] = selected_item.variant
+                cart["pending_price"] = float(selected_item.current_price)
+                cart["pending_qty"] = qty
+                state.cart_json = cart
+                state.current_step = "awaiting_topping_selection"
+                flag_modified(state, "cart_json")
+                flag_modified(state, "current_step")
+                await db.commit()
+
+                topping_list_str = "\n".join([f"{i}. {t.name} - Rs. {float(t.current_price):.2f}" for i, t in enumerate(toppings, 1)])
+                body_text = f"Would you like to add a topping to your {selected_item.name} ({selected_item.variant})? (Optional)\n\n{topping_list_str}\n\n{len(toppings)+1}. None / Skip"
+                
+                rows = [
+                    {"id": f"top_{t.id}", "title": f"{t.name[:18]}", "description": f"Rs. {float(t.current_price):.2f}"}
+                    for t in toppings[:9]
+                ]
+                rows.append({"id": "top_skip", "title": "None / Skip", "description": "No extra topping"})
+
+                await send_whatsapp_interactive_list(phone_number, body_text, "Select Topping", rows)
+                return {"status": "ok"}
+
+            key = str(selected_item.id)
+            if key in cart["items"]:
+                cart["items"][key]["qty"] += qty
+            else:
+                cart["items"][key] = {
+                    "menu_item_id": str(selected_item.id),
+                    "name": selected_item.name,
+                    "variant_name": selected_item.variant,
+                    "price": float(selected_item.current_price),
+                    "qty": qty
+                }
+
+            cart.pop("pending_item_name", None)
+            cart.pop("pending_qty", None)
+            state.cart_json = cart
+            state.current_step = "awaiting_menu_selection"
+            flag_modified(state, "cart_json")
+            flag_modified(state, "current_step")
+            await db.commit()
+
+            var_str = f" ({selected_item.variant})" if selected_item.variant else ""
+            reply = f"Added {qty} x {selected_item.name}{var_str} at Rs. {selected_item.current_price:.2f} to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        # --- STEP 7: AWAITING TOPPING SELECTION ---
+        elif current_step == "awaiting_topping_selection":
+            cart = copy.deepcopy(state.cart_json or {})
+            p_item_id = cart.get("pending_item_id")
+            p_name = cart.get("pending_item_name")
+            p_var = cart.get("pending_variant_name")
+            p_price = cart.get("pending_price")
+            p_qty = cart.get("pending_qty", 1)
+
+            toppings = await get_shop_topping_items(state.selected_shop_id, db)
+            selected_topping = None
+
+            if message_text == "top_skip":
+                selected_topping = None
+            elif message_text.startswith("top_"):
+                top_id = message_text.replace("top_", "")
+                selected_topping = next((t for t in toppings if str(t.id) == top_id), None)
+            else:
+                selection = parse_item_selection(message_text)
+                if selection:
+                    idx = selection[0]
+                    if 1 <= idx <= len(toppings):
+                        selected_topping = toppings[idx - 1]
+                    elif idx == len(toppings) + 1:
+                        selected_topping = None
+
+            if p_item_id in cart["items"]:
+                cart["items"][p_item_id]["qty"] += p_qty
+            else:
+                cart["items"][p_item_id] = {
+                    "menu_item_id": p_item_id,
+                    "name": p_name,
+                    "variant_name": p_var,
+                    "price": p_price,
+                    "qty": p_qty
+                }
+
+            topping_added_msg = ""
+            if selected_topping:
+                top_key = str(selected_topping.id)
+                if top_key in cart["items"]:
+                    cart["items"][top_key]["qty"] += p_qty
+                else:
+                    cart["items"][top_key] = {
+                        "menu_item_id": top_key,
+                        "name": selected_topping.name,
+                        "variant_name": None,
+                        "price": float(selected_topping.current_price),
+                        "qty": p_qty
+                    }
+                topping_added_msg = f" and {p_qty} x {selected_topping.name} at Rs. {selected_topping.current_price:.2f}"
+
+            for key in ["pending_item_id", "pending_item_name", "pending_variant_name", "pending_price", "pending_qty"]:
+                cart.pop(key, None)
+
+            state.cart_json = cart
+            state.current_step = "awaiting_menu_selection"
+            flag_modified(state, "cart_json")
+            flag_modified(state, "current_step")
+            await db.commit()
+
+            var_str = f" ({p_var})" if p_var else ""
+            reply = f"Added {p_qty} x {p_name}{var_str} at Rs. {p_price:.2f}{topping_added_msg} to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        # --- STEP 8: AWAITING SLOT SELECTION ---
+        elif current_step == "awaiting_slot_selection":
+            cart = copy.deepcopy(state.cart_json or {})
+            open_slots = cart.get("open_slots", [])
+            active_items = cart.get("items", {})
+
+            selected_slot = None
+            input_mins = parse_time_to_minutes(clean_text)
+            if input_mins is not None:
+                selected_slot = find_nearest_open_slot(input_mins, open_slots)
+            else:
+                selection = parse_item_selection(message_text)
+                if selection and 1 <= selection[0] <= len(open_slots):
+                    selected_slot = open_slots[selection[0] - 1]
+
+            if not selected_slot:
+                reply = "Invalid slot choice. Please reply with a valid slot number or a time like '1:15' or '13:15':\n\n"
                 for idx, (s_start, s_end) in enumerate(open_slots, 1):
                     s_fmt = f"{format_slot_time_ampm(s_start)} - {format_slot_time_ampm(s_end)}"
                     reply += f"{idx}. {s_fmt}\n"
-
-                reply += "\nReply with the slot number, or reply with a specific time (e.g. '1:15' or '13:15')."
                 await send_whatsapp_message(phone_number, reply)
                 return {"status": "ok", "response": reply}
 
-            # Instant order flow
+            slot_start, slot_end = selected_slot
+
+            today_date_str = cart.get("scheduled_date_str")
+            try:
+                scheduled_date_obj = datetime.strptime(today_date_str, "%Y-%m-%d")
+            except Exception:
+                scheduled_date_obj = datetime.now(timezone.utc)
+
             next_num = await get_next_order_number(db, state.selected_shop_id)
             new_order = Order(
                 student_reg_no="PLACEHOLDER_REG_NO",
                 phone_number=phone_number,
                 shop_id=state.selected_shop_id,
-                status=OrderStatus.pending_vendor,
+                status=OrderStatus.scheduled_awaiting_payment,
                 order_number=next_num,
-                pickup_token=secrets.token_urlsafe(32)
+                pickup_token=secrets.token_urlsafe(32),
+                scheduled_date=scheduled_date_obj,
+                scheduled_slot_start=slot_start,
+                scheduled_slot_end=slot_end,
+                reminder_sent=False
             )
             db.add(new_order)
             await db.flush()
@@ -762,412 +1109,57 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             placement_audit = AuditLog(
                 order_id=new_order.id,
                 staff_id=None,
-                action="placed"
+                action="placed_scheduled"
             )
             db.add(placement_audit)
 
+            item_total = Decimal("0.00")
             for item_key, entry in active_items.items():
                 item_uuid = uuid.UUID(entry["menu_item_id"])
+                line_price = Decimal(str(entry["price"]))
+                line_qty = int(entry["qty"])
+                item_total += line_price * line_qty
+
                 order_item = OrderItem(
                     order_id=new_order.id,
                     menu_item_id=item_uuid,
                     variant_name=entry.get("variant_name"),
-                    qty=int(entry["qty"]),
-                    price_at_order_time=Decimal(str(entry["price"]))
+                    qty=line_qty,
+                    price_at_order_time=line_price
                 )
                 db.add(order_item)
+
+            checkout_amount = calculate_checkout_amount(item_total)
+            short_url, link_id = await create_razorpay_payment_link(
+                order_id=new_order.id,
+                item_total=item_total,
+                checkout_amount=checkout_amount,
+                phone_number=phone_number
+            )
+            new_order.razorpay_payment_link_id = link_id
+            new_order.checkout_amount = checkout_amount
 
             await db.delete(state)
             await db.commit()
 
-            manager.notify(new_order.shop_id, "refresh")
-
-            reply = "We have notified the vendor with your exact items and variants. You will receive a notification once the shop accepts your order."
-            await send_whatsapp_message(phone_number, reply)
-            return {"status": "ok", "response": reply}
-
-        # Parse item selection
-        selection = parse_item_selection(message_text)
-        if not selection or selection[0] > len(grouped_items):
-            reply = "Invalid selection.\n\n" + render_menu_page(grouped_items, cat_name, current_page, total_pages)
-            await send_whatsapp_message(phone_number, reply)
-            return {"status": "ok", "response": reply}
-
-        selected_entry = grouped_items[selection[0] - 1]
-        qty = selection[1]
-        raw_variants = selected_entry["variants"]
-
-        # Deduplicate variants by (variant_name, current_price)
-        variants = []
-        seen_keys = set()
-        for v in raw_variants:
-            var_name = (v.variant or "").strip()
-            v_key = (var_name, v.current_price)
-            if v_key not in seen_keys:
-                seen_keys.add(v_key)
-                variants.append(v)
-
-        # Multiple unique variants check
-        if len(variants) > 1:
-            cart["pending_item_name"] = selected_entry["name"]
-            cart["pending_qty"] = qty
-            state.cart_json = cart
-            state.current_step = "awaiting_variant_selection"
-            flag_modified(state, "cart_json")
-            flag_modified(state, "current_step")
-            await db.commit()
-
-            body_text = f"Please select a variant/size for {selected_entry['name']}:"
-
-            if len(variants) <= 3:
-                # Send Meta WhatsApp Interactive Buttons (<= 3 choices)
-                buttons = []
-                text_lines = [body_text + "\n"]
-                for idx, var_item in enumerate(variants, 1):
-                    var_label = var_item.variant or f"Option {idx}"
-                    lbl = f"{idx}. {var_label} - Rs. {var_item.current_price:.2f}"
-                    buttons.append({"id": str(idx), "title": lbl})
-                    text_lines.append(lbl)
-                await send_whatsapp_interactive_buttons(phone_number, body_text, buttons)
-                return {"status": "ok", "response": "\n".join(text_lines)}
-            else:
-                # Send Meta WhatsApp Interactive List (4 - 10 choices)
-                rows = []
-                text_lines = [body_text + "\n"]
-                for idx, var_item in enumerate(variants, 1):
-                    var_label = var_item.variant or f"Option {idx}"
-                    rows.append({
-                        "id": str(idx),
-                        "title": f"{idx}. {var_label}",
-                        "description": f"Rs. {var_item.current_price:.2f}"
-                    })
-                    text_lines.append(f"{idx}. {var_label} - Rs. {var_item.current_price:.2f}")
-                await send_whatsapp_interactive_list(phone_number, body_text, "Select Size", rows)
-                return {"status": "ok", "response": "\n".join(text_lines)}
-
-        # Single unique variant item
-        chosen_item = variants[0]
-        is_pizza_cat = "pizza" in cat_name.lower() if cat_name else False
-        toppings = await get_shop_topping_items(state.selected_shop_id, db) if is_pizza_cat else []
-
-        if toppings:
-            cart["pending_pizza"] = {
-                "menu_item_id": str(chosen_item.id),
-                "name": chosen_item.name,
-                "variant_name": chosen_item.variant,
-                "price": float(chosen_item.current_price),
-                "qty": qty
-            }
-            state.cart_json = cart
-            state.current_step = "awaiting_topping_selection"
-            flag_modified(state, "cart_json")
-            flag_modified(state, "current_step")
-            await db.commit()
-
-            var_str = f" ({chosen_item.variant})" if chosen_item.variant else ""
-            body_text = f"Would you like to add a topping to your {chosen_item.name}{var_str}? (Optional)"
-
-            options = []
-            text_lines = [body_text + "\n"]
-            for idx, t_item in enumerate(toppings, 1):
-                lbl = f"{t_item.name} - Rs. {t_item.current_price:.2f}"
-                options.append({"id": str(idx), "title": f"{idx}. {t_item.name}"})
-                text_lines.append(f"{idx}. {lbl}")
-
-            skip_idx = len(toppings) + 1
-            options.append({"id": str(skip_idx), "title": f"{skip_idx}. None / Skip"})
-            text_lines.append(f"{skip_idx}. None / Skip")
-
-            if len(options) <= 3:
-                await send_whatsapp_interactive_buttons(phone_number, body_text, options)
-            else:
-                rows = [{"id": o["id"], "title": o["title"][:24]} for o in options]
-                await send_whatsapp_interactive_list(phone_number, body_text, "Select Topping", rows)
-            return {"status": "ok", "response": "\n".join(text_lines)}
-
-        # Direct add to cart (non-pizza or shop has no toppings)
-        item_key = str(chosen_item.id)
-        cart["items"][item_key] = {
-            "menu_item_id": str(chosen_item.id),
-            "name": chosen_item.name,
-            "variant_name": chosen_item.variant,
-            "price": float(chosen_item.current_price),
-            "qty": cart["items"].get(item_key, {}).get("qty", 0) + qty
-        }
-
-        state.cart_json = cart
-        flag_modified(state, "cart_json")
-        await db.commit()
-
-        var_label = f" ({chosen_item.variant})" if chosen_item.variant else ""
-        reply = f"Added {qty} x {chosen_item.name}{var_label} at Rs. {chosen_item.current_price:.2f} to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
-        await send_whatsapp_message(phone_number, reply)
-        return {"status": "ok", "response": reply}
-
-    # --- STEP 6: AWAITING VARIANT SELECTION ---
-    elif current_step == "awaiting_variant_selection":
-        cart = copy.deepcopy(state.cart_json or {})
-        pending_name = cart.get("pending_item_name")
-        pending_qty = cart.get("pending_qty", 1)
-
-        var_stmt = select(MenuItem).where(
-            MenuItem.category_id == state.selected_category_id,
-            MenuItem.name == pending_name,
-            MenuItem.is_active == True
-        ).order_by(MenuItem.current_price)
-        raw_variants = (await db.execute(var_stmt)).scalars().all()
-
-        # Deduplicate variants
-        variants = []
-        seen_keys = set()
-        for v in raw_variants:
-            var_name = (v.variant or "").strip()
-            v_key = (var_name, v.current_price)
-            if v_key not in seen_keys:
-                seen_keys.add(v_key)
-                variants.append(v)
-
-        selection = parse_item_selection(message_text)
-        if not selection or selection[0] > len(variants):
-            body_text = f"Invalid variant selection. Please select a valid size for {pending_name}:"
-            if len(variants) <= 3:
-                buttons = [{"id": str(idx), "title": f"{idx}. {v.variant or 'Standard'} - Rs. {v.current_price:.2f}"} for idx, v in enumerate(variants, 1)]
-                await send_whatsapp_interactive_buttons(phone_number, body_text, buttons)
-            else:
-                rows = [{"id": str(idx), "title": f"{idx}. {v.variant or 'Standard'}", "description": f"Rs. {v.current_price:.2f}"} for idx, v in enumerate(variants, 1)]
-                await send_whatsapp_interactive_list(phone_number, body_text, "Select Size", rows)
-            return {"status": "ok", "response": body_text}
-
-        chosen_variant_item = variants[selection[0] - 1]
-
-        cat_obj = await db.get(Category, state.selected_category_id)
-        cat_name_val = cat_obj.name if cat_obj else ""
-        is_pizza_cat = "pizza" in cat_name_val.lower()
-        toppings = await get_shop_topping_items(state.selected_shop_id, db) if is_pizza_cat else []
-
-        if toppings:
-            cart["pending_pizza"] = {
-                "menu_item_id": str(chosen_variant_item.id),
-                "name": chosen_variant_item.name,
-                "variant_name": chosen_variant_item.variant,
-                "price": float(chosen_variant_item.current_price),
-                "qty": pending_qty
-            }
-            cart.pop("pending_item_name", None)
-            cart.pop("pending_qty", None)
-
-            state.cart_json = cart
-            state.current_step = "awaiting_topping_selection"
-            flag_modified(state, "cart_json")
-            flag_modified(state, "current_step")
-            await db.commit()
-
-            var_str = f" ({chosen_variant_item.variant})" if chosen_variant_item.variant else ""
-            body_text = f"Would you like to add a topping to your {chosen_variant_item.name}{var_str}? (Optional)"
-
-            options = []
-            text_lines = [body_text + "\n"]
-            for idx, t_item in enumerate(toppings, 1):
-                lbl = f"{t_item.name} - Rs. {t_item.current_price:.2f}"
-                options.append({"id": str(idx), "title": f"{idx}. {t_item.name}"})
-                text_lines.append(f"{idx}. {lbl}")
-
-            skip_idx = len(toppings) + 1
-            options.append({"id": str(skip_idx), "title": f"{skip_idx}. None / Skip"})
-            text_lines.append(f"{skip_idx}. None / Skip")
-
-            if len(options) <= 3:
-                await send_whatsapp_interactive_buttons(phone_number, body_text, options)
-            else:
-                rows = [{"id": o["id"], "title": o["title"][:24]} for o in options]
-                await send_whatsapp_interactive_list(phone_number, body_text, "Select Topping", rows)
-            return {"status": "ok", "response": "\n".join(text_lines)}
-
-        item_key = str(chosen_variant_item.id)
-        if "items" not in cart:
-            cart["items"] = {}
-
-        cart["items"][item_key] = {
-            "menu_item_id": str(chosen_variant_item.id),
-            "name": chosen_variant_item.name,
-            "variant_name": chosen_variant_item.variant,
-            "price": float(chosen_variant_item.current_price),
-            "qty": cart["items"].get(item_key, {}).get("qty", 0) + pending_qty
-        }
-
-        cart.pop("pending_item_name", None)
-        cart.pop("pending_qty", None)
-
-        state.cart_json = cart
-        state.current_step = "awaiting_menu_selection"
-        flag_modified(state, "cart_json")
-        flag_modified(state, "current_step")
-        await db.commit()
-
-        var_label = chosen_variant_item.variant or "Standard"
-        reply = f"Added {pending_qty} x {chosen_variant_item.name} ({var_label}) at Rs. {chosen_variant_item.current_price:.2f} to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
-        await send_whatsapp_message(phone_number, reply)
-        return {"status": "ok", "response": reply}
-
-    # --- STEP 7: AWAITING TOPPING SELECTION ---
-    elif current_step == "awaiting_topping_selection":
-        cart = copy.deepcopy(state.cart_json or {})
-        pending_pizza = cart.get("pending_pizza", {})
-        toppings = await get_shop_topping_items(state.selected_shop_id, db)
-        skip_idx = len(toppings) + 1
-
-        selection = parse_item_selection(message_text)
-        is_skip = (clean_text in ["none", "skip", "no", "n"]) or (selection and selection[0] == skip_idx)
-
-        if not is_skip and (not selection or selection[0] < 1 or selection[0] > len(toppings)):
-            var_str = f" ({pending_pizza.get('variant_name')})" if pending_pizza.get("variant_name") else ""
-            body_text = f"Invalid selection. Would you like to add a topping to your {pending_pizza.get('name', 'Pizza')}{var_str}? (Optional)"
-            options = []
-            for idx, t_item in enumerate(toppings, 1):
-                options.append({"id": str(idx), "title": f"{idx}. {t_item.name}"})
-            options.append({"id": str(skip_idx), "title": f"{skip_idx}. None / Skip"})
-
-            if len(options) <= 3:
-                await send_whatsapp_interactive_buttons(phone_number, body_text, options)
-            else:
-                rows = [{"id": o["id"], "title": o["title"][:24]} for o in options]
-                await send_whatsapp_interactive_list(phone_number, body_text, "Select Topping", rows)
-            return {"status": "ok", "response": body_text}
-
-        if "items" not in cart:
-            cart["items"] = {}
-
-        p_key = pending_pizza["menu_item_id"]
-        cart["items"][p_key] = {
-            "menu_item_id": pending_pizza["menu_item_id"],
-            "name": pending_pizza["name"],
-            "variant_name": pending_pizza.get("variant_name"),
-            "price": float(pending_pizza["price"]),
-            "qty": cart["items"].get(p_key, {}).get("qty", 0) + pending_pizza.get("qty", 1)
-        }
-
-        if not is_skip:
-            chosen_topping = toppings[selection[0] - 1]
-            t_key = str(chosen_topping.id)
-            cart["items"][t_key] = {
-                "menu_item_id": str(chosen_topping.id),
-                "name": chosen_topping.name,
-                "variant_name": chosen_topping.variant,
-                "price": float(chosen_topping.current_price),
-                "qty": cart["items"].get(t_key, {}).get("qty", 0) + pending_pizza.get("qty", 1)
-            }
-
-        cart.pop("pending_pizza", None)
-        state.cart_json = cart
-        state.current_step = "awaiting_menu_selection"
-        flag_modified(state, "cart_json")
-        flag_modified(state, "current_step")
-        await db.commit()
-
-        var_label = f" ({pending_pizza.get('variant_name')})" if pending_pizza.get("variant_name") else ""
-        if not is_skip:
-            reply = f"Added {pending_pizza['qty']} x {pending_pizza['name']}{var_label} at Rs. {pending_pizza['price']:.2f} and {pending_pizza['qty']} x {chosen_topping.name} at Rs. {chosen_topping.current_price:.2f} to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
-        else:
-            reply = f"Added {pending_pizza['qty']} x {pending_pizza['name']}{var_label} at Rs. {pending_pizza['price']:.2f} to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
-
-        await send_whatsapp_message(phone_number, reply)
-        return {"status": "ok", "response": reply}
-
-    # --- STEP 8: AWAITING SLOT SELECTION ---
-    elif current_step == "awaiting_slot_selection":
-        cart = copy.deepcopy(state.cart_json or {})
-        open_slots = cart.get("open_slots", [])
-        active_items = cart.get("items", {})
-
-        if not active_items:
-            reply = "Your cart is empty! Reply 'hi' to start over."
-            await send_whatsapp_message(phone_number, reply)
-            return {"status": "ok", "response": reply}
-
-        selected_slot = None
-        selection = parse_item_selection(message_text)
-
-        if selection and 1 <= selection[0] <= len(open_slots):
-            selected_slot = open_slots[selection[0] - 1]
-        else:
-            selected_slot = find_nearest_open_slot(message_text, open_slots)
-
-        if not selected_slot:
-            reply = "Could not match a valid open slot. Please reply with a slot number from the list, or a time like '1:15' or '13:15':\n\n"
-            for idx, (s_start, s_end) in enumerate(open_slots, 1):
-                s_fmt = f"{format_slot_time_ampm(s_start)} - {format_slot_time_ampm(s_end)}"
-                reply += f"{idx}. {s_fmt}\n"
-            await send_whatsapp_message(phone_number, reply)
-            return {"status": "ok", "response": reply}
-
-        slot_start, slot_end = selected_slot
-        today_date_str = cart.get("scheduled_date_str", datetime.now(timezone.utc).strftime("%Y-%m-%d"))
-        try:
-            scheduled_date_obj = datetime.strptime(today_date_str, "%Y-%m-%d")
-        except Exception:
-            scheduled_date_obj = datetime.now(timezone.utc)
-
-        next_num = await get_next_order_number(db, state.selected_shop_id)
-        new_order = Order(
-            student_reg_no="PLACEHOLDER_REG_NO",
-            phone_number=phone_number,
-            shop_id=state.selected_shop_id,
-            status=OrderStatus.scheduled_awaiting_payment,
-            order_number=next_num,
-            pickup_token=secrets.token_urlsafe(32),
-            scheduled_date=scheduled_date_obj,
-            scheduled_slot_start=slot_start,
-            scheduled_slot_end=slot_end,
-            reminder_sent=False
-        )
-        db.add(new_order)
-        await db.flush()
-
-        placement_audit = AuditLog(
-            order_id=new_order.id,
-            staff_id=None,
-            action="scheduled_booked"
-        )
-        db.add(placement_audit)
-
-        item_total = Decimal("0.00")
-        for item_key, entry in active_items.items():
-            item_uuid = uuid.UUID(entry["menu_item_id"])
-            p_val = Decimal(str(entry["price"]))
-            q_val = int(entry["qty"])
-            item_total += p_val * q_val
-            order_item = OrderItem(
-                order_id=new_order.id,
-                menu_item_id=item_uuid,
-                variant_name=entry.get("variant_name"),
-                qty=q_val,
-                price_at_order_time=p_val
+            slot_fmt = f"{format_slot_time_ampm(slot_start)} - {format_slot_time_ampm(slot_end)}"
+            reply = (
+                f"Your scheduled order #{new_order.order_number} for slot {slot_fmt} is booked!\n"
+                f"Total: Rs. {item_total:.2f} + Payment Processing Fee = Rs. {checkout_amount:.2f}\n"
+                f"Pay: {short_url} (expires in {settings.PAYMENT_WINDOW_MINUTES} mins)"
             )
-            db.add(order_item)
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
 
-        checkout_amount = calculate_checkout_amount(item_total)
-        link_id, short_url = await create_razorpay_payment_link(
-            order_id=new_order.id,
-            item_total=item_total,
-            checkout_amount=checkout_amount,
-            phone_number=phone_number
-        )
-        new_order.razorpay_payment_link_id = link_id
-        new_order.checkout_amount = checkout_amount
-
-        await db.delete(state)
-        await db.commit()
-
-        slot_fmt = f"{format_slot_time_ampm(slot_start)} - {format_slot_time_ampm(slot_end)}"
-        reply = (
-            f"Your scheduled order #{new_order.order_number} for slot {slot_fmt} is booked!\n"
-            f"Total: Rs. {item_total:.2f} + Payment Processing Fee = Rs. {checkout_amount:.2f}\n"
-            f"Pay: {short_url} (expires in {settings.PAYMENT_WINDOW_MINUTES} mins)"
-        )
-        await send_whatsapp_message(phone_number, reply)
-        return {"status": "ok", "response": reply}
-
-    return {"status": "ok"}
+        return {"status": "ok"}
+    except Exception as err:
+        logger.error(f"Error handling WhatsApp webhook for {phone_number}: {err}", exc_info=True)
+        fallback_msg = "Sorry, an unexpected error occurred while processing your selection. Please reply 'hi' to restart your order."
+        try:
+            await send_whatsapp_message(phone_number, fallback_msg)
+        except Exception:
+            pass
+        return {"status": "ok", "response": fallback_msg, "error": str(err)}
 
 
 @router.post("/razorpay")
@@ -1177,8 +1169,7 @@ async def razorpay_webhook(
 ):
     """
     Receives, validates HMAC SHA256 signatures against RAZORPAY_WEBHOOK_SECRET,
-    and verifies payment link completions. Confirmed payments transition orders to
-    confirmed, log audit history, refresh live vendor dashboard, and alert student.
+    and verifies payment link completions.
     """
     signature = request.headers.get("X-Razorpay-Signature")
     if not signature:
