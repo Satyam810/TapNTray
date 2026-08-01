@@ -825,8 +825,9 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                     today_date = now_ist.date()
                     tomorrow_date = today_date + timedelta(days=1)
 
-                    today_open_slots = await get_open_slots_for_cart(db, state.selected_shop_id, active_items, target_date=today_date)
-                    tomorrow_open_slots = await get_open_slots_for_cart(db, state.selected_shop_id, active_items, target_date=tomorrow_date)
+                    shop_uuid = state.selected_shop_id if state else None
+                    today_open_slots = await get_open_slots_for_cart(db, shop_uuid, active_items, target_date=today_date)
+                    tomorrow_open_slots = await get_open_slots_for_cart(db, shop_uuid, active_items, target_date=tomorrow_date)
 
                     all_slots = []
                     for s_start, s_end in today_open_slots:
@@ -850,11 +851,14 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                         return {"status": "ok", "response": reply}
 
                     cart["open_slots_data"] = all_slots
-                    state.cart_json = copy.deepcopy(cart)
-                    state.current_step = "awaiting_slot_selection"
-                    flag_modified(state, "cart_json")
-                    flag_modified(state, "current_step")
-                    await db.commit()
+                    
+                    state_obj = await db.get(ConversationState, state.id) if state else None
+                    if state_obj:
+                        state_obj.cart_json = copy.deepcopy(cart)
+                        state_obj.current_step = "awaiting_slot_selection"
+                        flag_modified(state_obj, "cart_json")
+                        flag_modified(state_obj, "current_step")
+                        await db.commit()
 
                     reply = "Available pickup slots:\n\n"
                     current_label = None
