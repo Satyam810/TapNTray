@@ -106,6 +106,7 @@ async def get_open_slots_for_cart(
         overrides_map = {(o.menu_item_id, o.slot_start_time): o.override_capacity for o in overrides_res.scalars().all()}
     except Exception as ex:
         logger.warning(f"Could not load item slot overrides: {ex}")
+        await db.rollback()
         overrides_map = {}
 
     start_dt = datetime.combine(target_date, time.min, tzinfo=timezone.utc)
@@ -138,6 +139,7 @@ async def get_open_slots_for_cart(
                 bookings_map[(r[0], r[1])] = qty_val
     except Exception as ex:
         logger.warning(f"Could not load existing slot bookings: {ex}")
+        await db.rollback()
         bookings_map = {}
 
     open_slots = []

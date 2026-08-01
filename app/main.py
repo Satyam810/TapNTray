@@ -214,6 +214,16 @@ async def ensure_database_schema():
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
             raw_sqls = [
+                """
+                CREATE TABLE IF NOT EXISTS item_slot_overrides (
+                    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                    menu_item_id UUID NOT NULL REFERENCES menu_items(id) ON DELETE CASCADE,
+                    slot_start_time VARCHAR(10) NOT NULL,
+                    override_capacity INTEGER NOT NULL,
+                    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                    CONSTRAINT uq_item_slot_override UNIQUE (menu_item_id, slot_start_time)
+                );
+                """,
                 "ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS default_slot_capacity INTEGER;",
                 "ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS refund_eligible_after_prep BOOLEAN DEFAULT TRUE;",
                 "ALTER TABLE orders ADD COLUMN IF NOT EXISTS scheduled_date TIMESTAMP WITH TIME ZONE;",
