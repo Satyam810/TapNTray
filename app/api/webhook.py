@@ -307,10 +307,19 @@ async def handle_welcome_flow(phone_number: str, db: AsyncSession) -> str:
 
     reply = "Welcome to Tap N Tray!\n\nHow would you like to order today?\n\n1. Order Now (Instant)\n2. Schedule for Later (Select Slot)"
 
-    state_stmt = select(ConversationState).where(ConversationState.phone_number == phone_number)
-    state = (await db.execute(state_stmt)).scalar_one_or_none()
+    clean_num = phone_number.lstrip('+')
+    state_stmt = (
+        select(ConversationState)
+        .where(ConversationState.phone_number.in_([phone_number, clean_num, f"+{clean_num}"]))
+        .order_by(ConversationState.updated_at.desc())
+    )
+    states = (await db.execute(state_stmt)).scalars().all()
 
-    if state:
+    if states:
+        state = states[0]
+        if len(states) > 1:
+            for dup in states[1:]:
+                await db.delete(dup)
         state.current_step = "awaiting_mode"
         state.selected_area_id = None
         state.selected_sub_area_id = None
@@ -465,10 +474,20 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         clean_text = message_text.strip().lower()
 
         clean_num = phone_number.lstrip('+')
-        state_stmt = select(ConversationState).where(
-            ConversationState.phone_number.in_([phone_number, clean_num, f"+{clean_num}"])
+        state_stmt = (
+            select(ConversationState)
+            .where(ConversationState.phone_number.in_([phone_number, clean_num, f"+{clean_num}"]))
+            .order_by(ConversationState.updated_at.desc())
         )
-        state = (await db.execute(state_stmt)).scalar_one_or_none()
+        states = (await db.execute(state_stmt)).scalars().all()
+        if states:
+            state = states[0]
+            if len(states) > 1:
+                for dup in states[1:]:
+                    await db.delete(dup)
+                await db.commit()
+        else:
+            state = None
 
         if clean_text in GREETINGS:
             reply = await handle_welcome_flow(phone_number, db)
