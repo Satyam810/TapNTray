@@ -99,38 +99,46 @@ async def get_open_slots_for_cart(
     menu_items_res = await db.execute(select(MenuItem).where(MenuItem.id.in_(item_ids)))
     menu_items_map = {mi.id: mi for mi in menu_items_res.scalars().all()}
 
-    overrides_res = await db.execute(
-        select(ItemSlotOverride).where(ItemSlotOverride.menu_item_id.in_(item_ids))
-    )
-    overrides_map = {(o.menu_item_id, o.slot_start_time): o.override_capacity for o in overrides_res.scalars().all()}
+    try:
+        overrides_res = await db.execute(
+            select(ItemSlotOverride).where(ItemSlotOverride.menu_item_id.in_(item_ids))
+        )
+        overrides_map = {(o.menu_item_id, o.slot_start_time): o.override_capacity for o in overrides_res.scalars().all()}
+    except Exception as ex:
+        logger.warning(f"Could not load item slot overrides: {ex}")
+        overrides_map = {}
 
     start_dt = datetime.combine(target_date, time.min, tzinfo=timezone.utc)
     end_dt = datetime.combine(target_date, time.max, tzinfo=timezone.utc)
 
-    stmt_bookings = (
-        select(Order.scheduled_slot_start, OrderItem.menu_item_id, func.sum(OrderItem.qty))
-        .join(OrderItem, Order.id == OrderItem.order_id)
-        .where(
-            Order.shop_id == shop_id,
-            Order.scheduled_date >= start_dt,
-            Order.scheduled_date <= end_dt,
-            Order.status.in_([
-                OrderStatus.scheduled,
-                OrderStatus.scheduled_awaiting_payment,
-                OrderStatus.confirmed,
-                OrderStatus.preparing,
-                OrderStatus.ready,
-                OrderStatus.picked_up
-            ])
+    try:
+        stmt_bookings = (
+            select(Order.scheduled_slot_start, OrderItem.menu_item_id, func.sum(OrderItem.qty))
+            .join(OrderItem, Order.id == OrderItem.order_id)
+            .where(
+                Order.shop_id == shop_id,
+                Order.scheduled_date >= start_dt,
+                Order.scheduled_date <= end_dt,
+                Order.status.in_([
+                    OrderStatus.scheduled,
+                    OrderStatus.scheduled_awaiting_payment,
+                    OrderStatus.confirmed,
+                    OrderStatus.preparing,
+                    OrderStatus.ready,
+                    OrderStatus.picked_up
+                ])
+            )
+            .group_by(Order.scheduled_slot_start, OrderItem.menu_item_id)
         )
-        .group_by(Order.scheduled_slot_start, OrderItem.menu_item_id)
-    )
-    bookings_res = await db.execute(stmt_bookings)
-    bookings_map = {}
-    for r in bookings_res.all():
-        if r[0] and r[1]:
-            qty_val = int(r[2]) if r[2] is not None else 0
-            bookings_map[(r[0], r[1])] = qty_val
+        bookings_res = await db.execute(stmt_bookings)
+        bookings_map = {}
+        for r in bookings_res.all():
+            if r[0] and r[1]:
+                qty_val = int(r[2]) if r[2] is not None else 0
+                bookings_map[(r[0], r[1])] = qty_val
+    except Exception as ex:
+        logger.warning(f"Could not load existing slot bookings: {ex}")
+        bookings_map = {}
 
     open_slots = []
     for slot_start, slot_end in SLOTS_GRID:

@@ -208,6 +208,7 @@ async def periodic_rate_limit_cleanup():
 
 async def ensure_database_schema():
     try:
+        import app.models
         from app.core.database import engine
         from app.models.base import Base
         async with engine.begin() as conn:
