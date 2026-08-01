@@ -97,9 +97,9 @@ async def get_open_slots_for_cart(
         return []
 
     menu_items_res = await db.execute(
-        select(MenuItem.id, MenuItem.default_slot_capacity).where(MenuItem.id.in_(item_ids))
+        select(MenuItem.id).where(MenuItem.id.in_(item_ids))
     )
-    menu_items_map = {r[0]: r[1] for r in menu_items_res.all() if r[0]}
+    menu_items_map = {r[0]: 5 for r in menu_items_res.all() if r[0]}
 
     try:
         overrides_stmt = select(
@@ -503,6 +503,11 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         return {"status": "ok", "detail": "Event received"}
 
     try:
+        try:
+            await db.rollback()
+        except Exception:
+            pass
+
         clean_text = message_text.strip().lower()
 
         clean_num = phone_number.lstrip('+')
