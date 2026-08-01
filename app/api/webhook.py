@@ -351,6 +351,14 @@ async def handle_welcome_flow(phone_number: str, db: AsyncSession) -> str:
     await send_whatsapp_message(phone_number, reply)
     return reply
 
+def safe_float_price(val: Any) -> float:
+    if val is None:
+        return 0.0
+    try:
+        return float(val)
+    except Exception:
+        return 0.0
+
 def get_grouped_distinct_items(items: List[MenuItem]) -> List[dict]:
     """
     Groups menu items by distinct base name, deduplicating identical variants.
@@ -359,9 +367,9 @@ def get_grouped_distinct_items(items: List[MenuItem]) -> List[dict]:
     grouped = []
     seen = {}
     for item in items:
-        name = item.name.strip()
+        name = (item.name or "Item").strip()
         var_name = (item.variant or "").strip()
-        price = item.current_price
+        price = safe_float_price(item.current_price)
         var_key = (var_name, price)
 
         if name not in seen:
@@ -397,7 +405,7 @@ async def get_shop_topping_items(shop_id: uuid.UUID, db: AsyncSession) -> List[M
     dedup_toppings = []
     seen = set()
     for item in raw_items:
-        key = (item.name.strip().lower(), item.current_price)
+        key = ((item.name or "").strip().lower(), safe_float_price(item.current_price))
         if key not in seen:
             seen.add(key)
             dedup_toppings.append(item)
@@ -417,13 +425,17 @@ def render_menu_page(grouped_items: List[dict], cat_name: str, page: int, total_
 
     lines = []
     for idx, entry in enumerate(page_items, start_idx + 1):
-        variants = entry["variants"]
+        variants = entry.get("variants", [])
+        if not variants:
+            continue
         if len(variants) == 1:
             var_label = f" ({variants[0].variant})" if variants[0].variant else ""
-            lines.append(f"{idx}. {entry['name']}{var_label} - Rs. {variants[0].current_price:.2f}")
+            p_val = safe_float_price(variants[0].current_price)
+            lines.append(f"{idx}. {entry['name']}{var_label} - Rs. {p_val:.2f}")
         else:
-            min_price = min(v.current_price for v in variants)
-            max_price = max(v.current_price for v in variants)
+            prices = [safe_float_price(v.current_price) for v in variants]
+            min_price = min(prices)
+            max_price = max(prices)
             if min_price == max_price:
                 price_str = f"Rs. {min_price:.2f}"
             else:
@@ -860,7 +872,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
                 body_text = f"Please select a variant/size for {selected_entry['name']}:"
                 buttons = [
-                    {"id": f"var_{v.id}", "title": f"{(v.variant or 'Regular')[:15]} - Rs.{float(v.current_price):.0f}"[:20]}
+                    {"id": f"var_{v.id}", "title": f"{(v.variant or 'Regular')[:15]} - Rs.{safe_float_price(v.current_price):.0f}"[:20]}
                     for v in variants[:3]
                 ]
                 await send_whatsapp_interactive_buttons(phone_number, body_text, buttons)
@@ -877,7 +889,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                 cart["pending_item_id"] = str(selected_item.id)
                 cart["pending_item_name"] = selected_item.name
                 cart["pending_variant_name"] = selected_item.variant
-                cart["pending_price"] = float(selected_item.current_price)
+                cart["pending_price"] = safe_float_price(selected_item.current_price)
                 cart["pending_qty"] = qty
                 state.cart_json = cart
                 state.current_step = "awaiting_topping_selection"
@@ -885,11 +897,11 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                 flag_modified(state, "current_step")
                 await db.commit()
 
-                topping_list_str = "\n".join([f"{i}. {t.name} - Rs. {float(t.current_price):.2f}" for i, t in enumerate(toppings, 1)])
+                topping_list_str = "\n".join([f"{i}. {t.name} - Rs. {safe_float_price(t.current_price):.2f}" for i, t in enumerate(toppings, 1)])
                 body_text = f"Would you like to add a topping to your {selected_item.name}? (Optional)\n\n{topping_list_str}\n\n{len(toppings)+1}. None / Skip"
                 
                 rows = [
-                    {"id": f"top_{t.id}", "title": f"{t.name[:18]}", "description": f"Rs. {float(t.current_price):.2f}"}
+                    {"id": f"top_{t.id}", "title": f"{t.name[:18]}", "description": f"Rs. {safe_float_price(t.current_price):.2f}"}
                     for t in toppings[:9]
                 ]
                 rows.append({"id": "top_skip", "title": "None / Skip", "description": "No extra topping"})
@@ -906,7 +918,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                     "menu_item_id": str(selected_item.id),
                     "name": selected_item.name,
                     "variant_name": selected_item.variant,
-                    "price": float(selected_item.current_price),
+                    "price": safe_float_price(selected_item.current_price),
                     "qty": qty
                 }
 
@@ -915,7 +927,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             await db.commit()
 
             var_str = f" ({selected_item.variant})" if selected_item.variant else ""
-            reply = f"Added {qty} x {selected_item.name}{var_str} at Rs. {selected_item.current_price:.2f} to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+            reply = f"Added {qty} x {selected_item.name}{var_str} at Rs. {safe_float_price(selected_item.current_price):.2f} to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
             await send_whatsapp_message(phone_number, reply)
             return {"status": "ok", "response": reply}
 
@@ -953,7 +965,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             if not selected_item:
                 body_text = f"Invalid choice. Please select a variant for {item_name}:"
                 buttons = [
-                    {"id": f"var_{v.id}", "title": f"{(v.variant or 'Regular')[:15]} - Rs.{float(v.current_price):.0f}"[:20]}
+                    {"id": f"var_{v.id}", "title": f"{(v.variant or 'Regular')[:15]} - Rs.{safe_float_price(v.current_price):.0f}"[:20]}
                     for v in variants[:3]
                 ]
                 await send_whatsapp_interactive_buttons(phone_number, body_text, buttons)
@@ -967,7 +979,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                 cart["pending_item_id"] = str(selected_item.id)
                 cart["pending_item_name"] = selected_item.name
                 cart["pending_variant_name"] = selected_item.variant
-                cart["pending_price"] = float(selected_item.current_price)
+                cart["pending_price"] = safe_float_price(selected_item.current_price)
                 cart["pending_qty"] = qty
                 state.cart_json = cart
                 state.current_step = "awaiting_topping_selection"
@@ -975,11 +987,11 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                 flag_modified(state, "current_step")
                 await db.commit()
 
-                topping_list_str = "\n".join([f"{i}. {t.name} - Rs. {float(t.current_price):.2f}" for i, t in enumerate(toppings, 1)])
+                topping_list_str = "\n".join([f"{i}. {t.name} - Rs. {safe_float_price(t.current_price):.2f}" for i, t in enumerate(toppings, 1)])
                 body_text = f"Would you like to add a topping to your {selected_item.name} ({selected_item.variant})? (Optional)\n\n{topping_list_str}\n\n{len(toppings)+1}. None / Skip"
                 
                 rows = [
-                    {"id": f"top_{t.id}", "title": f"{t.name[:18]}", "description": f"Rs. {float(t.current_price):.2f}"}
+                    {"id": f"top_{t.id}", "title": f"{t.name[:18]}", "description": f"Rs. {safe_float_price(t.current_price):.2f}"}
                     for t in toppings[:9]
                 ]
                 rows.append({"id": "top_skip", "title": "None / Skip", "description": "No extra topping"})
@@ -995,7 +1007,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                     "menu_item_id": str(selected_item.id),
                     "name": selected_item.name,
                     "variant_name": selected_item.variant,
-                    "price": float(selected_item.current_price),
+                    "price": safe_float_price(selected_item.current_price),
                     "qty": qty
                 }
 
@@ -1008,7 +1020,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             await db.commit()
 
             var_str = f" ({selected_item.variant})" if selected_item.variant else ""
-            reply = f"Added {qty} x {selected_item.name}{var_str} at Rs. {selected_item.current_price:.2f} to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+            reply = f"Added {qty} x {selected_item.name}{var_str} at Rs. {safe_float_price(selected_item.current_price):.2f} to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
             await send_whatsapp_message(phone_number, reply)
             return {"status": "ok", "response": reply}
 
@@ -1059,10 +1071,11 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                         "menu_item_id": top_key,
                         "name": selected_topping.name,
                         "variant_name": None,
-                        "price": float(selected_topping.current_price),
+                        "price": safe_float_price(selected_topping.current_price),
                         "qty": p_qty
                     }
-                topping_added_msg = f" and {p_qty} x {selected_topping.name} at Rs. {selected_topping.current_price:.2f}"
+                top_p_fmt = safe_float_price(selected_topping.current_price)
+                topping_added_msg = f" and {p_qty} x {selected_topping.name} at Rs. {top_p_fmt:.2f}"
 
             for key in ["pending_item_id", "pending_item_name", "pending_variant_name", "pending_price", "pending_qty"]:
                 cart.pop(key, None)
