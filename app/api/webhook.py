@@ -129,12 +129,12 @@ async def get_open_slots_for_cart(
                 Order.scheduled_date >= start_dt,
                 Order.scheduled_date <= end_dt,
                 Order.status.in_([
-                    OrderStatus.scheduled,
-                    OrderStatus.scheduled_awaiting_payment,
-                    OrderStatus.confirmed,
-                    OrderStatus.preparing,
-                    OrderStatus.ready,
-                    OrderStatus.picked_up
+                    "scheduled",
+                    "scheduled_awaiting_payment",
+                    "confirmed",
+                    "preparing",
+                    "ready",
+                    "picked_up"
                 ])
             )
             .group_by(Order.scheduled_slot_start, OrderItem.menu_item_id)
