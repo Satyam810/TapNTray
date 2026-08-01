@@ -16,7 +16,7 @@ from app.models import Order, OrderStatus, AuditLog, Staff, OrderItem, MenuItem
 from app.api.deps import get_current_staff
 from app.schemas.order import OrderResponse
 from app.services.whatsapp import send_whatsapp_message
-from app.services.payment import calculate_checkout_amount, create_razorpay_payment_link
+from app.services.payment import calculate_checkout_amount, create_razorpay_payment_link, create_razorpay_refund
 from app.core.events import manager
 from fastapi.responses import StreamingResponse
 import asyncio
@@ -818,6 +818,230 @@ async def verify_pickup_order(
     
     return {
         "status": "success",
-        "order_number": order.order_number,
-        "items": [f"{i.qty}x {i.menu_item.name}" for i in order.order_items]
+        "message": "Pickup verified successfully!",
+        "order": {
+            "id": str(order.id),
+            "order_number": order.order_number,
+            "status": order.status.value,
+            "items_count": len(order.order_items)
+        }
+    }
+
+
+@router.get("/scheduled/aggregated")
+async def get_scheduled_orders_aggregated(
+    staff: Staff = Depends(get_current_staff),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Returns today's scheduled orders aggregated by slot for staff kitchen prep planning.
+    """
+    ist = timezone(timedelta(hours=5, minutes=30))
+    today_date = datetime.now(ist).date()
+    start_dt = datetime.combine(today_date, datetime.min.time(), tzinfo=timezone.utc)
+    end_dt = datetime.combine(today_date, datetime.max.time(), tzinfo=timezone.utc)
+
+    stmt = (
+        select(Order)
+        .where(
+            Order.shop_id == staff.shop_id,
+            Order.scheduled_date >= start_dt,
+            Order.scheduled_date <= end_dt,
+            Order.status.in_([
+                OrderStatus.scheduled,
+                OrderStatus.confirmed,
+                OrderStatus.preparing,
+                OrderStatus.ready
+            ])
+        )
+        .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
+        .order_by(Order.scheduled_slot_start)
+    )
+    orders = (await db.execute(stmt)).scalars().all()
+
+    SLOTS_GRID = [
+        ("09:00", "09:30"), ("09:30", "10:00"), ("10:00", "10:30"), ("10:30", "11:00"),
+        ("11:00", "11:30"), ("11:30", "12:00"), ("12:00", "12:30"), ("12:30", "13:00"),
+        ("13:00", "13:30"), ("13:30", "14:00"), ("14:00", "14:30"), ("14:30", "15:00"),
+        ("15:00", "15:30"), ("15:30", "16:00"), ("16:00", "16:30"), ("16:30", "17:00")
+    ]
+
+    slots_res = []
+    for s_start, s_end in SLOTS_GRID:
+        slot_orders = [o for o in orders if o.scheduled_slot_start == s_start]
+        item_counts = {}
+        order_list = []
+
+        for o in slot_orders:
+            order_list.append({
+                "id": str(o.id),
+                "order_number": o.order_number,
+                "status": o.status.value,
+                "customer_phone": o.phone_number
+            })
+            for item in (o.order_items or []):
+                name = item.menu_item.name if item.menu_item else "Item"
+                if item.variant_name:
+                    name += f" ({item.variant_name})"
+                item_counts[name] = item_counts.get(name, 0) + item.qty
+
+        slots_res.append({
+            "slot_start": s_start,
+            "slot_end": s_end,
+            "total_orders": len(slot_orders),
+            "item_aggregates": item_counts,
+            "orders": order_list
+        })
+
+    return slots_res
+
+
+async def calculate_and_process_order_cancellation(db: AsyncSession, order: Order) -> dict:
+    """
+    Calculates 90% pre-prep refund or 50% post-prep refund on eligible items,
+    executes automatic Razorpay refund, updates order status to cancelled, and logs audit trail.
+    """
+    if order.status in (OrderStatus.cancelled, OrderStatus.rejected, OrderStatus.vendor_expired, OrderStatus.payment_expired):
+        return {"refund_amount": Decimal("0.00"), "cancellation_type": "already_cancelled"}
+
+    # Ensure order_items and menu_item are loaded safely
+    stmt_load = (
+        select(Order)
+        .where(Order.id == order.id)
+        .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
+    )
+    order_loaded = (await db.execute(stmt_load)).scalar_one_or_none()
+    if order_loaded:
+        order = order_loaded
+
+    checkout_amt = order.checkout_amount or Decimal("0.00")
+    refund_amt = Decimal("0.00")
+    cancellation_type = "pre_prep"
+
+    if order.status in (OrderStatus.scheduled, OrderStatus.scheduled_awaiting_payment, OrderStatus.pending_vendor, OrderStatus.confirmed):
+        cancellation_type = "pre_prep"
+        refund_amt = round(checkout_amt * Decimal("0.90"), 2)
+    elif order.status in (OrderStatus.preparing, OrderStatus.ready, OrderStatus.abandoned):
+        cancellation_type = "post_prep"
+        item_refund_total = Decimal("0.00")
+        for item in (order.order_items or []):
+            mi = item.menu_item
+            if mi and mi.refund_eligible_after_prep:
+                line_total = Decimal(str(item.qty)) * item.price_at_order_time
+                item_refund_total += Decimal("0.50") * line_total
+        refund_amt = round(item_refund_total, 2)
+
+    order.refund_amount = refund_amt
+    prev_status = order.status
+    order.status = OrderStatus.cancelled
+
+    refund_id = None
+    if refund_amt > Decimal("0.00") and order.razorpay_payment_link_id:
+        try:
+            refund_id = await create_razorpay_refund(
+                payment_id_or_link=order.razorpay_payment_link_id,
+                amount=refund_amt,
+                notes={"order_id": str(order.id), "cancellation_type": cancellation_type}
+            )
+        except Exception as err:
+            logger.error(f"Failed to process Razorpay refund for order {order.id}: {err}")
+
+    audit = AuditLog(
+        order_id=order.id,
+        staff_id=None,
+        action=f"cancelled_{cancellation_type}_refund_{refund_amt}"
+    )
+    db.add(audit)
+    await db.commit()
+
+    manager.notify(order.shop_id, "refresh")
+
+    student_phone = order.phone_number or "+19876543210"
+    order_ref = order.order_number or str(order.id)[-6:].upper()
+    if cancellation_type == "pre_prep":
+        msg = f"Your order #{order_ref} has been cancelled. An automatic 90% refund of Rs. {refund_amt:.2f} has been initiated."
+    else:
+        msg = f"Your order #{order_ref} was cancelled after preparation began. An automatic refund of Rs. {refund_amt:.2f} has been processed for eligible items."
+
+    await send_whatsapp_message(student_phone, msg)
+
+    return {
+        "status": "cancelled",
+        "cancellation_type": cancellation_type,
+        "refund_amount": float(refund_amt),
+        "refund_id": refund_id
+    }
+
+
+@router.post("/{order_id}/cancel")
+async def cancel_order(order_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+    """
+    Cancels an order and automatically processes pre-prep (90%) or post-prep (50% eligible items) refund.
+    """
+    stmt = (
+        select(Order)
+        .where(Order.id == order_id)
+        .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
+    )
+    order = (await db.execute(stmt)).scalar_one_or_none()
+    if not order:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+
+    res = await calculate_and_process_order_cancellation(db, order)
+    return res
+
+
+@router.post("/{order_id}/reschedule")
+async def reschedule_order(
+    order_id: uuid.UUID,
+    payload: dict,
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Reschedules a scheduled order to a new open slot before prep starts.
+    Requires payload: {"new_slot_start": "13:00", "new_slot_end": "13:30"}
+    """
+    stmt = (
+        select(Order)
+        .where(Order.id == order_id)
+        .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
+    )
+    order = (await db.execute(stmt)).scalar_one_or_none()
+    if not order:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+
+    if order.status not in (OrderStatus.scheduled, OrderStatus.scheduled_awaiting_payment, OrderStatus.confirmed):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cannot reschedule order currently in '{order.status.value}' state. Rescheduling is only allowed before preparation starts."
+        )
+
+    new_slot_start = payload.get("new_slot_start")
+    new_slot_end = payload.get("new_slot_end")
+    if not new_slot_start or not new_slot_end:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Missing new_slot_start or new_slot_end")
+
+    order.scheduled_slot_start = new_slot_start
+    order.scheduled_slot_end = new_slot_end
+
+    audit = AuditLog(
+        order_id=order.id,
+        staff_id=None,
+        action=f"rescheduled_{new_slot_start}_{new_slot_end}"
+    )
+    db.add(audit)
+    await db.commit()
+
+    manager.notify(order.shop_id, "refresh")
+
+    student_phone = order.phone_number or "+19876543210"
+    order_ref = order.order_number or str(order.id)[-6:].upper()
+    msg = f"Your order #{order_ref} has been successfully rescheduled to {new_slot_start} - {new_slot_end}!"
+    await send_whatsapp_message(student_phone, msg)
+
+    return {
+        "status": "rescheduled",
+        "order_id": str(order.id),
+        "scheduled_slot_start": new_slot_start,
+        "scheduled_slot_end": new_slot_end
     }

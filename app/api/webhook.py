@@ -4,20 +4,161 @@ import logging
 import hmac
 import hashlib
 import copy
-from datetime import datetime, timezone, timedelta
+import secrets
 from decimal import Decimal
+from datetime import datetime, timezone, timedelta, time
 from typing import Any, Tuple, Dict, Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Request, status, Query
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete
+from sqlalchemy import select, delete, func
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.events import manager
-from app.models import Area, SubArea, Shop, Category, MenuItem, Order, OrderStatus, OrderItem, ConversationState, AuditLog
+from app.models import Area, SubArea, Shop, Category, MenuItem, Order, OrderStatus, OrderItem, ConversationState, AuditLog, ItemSlotOverride
+from app.services.payment import calculate_checkout_amount, create_razorpay_payment_link
+
+SLOTS_GRID = [
+    ("09:00", "09:30"), ("09:30", "10:00"), ("10:00", "10:30"), ("10:30", "11:00"),
+    ("11:00", "11:30"), ("11:30", "12:00"), ("12:00", "12:30"), ("12:30", "13:00"),
+    ("13:00", "13:30"), ("13:30", "14:00"), ("14:00", "14:30"), ("14:30", "15:00"),
+    ("15:00", "15:30"), ("15:30", "16:00"), ("16:00", "16:30"), ("16:30", "17:00")
+]
+
+def parse_time_to_minutes(text_str: str) -> int | None:
+    text = text_str.strip().lower()
+    m = re.search(r'(\d{1,2})(?::(\d{2}))?\s*(am|pm)?', text)
+    if not m:
+        return None
+    hours = int(m.group(1))
+    minutes = int(m.group(2)) if m.group(2) else 0
+    ampm = m.group(3)
+
+    if ampm == "pm" and hours < 12:
+        hours += 12
+    elif ampm == "am" and hours == 12:
+        hours = 0
+    elif not ampm and hours < 8:
+        hours += 12
+
+    return hours * 60 + minutes
+
+def find_nearest_open_slot(user_text: str, open_slots: list[tuple[str, str]]) -> tuple[str, str] | None:
+    input_mins = parse_time_to_minutes(user_text)
+    if input_mins is None or not open_slots:
+        return None
+
+    best_slot = None
+    min_diff = float("inf")
+
+    for slot_start, slot_end in open_slots:
+        start_mins = parse_time_to_minutes(slot_start)
+        if start_mins is not None:
+            diff = abs(start_mins - input_mins)
+            if diff < min_diff:
+                min_diff = diff
+                best_slot = (slot_start, slot_end)
+
+    return best_slot
+
+def format_slot_time_ampm(slot_time_24h: str) -> str:
+    try:
+        h, m = map(int, slot_time_24h.split(":"))
+        t = time(h, m)
+        return t.strftime("%I:%M %p").lstrip("0")
+    except Exception:
+        return slot_time_24h
+
+async def get_open_slots_for_cart(
+    db: AsyncSession,
+    shop_id: uuid.UUID,
+    active_items: dict,
+    target_date = None
+) -> list[tuple[str, str]]:
+    ist = timezone(timedelta(hours=5, minutes=30))
+    now_ist = datetime.now(ist)
+    if target_date is None:
+        target_date = now_ist.date()
+
+    is_today = (target_date == now_ist.date())
+
+    item_ids = []
+    for k, entry in active_items.items():
+        if isinstance(entry, dict) and "menu_item_id" in entry:
+            try:
+                item_ids.append(uuid.UUID(entry["menu_item_id"]))
+            except ValueError:
+                pass
+
+    if not item_ids:
+        return []
+
+    menu_items_res = await db.execute(select(MenuItem).where(MenuItem.id.in_(item_ids)))
+    menu_items_map = {mi.id: mi for mi in menu_items_res.scalars().all()}
+
+    overrides_res = await db.execute(
+        select(ItemSlotOverride).where(ItemSlotOverride.menu_item_id.in_(item_ids))
+    )
+    overrides_map = {(o.menu_item_id, o.slot_start_time): o.override_capacity for o in overrides_res.scalars().all()}
+
+    start_dt = datetime.combine(target_date, time.min, tzinfo=timezone.utc)
+    end_dt = datetime.combine(target_date, time.max, tzinfo=timezone.utc)
+
+    stmt_bookings = (
+        select(Order.scheduled_slot_start, OrderItem.menu_item_id, func.sum(OrderItem.qty))
+        .join(OrderItem, Order.id == OrderItem.order_id)
+        .where(
+            Order.shop_id == shop_id,
+            Order.scheduled_date >= start_dt,
+            Order.scheduled_date <= end_dt,
+            Order.status.in_([
+                OrderStatus.scheduled,
+                OrderStatus.scheduled_awaiting_payment,
+                OrderStatus.confirmed,
+                OrderStatus.preparing,
+                OrderStatus.ready,
+                OrderStatus.picked_up
+            ])
+        )
+        .group_by(Order.scheduled_slot_start, OrderItem.menu_item_id)
+    )
+    bookings_res = await db.execute(stmt_bookings)
+    bookings_map = {(r[0], r[1]): int(r[2]) for r in bookings_res.all()}
+
+    open_slots = []
+    for slot_start, slot_end in SLOTS_GRID:
+        if is_today:
+            slot_mins = parse_time_to_minutes(slot_start)
+            now_mins = now_ist.hour * 60 + now_ist.minute
+            if slot_mins <= (now_mins + 15):
+                continue
+
+        slot_is_open = True
+        for k, entry in active_items.items():
+            mi_id = uuid.UUID(entry["menu_item_id"])
+            requested_qty = int(entry.get("qty", 1))
+            mi = menu_items_map.get(mi_id)
+            if not mi:
+                continue
+
+            if (mi_id, slot_start) in overrides_map:
+                max_cap = overrides_map[(mi_id, slot_start)]
+            else:
+                max_cap = mi.default_slot_capacity
+
+            if max_cap is not None:
+                already_booked = bookings_map.get((slot_start, mi_id), 0)
+                if (already_booked + requested_qty) > max_cap:
+                    slot_is_open = False
+                    break
+
+        if slot_is_open:
+            open_slots.append((slot_start, slot_end))
+
+    return open_slots
 
 from app.services.whatsapp import (
     send_whatsapp_message, 
@@ -154,21 +295,18 @@ async def handle_welcome_flow(phone_number: str, db: AsyncSession) -> str:
         await send_whatsapp_message(phone_number, reply)
         return reply
 
-    reply = "Welcome to Tap N Tray!\n"
-    reply += "\nSelect an Area by replying with its number:\n\n"
-    for idx, area in enumerate(areas, 1):
-        reply += f"{idx}. {area.name}\n"
+    reply = "Welcome to Tap N Tray!\n\nHow would you like to order today?\n\n1. Order Now (Instant)\n2. Schedule for Later (Select Slot)"
 
     state_stmt = select(ConversationState).where(ConversationState.phone_number == phone_number)
     state = (await db.execute(state_stmt)).scalar_one_or_none()
 
     if state:
-        state.current_step = "awaiting_area"
+        state.current_step = "awaiting_mode"
         state.selected_area_id = None
         state.selected_sub_area_id = None
         state.selected_shop_id = None
         state.selected_category_id = None
-        state.cart_json = None
+        state.cart_json = {}
         state.updated_at = datetime.now(timezone.utc)
         flag_modified(state, "updated_at")
         flag_modified(state, "current_step")
@@ -180,12 +318,12 @@ async def handle_welcome_flow(phone_number: str, db: AsyncSession) -> str:
     else:
         state = ConversationState(
             phone_number=phone_number,
-            current_step="awaiting_area",
+            current_step="awaiting_mode",
             selected_area_id=None,
             selected_sub_area_id=None,
             selected_shop_id=None,
             selected_category_id=None,
-            cart_json=None,
+            cart_json={},
             updated_at=datetime.now(timezone.utc)
         )
         db.add(state)
@@ -343,8 +481,43 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
     current_step = state.current_step
 
+    # --- STEP 0: AWAITING MODE ---
+    if current_step == "awaiting_mode":
+        if clean_text in ("1", "1.", "order now", "instant"):
+            ordering_mode = "instant"
+        elif clean_text in ("2", "2.", "schedule for later", "schedule", "later"):
+            ordering_mode = "scheduled"
+        else:
+            reply = "Invalid choice. Please reply:\n1. Order Now (Instant)\n2. Schedule for Later (Select Slot)"
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        cart = copy.deepcopy(state.cart_json or {})
+        cart["ordering_mode"] = ordering_mode
+        state.cart_json = cart
+        flag_modified(state, "cart_json")
+
+        stmt = select(Area).where(Area.is_active == True).order_by(Area.name)
+        areas = (await db.execute(stmt)).scalars().all()
+
+        if not areas:
+            reply = "Welcome to Tap N Tray! Currently, there are no active areas on campus."
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        mode_hdr = "Schedule Order - " if ordering_mode == "scheduled" else ""
+        reply = f"{mode_hdr}Select an Area by replying with its number:\n\n"
+        for idx, area in enumerate(areas, 1):
+            reply += f"{idx}. {area.name}\n"
+
+        state.current_step = "awaiting_area"
+        flag_modified(state, "current_step")
+        await db.commit()
+        await send_whatsapp_message(phone_number, reply)
+        return {"status": "ok", "response": reply}
+
     # --- STEP 1: AWAITING AREA ---
-    if current_step == "awaiting_area":
+    elif current_step == "awaiting_area":
         stmt = select(Area).where(Area.is_active == True).order_by(Area.name)
         areas = (await db.execute(stmt)).scalars().all()
 
@@ -544,6 +717,36 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                 await send_whatsapp_message(phone_number, reply)
                 return {"status": "ok", "response": reply}
 
+            ordering_mode = cart.get("ordering_mode", "instant")
+
+            if ordering_mode == "scheduled":
+                ist = timezone(timedelta(hours=5, minutes=30))
+                today_date = datetime.now(ist).date()
+                open_slots = await get_open_slots_for_cart(db, state.selected_shop_id, active_items, target_date=today_date)
+
+                if not open_slots:
+                    reply = "Sorry, all pickup slots for today are currently at full capacity for your selected items! You can reply 'hi' to start over or select another shop."
+                    await send_whatsapp_message(phone_number, reply)
+                    return {"status": "ok", "response": reply}
+
+                cart["open_slots"] = open_slots
+                cart["scheduled_date_str"] = today_date.strftime("%Y-%m-%d")
+                state.cart_json = copy.deepcopy(cart)
+                state.current_step = "awaiting_slot_selection"
+                flag_modified(state, "cart_json")
+                flag_modified(state, "current_step")
+                await db.commit()
+
+                reply = f"Available 30-minute pickup slots for today ({today_date.strftime('%d %b %Y')}):\n\n"
+                for idx, (s_start, s_end) in enumerate(open_slots, 1):
+                    s_fmt = f"{format_slot_time_ampm(s_start)} - {format_slot_time_ampm(s_end)}"
+                    reply += f"{idx}. {s_fmt}\n"
+
+                reply += "\nReply with the slot number, or reply with a specific time (e.g. '1:15' or '13:15')."
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            # Instant order flow
             next_num = await get_next_order_number(db, state.selected_shop_id)
             new_order = Order(
                 student_reg_no="PLACEHOLDER_REG_NO",
@@ -870,6 +1073,100 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         await send_whatsapp_message(phone_number, reply)
         return {"status": "ok", "response": reply}
 
+    # --- STEP 8: AWAITING SLOT SELECTION ---
+    elif current_step == "awaiting_slot_selection":
+        cart = copy.deepcopy(state.cart_json or {})
+        open_slots = cart.get("open_slots", [])
+        active_items = cart.get("items", {})
+
+        if not active_items:
+            reply = "Your cart is empty! Reply 'hi' to start over."
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        selected_slot = None
+        selection = parse_item_selection(message_text)
+
+        if selection and 1 <= selection[0] <= len(open_slots):
+            selected_slot = open_slots[selection[0] - 1]
+        else:
+            selected_slot = find_nearest_open_slot(message_text, open_slots)
+
+        if not selected_slot:
+            reply = "Could not match a valid open slot. Please reply with a slot number from the list, or a time like '1:15' or '13:15':\n\n"
+            for idx, (s_start, s_end) in enumerate(open_slots, 1):
+                s_fmt = f"{format_slot_time_ampm(s_start)} - {format_slot_time_ampm(s_end)}"
+                reply += f"{idx}. {s_fmt}\n"
+            await send_whatsapp_message(phone_number, reply)
+            return {"status": "ok", "response": reply}
+
+        slot_start, slot_end = selected_slot
+        today_date_str = cart.get("scheduled_date_str", datetime.now(timezone.utc).strftime("%Y-%m-%d"))
+        try:
+            scheduled_date_obj = datetime.strptime(today_date_str, "%Y-%m-%d")
+        except Exception:
+            scheduled_date_obj = datetime.now(timezone.utc)
+
+        next_num = await get_next_order_number(db, state.selected_shop_id)
+        new_order = Order(
+            student_reg_no="PLACEHOLDER_REG_NO",
+            phone_number=phone_number,
+            shop_id=state.selected_shop_id,
+            status=OrderStatus.scheduled_awaiting_payment,
+            order_number=next_num,
+            pickup_token=secrets.token_urlsafe(32),
+            scheduled_date=scheduled_date_obj,
+            scheduled_slot_start=slot_start,
+            scheduled_slot_end=slot_end,
+            reminder_sent=False
+        )
+        db.add(new_order)
+        await db.flush()
+
+        placement_audit = AuditLog(
+            order_id=new_order.id,
+            staff_id=None,
+            action="scheduled_booked"
+        )
+        db.add(placement_audit)
+
+        item_total = Decimal("0.00")
+        for item_key, entry in active_items.items():
+            item_uuid = uuid.UUID(entry["menu_item_id"])
+            p_val = Decimal(str(entry["price"]))
+            q_val = int(entry["qty"])
+            item_total += p_val * q_val
+            order_item = OrderItem(
+                order_id=new_order.id,
+                menu_item_id=item_uuid,
+                variant_name=entry.get("variant_name"),
+                qty=q_val,
+                price_at_order_time=p_val
+            )
+            db.add(order_item)
+
+        checkout_amount = calculate_checkout_amount(item_total)
+        link_id, short_url = await create_razorpay_payment_link(
+            order_id=new_order.id,
+            item_total=item_total,
+            checkout_amount=checkout_amount,
+            phone_number=phone_number
+        )
+        new_order.razorpay_payment_link_id = link_id
+        new_order.checkout_amount = checkout_amount
+
+        await db.delete(state)
+        await db.commit()
+
+        slot_fmt = f"{format_slot_time_ampm(slot_start)} - {format_slot_time_ampm(slot_end)}"
+        reply = (
+            f"Your scheduled order #{new_order.order_number} for slot {slot_fmt} is booked!\n"
+            f"Total: Rs. {item_total:.2f} + Payment Processing Fee = Rs. {checkout_amount:.2f}\n"
+            f"Pay: {short_url} (expires in {settings.PAYMENT_WINDOW_MINUTES} mins)"
+        )
+        await send_whatsapp_message(phone_number, reply)
+        return {"status": "ok", "response": reply}
+
     return {"status": "ok"}
 
 
@@ -959,10 +1256,11 @@ async def razorpay_webhook(
         logger.warning(f"No matching order found for Razorpay webhook: plink_id={plink_id}, ref_id={ref_id}")
         return {"status": "ok", "detail": "Order not found"}
         
-    if order.status != OrderStatus.awaiting_payment:
+    if order.status not in (OrderStatus.awaiting_payment, OrderStatus.scheduled_awaiting_payment):
         return {"status": "ok", "detail": f"Order status is {order.status.value}, ignored"}
         
-    order.status = OrderStatus.confirmed
+    is_scheduled = (order.status == OrderStatus.scheduled_awaiting_payment)
+    order.status = OrderStatus.scheduled if is_scheduled else OrderStatus.confirmed
     
     audit = AuditLog(
         order_id=order.id,
@@ -977,7 +1275,11 @@ async def razorpay_webhook(
     
     student_phone = order.phone_number or "+19876543210"
     order_ref = order.order_number or str(order.id)[-6:].upper()
-    msg = f"Your payment has been successfully verified! Your order #{order_ref} is now confirmed and being prepared."
+    if is_scheduled:
+        slot_fmt = f"{format_slot_time_ampm(order.scheduled_slot_start)} - {format_slot_time_ampm(order.scheduled_slot_end)}"
+        msg = f"Your payment has been successfully verified! Your scheduled order #{order_ref} for {slot_fmt} is confirmed."
+    else:
+        msg = f"Your payment has been successfully verified! Your order #{order_ref} is now confirmed and being prepared."
     await send_whatsapp_message(student_phone, msg)
     
-    return {"status": "ok", "detail": "Payment confirmed successfully"}
+    return {"status": "ok", "message": "Payment verified and order status updated"}

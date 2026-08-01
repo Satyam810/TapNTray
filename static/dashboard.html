@@ -106,6 +106,7 @@
     <!-- Tab Bar -->
     <div class="tab-bar">
       <button class="tab-btn active" data-tab="tab-orders" id="tab-btn-orders"><i data-lucide="list-todo"></i> Live Orders</button>
+      <button class="tab-btn" data-tab="tab-preorders" id="tab-btn-preorders"><i data-lucide="calendar-clock"></i> Pre-Orders</button>
       <button class="tab-btn" data-tab="tab-analytics" id="tab-btn-analytics"><i data-lucide="bar-chart-3"></i> Analytics</button>
       <button class="tab-btn" data-tab="tab-audit" id="tab-btn-audit"><i data-lucide="history"></i> Audit Log</button>
       <button class="tab-btn" data-tab="tab-menu" id="tab-btn-menu"><i data-lucide="utensils-crosses"></i> Menu Management</button>
@@ -151,6 +152,16 @@
             <!-- Skeletons will show initially -->
           </div>
         </div>
+      </div>
+    <!-- Tab: Pre-Orders (Scheduled) -->
+    <div class="tab-content" id="tab-preorders">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <h3 style="font-weight: 700; font-size: 1.25rem;"><i data-lucide="calendar-clock" class="icon-green"></i> Today's Scheduled Pre-Orders</h3>
+        <button class="btn btn-primary" onclick="loadPreOrders()" style="width: auto; height: 36px; padding: 0 16px; font-size: 0.85rem;"><i data-lucide="refresh-cw"></i> Refresh Slots</button>
+      </div>
+
+      <div id="preorders-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px;">
+        <!-- Aggregated slots will render here -->
       </div>
     </div>
 
@@ -833,11 +844,81 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.classList.add('active');
     document.getElementById(btn.dataset.tab).classList.add('active');
 
+    if (btn.dataset.tab === 'tab-preorders') loadPreOrders();
     if (btn.dataset.tab === 'tab-analytics') loadAnalytics();
     if (btn.dataset.tab === 'tab-audit') loadAuditLog();
     if (btn.dataset.tab === 'tab-menu') loadMenuItems();
   });
 });
+
+// ── Pre-Orders Aggregation ────────────────────────────────
+
+async function loadPreOrders() {
+  const container = document.getElementById('preorders-grid');
+  if (!container) return;
+  container.innerHTML = '<div style="color: var(--text-muted); padding: 24px;">Loading pre-orders...</div>';
+
+  try {
+    const resp = await apiFetch('/orders/scheduled/aggregated');
+    if (!resp.ok) {
+      container.innerHTML = '<div class="empty-state"><p>Failed to load pre-orders</p></div>';
+      return;
+    }
+
+    const slots = await resp.json();
+    const activeSlots = slots.filter(s => s.total_orders > 0);
+
+    if (activeSlots.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state" style="grid-column: 1 / -1;">
+          <div class="empty-icon"><i data-lucide="calendar-off"></i></div>
+          <p>No pre-orders scheduled for today</p>
+        </div>
+      `;
+      lucide.createIcons();
+      return;
+    }
+
+    container.innerHTML = activeSlots.map(slot => {
+      const itemLines = Object.entries(slot.item_aggregates).map(([item, qty]) => `
+        <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 0.9rem;">
+          <span style="font-weight: 600; color: var(--text-primary);">${escHtml(item)}</span>
+          <span style="font-weight: 700; color: var(--accent);">${qty}×</span>
+        </div>
+      `).join('');
+
+      return `
+        <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+            <span style="font-weight: 800; font-size: 1rem; color: var(--accent);">${formatSlotLabel(slot.slot_start, slot.slot_end)}</span>
+            <span class="badge badge-green">${slot.total_orders} order${slot.total_orders > 1 ? 's' : ''}</span>
+          </div>
+          <div style="margin-bottom: 12px;">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 6px;">Kitchen Prep Aggregates:</div>
+            ${itemLines}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    lucide.createIcons();
+  } catch (err) {
+    container.innerHTML = '<div class="empty-state"><p>Error loading pre-orders</p></div>';
+  }
+}
+
+function formatSlotLabel(sStart, sEnd) {
+  return `${formatTimeAmPm(sStart)} - ${formatTimeAmPm(sEnd)}`;
+}
+
+function formatTimeAmPm(timeStr) {
+  try {
+    const [h, m] = timeStr.split(':').map(Number);
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    const hour12 = h % 12 || 12;
+    return `${hour12}:${m < 10 ? '0' : ''}${m} ${ampm}`;
+  } catch (e) { return timeStr; }
+}
 
 // ── Analytics ────────────────────────────────────────────
 

@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from sqlalchemy import String, DateTime, ForeignKey, Enum, Numeric, Integer
+from sqlalchemy import String, DateTime, Date, ForeignKey, Enum, Numeric, Integer, Boolean
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text, func
@@ -48,6 +48,13 @@ class Order(Base):
 
     order_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
     pickup_token: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
+
+    # Advanced Scheduling & Refunds fields
+    scheduled_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    scheduled_slot_start: Mapped[str | None] = mapped_column(String(10), nullable=True, index=True)
+    scheduled_slot_end: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    reminder_sent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    refund_amount: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
 
     # Relationships
     shop: Mapped["Shop"] = relationship(back_populates="orders")

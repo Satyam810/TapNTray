@@ -12,6 +12,7 @@ from app.models.audit_log import AuditLog
 from app.models.conversation_state import ConversationState
 from app.models.admin import AdminUser
 from app.models.rate_limit import RateLimitAttempt
+from app.models.item_slot_override import ItemSlotOverride
 
 __all__ = [
     "Base",
@@ -28,4 +29,5 @@ __all__ = [
     "ConversationState",
     "AdminUser",
     "RateLimitAttempt",
+    "ItemSlotOverride",
 ]

@@ -33,25 +33,26 @@
       </details>
     </div>
 
-    <h2>1. Cancellations</h2>
+    <h2>1. Cancellations & Scheduled Order Policy</h2>
     <ul>
-      <li><strong>By Customer:</strong> Orders can be cancelled at any time before the shop accepts the order. Once the vendor accepts the order, it goes into preparation, and cancellations are no longer permitted.</li>
-      <li><strong>By Vendor:</strong> The food outlet/shop reserves the right to reject/cancel any order due to stock unavailability, preparation queue limits, or operational constraints.</li>
-      <li><strong>Auto-Expiration:</strong> If a vendor does not accept a pending order within 2 minutes, or if payment is not completed within 3 minutes of acceptance, the order is automatically cancelled by the system.</li>
+      <li><strong>Pre-Preparation Cancellation (90% Refund):</strong> Scheduled orders cancelled before preparation starts (while in <code>scheduled</code> or <code>confirmed</code> state) automatically receive an immediate <strong>90% refund</strong>. The remaining 10% covers payment gateway processing fees.</li>
+      <li><strong>Post-Preparation Cancellation (50% Eligible-Item Refund):</strong> Scheduled orders cancelled after food preparation has started (while in <code>preparing</code> or <code>ready</code> state) automatically receive a <strong>50% refund on items marked as refund-eligible</strong> by the vendor. Non-eligible perishable items receive a 0% refund once preparation begins.</li>
+      <li><strong>Pickup Abandonment / No-Show Policy:</strong> Orders not collected within the 30-minute pickup window after being marked ready will be automatically marked as unclaimed/abandoned. Abandoned scheduled orders automatically receive a <strong>50% refund on eligible items</strong>, adhering to our post-preparation policy.</li>
+      <li><strong>Instant Orders:</strong> Instant orders can be cancelled prior to vendor acceptance. Once accepted by the outlet, instant orders enter immediate preparation and cannot be cancelled.</li>
+      <li><strong>Auto-Expiration:</strong> If a vendor does not accept an instant pending order within 2 minutes, or if payment is not completed within 3 minutes, the order is automatically cancelled without any charge.</li>
     </ul>
 
-    <h2>2. Refunds</h2>
+    <h2>2. Automated & Instant Refunds</h2>
     <ul>
-      <li>If an order is rejected or cancelled by the vendor, or fails to prepare, any amount charged will be reviewed and refunded manually by our team.</li>
-      <li>If payment is deducted for an order that auto-expired or failed to process, a full refund will be manually initiated by our team.</li>
-      <li>All refunds are processed directly back to your original payment method (bank account, UPI, card, or wallet) used at the time of purchase.</li>
+      <li>All scheduled order cancellations and no-show refunds are calculated and processed <strong>100% automatically via Razorpay</strong> directly to your original payment method.</li>
+      <li>For rejected or cancelled instant orders, a full refund of 100% is automatically credited back to your original account.</li>
     </ul>
 
     <h2>3. Refund Timelines</h2>
-    <p>Once a manual refund request is approved and initiated by our team, it typically takes <strong>5 to 7 business days</strong> to reflect in your bank account, depending on your bank's processing cycles.</p>
+    <p>Once an automated or manual refund is initiated, it typically takes <strong>5 to 7 business days</strong> to reflect in your bank account or UPI handle, depending on your issuing bank's processing cycles.</p>
 
     <h2>4. Contact Us</h2>
-    <p>If you experience any issues or have not received your refund after 7 business days, please contact us at <strong>team.satyamvatsa@gmail.com</strong> with your order reference ID.</p>
+    <p>If you experience any issues or have questions regarding a refund, please contact us at <strong>team.satyamvatsa@gmail.com</strong> with your order reference number.</p>
 
     <a href="/" class="back-link">← Back to Home</a>
   </div>

@@ -46,6 +46,13 @@ class MenuItem(Base):
         index=True
     )
     prep_time_minutes: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    default_slot_capacity: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    refund_eligible_after_prep: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -62,3 +69,4 @@ class MenuItem(Base):
     shop: Mapped["Shop"] = relationship(back_populates="menu_items")
     category: Mapped[Optional["Category"]] = relationship(back_populates="menu_items")
     order_items: Mapped[list["OrderItem"]] = relationship(back_populates="menu_item")
+    slot_overrides: Mapped[list["ItemSlotOverride"]] = relationship(back_populates="menu_item", cascade="all, delete-orphan")

@@ -8,6 +8,8 @@ class MenuItemBase(BaseModel):
     current_price: Decimal = Field(..., gt=0)
     is_active: bool = True
     prep_time_minutes: int | None = Field(None, ge=1, le=120)
+    default_slot_capacity: int | None = Field(None, ge=1, le=500)
+    refund_eligible_after_prep: bool = False
 
 class MenuItemCreate(MenuItemBase):
     pass
@@ -17,6 +19,8 @@ class MenuItemUpdate(BaseModel):
     current_price: Decimal | None = Field(None, gt=0)
     is_active: bool | None = None
     prep_time_minutes: int | None = Field(None, ge=1, le=120)
+    default_slot_capacity: int | None = Field(None, ge=1, le=500)
+    refund_eligible_after_prep: bool | None = None
 
 class MenuItemResponse(MenuItemBase):
     id: UUID

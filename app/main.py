@@ -70,7 +70,7 @@ async def auto_expire_orders():
  
             # 2. Payment Window Expiry Check
             stmt_payment = select(Order).where(
-                Order.status == OrderStatus.awaiting_payment,
+                Order.status.in_([OrderStatus.awaiting_payment, OrderStatus.scheduled_awaiting_payment]),
                 Order.updated_at < cutoff_payment
             )
             res_payment = await db.execute(stmt_payment)
@@ -125,8 +125,66 @@ async def auto_expire_orders():
                 
             if abandoned_orders:
                 print(f"Auto-marked {len(abandoned_orders)} ready orders as abandoned.")
-                
-            if expired_vendor_orders or expired_payment_orders or abandoned_orders:
+
+            # 4. Scheduled Orders Auto-Activation (~20 min before slot start)
+            ist = timezone(timedelta(hours=5, minutes=30))
+            now_ist = datetime.now(ist)
+            
+            stmt_sched = select(Order).where(
+                Order.status == OrderStatus.scheduled,
+                Order.scheduled_slot_start.is_not(None)
+            )
+            sched_res = await db.execute(stmt_sched)
+            scheduled_orders = sched_res.scalars().all()
+            
+            auto_activated_count = 0
+            for order in scheduled_orders:
+                try:
+                    h, m = map(int, order.scheduled_slot_start.split(":"))
+                    sched_date = order.scheduled_date.date() if hasattr(order.scheduled_date, "date") else order.scheduled_date
+                    slot_start_dt = datetime.combine(sched_date, datetime.min.time().replace(hour=h, minute=m), tzinfo=ist)
+                    
+                    if now_ist >= (slot_start_dt - timedelta(minutes=20)):
+                        order.status = OrderStatus.confirmed
+                        audit = AuditLog(
+                            order_id=order.id,
+                            staff_id=None,
+                            action="auto_activated_prep"
+                        )
+                        db.add(audit)
+                        manager.notify(order.shop_id, "refresh")
+                        auto_activated_count += 1
+                except Exception as e:
+                    print(f"Error checking auto-activation for order {order.id}: {e}")
+
+            if auto_activated_count > 0:
+                print(f"Auto-activated {auto_activated_count} scheduled orders into confirmed preparing state.")
+
+            # 5. Scheduled Student Reminder (~10 min before slot start)
+            stmt_remind = select(Order).where(
+                Order.status.in_([OrderStatus.scheduled, OrderStatus.confirmed, OrderStatus.preparing, OrderStatus.ready]),
+                Order.reminder_sent == False,
+                Order.scheduled_slot_start.is_not(None)
+            )
+            remind_res = await db.execute(stmt_remind)
+            remind_orders = remind_res.scalars().all()
+
+            for order in remind_orders:
+                try:
+                    h, m = map(int, order.scheduled_slot_start.split(":"))
+                    sched_date = order.scheduled_date.date() if hasattr(order.scheduled_date, "date") else order.scheduled_date
+                    slot_start_dt = datetime.combine(sched_date, datetime.min.time().replace(hour=h, minute=m), tzinfo=ist)
+
+                    if now_ist >= (slot_start_dt - timedelta(minutes=10)):
+                        order.reminder_sent = True
+                        student_phone = order.phone_number or "+19876543210"
+                        order_ref = order.order_number or str(order.id)[-6:].upper()
+                        msg = f"Reminder: Your scheduled order #{order_ref} for slot {order.scheduled_slot_start}-{order.scheduled_slot_end} will be ready soon!"
+                        await send_whatsapp_message(student_phone, msg)
+                except Exception as e:
+                    print(f"Error checking reminder for order {order.id}: {e}")
+
+            if expired_vendor_orders or expired_payment_orders or abandoned_orders or auto_activated_count > 0:
                 await db.commit()
                 
         except Exception as e:
