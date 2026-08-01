@@ -24,7 +24,8 @@ async def migrate_schema():
             "ALTER TABLE orders ADD COLUMN IF NOT EXISTS scheduled_slot_start VARCHAR(10);",
             "ALTER TABLE orders ADD COLUMN IF NOT EXISTS scheduled_slot_end VARCHAR(10);",
             "ALTER TABLE orders ADD COLUMN IF NOT EXISTS is_advance_scheduled BOOLEAN DEFAULT FALSE;",
-            "ALTER TABLE orders ADD COLUMN IF NOT EXISTS reminder_sent BOOLEAN DEFAULT FALSE;"
+            "ALTER TABLE orders ADD COLUMN IF NOT EXISTS reminder_sent BOOLEAN DEFAULT FALSE;",
+            "ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_amount NUMERIC(10, 2);"
         ]
         
         print("\n2. Executing column additions...")
