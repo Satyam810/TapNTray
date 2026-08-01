@@ -774,28 +774,52 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
                 if ordering_mode == "scheduled":
                     ist = timezone(timedelta(hours=5, minutes=30))
-                    today_date = datetime.now(ist).date()
-                    open_slots = await get_open_slots_for_cart(db, state.selected_shop_id, active_items, target_date=today_date)
+                    now_ist = datetime.now(ist)
+                    today_date = now_ist.date()
+                    tomorrow_date = today_date + timedelta(days=1)
 
-                    if not open_slots:
-                        reply = "Sorry, all pickup slots for today are currently at full capacity for your selected items! You can reply 'hi' to start over or select another shop."
+                    today_open_slots = await get_open_slots_for_cart(db, state.selected_shop_id, active_items, target_date=today_date)
+                    tomorrow_open_slots = await get_open_slots_for_cart(db, state.selected_shop_id, active_items, target_date=tomorrow_date)
+
+                    all_slots = []
+                    for s_start, s_end in today_open_slots:
+                        all_slots.append({
+                            "date_str": today_date.strftime("%Y-%m-%d"),
+                            "date_label": "Today",
+                            "slot_start": s_start,
+                            "slot_end": s_end
+                        })
+                    for s_start, s_end in tomorrow_open_slots:
+                        all_slots.append({
+                            "date_str": tomorrow_date.strftime("%Y-%m-%d"),
+                            "date_label": "Tomorrow",
+                            "slot_start": s_start,
+                            "slot_end": s_end
+                        })
+
+                    if not all_slots:
+                        reply = "Sorry, all pickup slots for today and tomorrow are currently at full capacity for your selected items! You can reply 'hi' to start over or select another shop."
                         await send_whatsapp_message(phone_number, reply)
                         return {"status": "ok", "response": reply}
 
-                    cart["open_slots"] = open_slots
-                    cart["scheduled_date_str"] = today_date.strftime("%Y-%m-%d")
+                    cart["open_slots_data"] = all_slots
                     state.cart_json = copy.deepcopy(cart)
                     state.current_step = "awaiting_slot_selection"
                     flag_modified(state, "cart_json")
                     flag_modified(state, "current_step")
                     await db.commit()
 
-                    reply = f"Available 30-minute pickup slots for today ({today_date.strftime('%d %b %Y')}):\n\n"
-                    for idx, (s_start, s_end) in enumerate(open_slots, 1):
-                        s_fmt = f"{format_slot_time_ampm(s_start)} - {format_slot_time_ampm(s_end)}"
+                    reply = "Available pickup slots:\n\n"
+                    current_label = None
+                    for idx, s_item in enumerate(all_slots, 1):
+                        if s_item["date_label"] != current_label:
+                            current_label = s_item["date_label"]
+                            d_fmt = today_date.strftime('%d %b') if current_label == "Today" else tomorrow_date.strftime('%d %b')
+                            reply += f"--- {current_label} ({d_fmt}) ---\n"
+                        s_fmt = f"{format_slot_time_ampm(s_item['slot_start'])} - {format_slot_time_ampm(s_item['slot_end'])}"
                         reply += f"{idx}. {s_fmt}\n"
 
-                    reply += "\nReply with the slot number, or reply with a specific time (e.g. '1:15' or '13:15')."
+                    reply += "\nReply with slot # (e.g. '1'), or reply with a specific time (e.g. '1:15' or '13:15')."
                     await send_whatsapp_message(phone_number, reply)
                     return {"status": "ok", "response": reply}
 
@@ -1094,31 +1118,50 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         # --- STEP 8: AWAITING SLOT SELECTION ---
         elif current_step == "awaiting_slot_selection":
             cart = copy.deepcopy(state.cart_json or {})
-            open_slots = cart.get("open_slots", [])
+            all_slots = cart.get("open_slots_data", [])
+            if not all_slots and "open_slots" in cart:
+                ist = timezone(timedelta(hours=5, minutes=30))
+                t_str = cart.get("scheduled_date_str", datetime.now(ist).strftime("%Y-%m-%d"))
+                all_slots = [{"date_str": t_str, "date_label": "Today", "slot_start": s[0], "slot_end": s[1]} for s in cart["open_slots"]]
+
             active_items = cart.get("items", {})
 
-            selected_slot = None
-            input_mins = parse_time_to_minutes(clean_text)
-            if input_mins is not None:
-                selected_slot = find_nearest_open_slot(input_mins, open_slots)
+            selected_slot_data = None
+            selection = parse_item_selection(message_text)
+            if selection and 1 <= selection[0] <= len(all_slots):
+                selected_slot_data = all_slots[selection[0] - 1]
             else:
-                selection = parse_item_selection(message_text)
-                if selection and 1 <= selection[0] <= len(open_slots):
-                    selected_slot = open_slots[selection[0] - 1]
+                input_mins = parse_time_to_minutes(clean_text)
+                if input_mins is not None and all_slots:
+                    best_item = None
+                    min_diff = float("inf")
+                    for s_item in all_slots:
+                        s_mins = parse_time_to_minutes(s_item["slot_start"])
+                        if s_mins is not None:
+                            diff = abs(s_mins - input_mins)
+                            if diff < min_diff:
+                                min_diff = diff
+                                best_item = s_item
+                    selected_slot_data = best_item
 
-            if not selected_slot:
+            if not selected_slot_data:
                 reply = "Invalid slot choice. Please reply with a valid slot number or a time like '1:15' or '13:15':\n\n"
-                for idx, (s_start, s_end) in enumerate(open_slots, 1):
-                    s_fmt = f"{format_slot_time_ampm(s_start)} - {format_slot_time_ampm(s_end)}"
+                current_label = None
+                for idx, s_item in enumerate(all_slots, 1):
+                    if s_item["date_label"] != current_label:
+                        current_label = s_item["date_label"]
+                        reply += f"--- {current_label} ---\n"
+                    s_fmt = f"{format_slot_time_ampm(s_item['slot_start'])} - {format_slot_time_ampm(s_item['slot_end'])}"
                     reply += f"{idx}. {s_fmt}\n"
                 await send_whatsapp_message(phone_number, reply)
                 return {"status": "ok", "response": reply}
 
-            slot_start, slot_end = selected_slot
+            slot_start = selected_slot_data["slot_start"]
+            slot_end = selected_slot_data["slot_end"]
+            date_str = selected_slot_data["date_str"]
 
-            today_date_str = cart.get("scheduled_date_str")
             try:
-                scheduled_date_obj = datetime.strptime(today_date_str, "%Y-%m-%d")
+                scheduled_date_obj = datetime.strptime(date_str, "%Y-%m-%d")
             except Exception:
                 scheduled_date_obj = datetime.now(timezone.utc)
 
