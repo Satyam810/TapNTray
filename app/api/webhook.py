@@ -515,9 +515,13 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         if states:
             state = states[0]
             if len(states) > 1:
-                for dup in states[1:]:
-                    await db.delete(dup)
-                await db.commit()
+                try:
+                    for dup in states[1:]:
+                        await db.delete(dup)
+                    await db.flush()
+                except Exception as ex:
+                    await db.rollback()
+                    logger.warning(f"Could not clean duplicate conversation states: {ex}")
         else:
             state = None
 
