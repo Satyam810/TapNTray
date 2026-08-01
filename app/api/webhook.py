@@ -852,12 +852,11 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
                     cart["open_slots_data"] = all_slots
                     
-                    state_obj = await db.get(ConversationState, state.id) if state else None
-                    if state_obj:
-                        state_obj.cart_json = copy.deepcopy(cart)
-                        state_obj.current_step = "awaiting_slot_selection"
-                        flag_modified(state_obj, "cart_json")
-                        flag_modified(state_obj, "current_step")
+                    if state:
+                        state.cart_json = copy.deepcopy(cart)
+                        state.current_step = "awaiting_slot_selection"
+                        flag_modified(state, "cart_json")
+                        flag_modified(state, "current_step")
                         await db.commit()
 
                     reply = "Available pickup slots:\n\n"
