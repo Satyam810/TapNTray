@@ -801,43 +801,9 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
         # --- STEP 5: AWAITING MENU SELECTION (WITH PAGINATION & VARIANT GROUPING) ---
         elif current_step == "awaiting_menu_selection":
-            cat_obj = await db.get(Category, state.selected_category_id)
-            cat_name = cat_obj.name if cat_obj else "Category"
-
-            menu_stmt = select(MenuItem).where(MenuItem.category_id == state.selected_category_id, MenuItem.is_active == True).order_by(MenuItem.name)
-            items = (await db.execute(menu_stmt)).scalars().all()
-
-            grouped_items = get_grouped_distinct_items(items)
-            total_pages = max(1, (len(grouped_items) + PAGE_SIZE - 1) // PAGE_SIZE)
-
             cart = copy.deepcopy(state.cart_json or {})
             if "items" not in cart:
                 cart["items"] = {}
-            current_page = cart.get("menu_page", 1)
-
-            # Handle 'next' / 'n' pagination command
-            if clean_text in ["next", "n"]:
-                if current_page < total_pages:
-                    current_page += 1
-                    cart["menu_page"] = current_page
-                    state.cart_json = cart
-                    flag_modified(state, "cart_json")
-                    await db.commit()
-                reply = render_menu_page(grouped_items, cat_name, current_page, total_pages)
-                await send_whatsapp_message(phone_number, reply)
-                return {"status": "ok", "response": reply}
-
-            # Handle 'prev' / 'p' pagination command
-            if clean_text in ["prev", "p"]:
-                if current_page > 1:
-                    current_page -= 1
-                    cart["menu_page"] = current_page
-                    state.cart_json = cart
-                    flag_modified(state, "cart_json")
-                    await db.commit()
-                reply = render_menu_page(grouped_items, cat_name, current_page, total_pages)
-                await send_whatsapp_message(phone_number, reply)
-                return {"status": "ok", "response": reply}
 
             # Handle 'done' command
             if clean_text == "done":
@@ -921,13 +887,18 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                 db.add(placement_audit)
 
                 for item_key, entry in active_items.items():
-                    item_uuid = uuid.UUID(entry["menu_item_id"])
+                    if not isinstance(entry, dict) or "menu_item_id" not in entry:
+                        continue
+                    try:
+                        item_uuid = uuid.UUID(entry["menu_item_id"])
+                    except (ValueError, TypeError):
+                        continue
                     order_item = OrderItem(
                         order_id=new_order.id,
                         menu_item_id=item_uuid,
                         variant_name=entry.get("variant_name"),
-                        qty=int(entry["qty"]),
-                        price_at_order_time=Decimal(str(entry["price"]))
+                        qty=int(entry.get("qty", 1)),
+                        price_at_order_time=Decimal(str(entry.get("price", 0)))
                     )
                     db.add(order_item)
 
@@ -937,6 +908,40 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                 manager.notify(new_order.shop_id, "refresh")
 
                 reply = "We have notified the vendor with your exact items and variants. You will receive a notification once the shop accepts your order."
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            cat_obj = await db.get(Category, state.selected_category_id)
+            cat_name = cat_obj.name if cat_obj else "Category"
+
+            menu_stmt = select(MenuItem).where(MenuItem.category_id == state.selected_category_id, MenuItem.is_active == True).order_by(MenuItem.name)
+            items = (await db.execute(menu_stmt)).scalars().all()
+
+            grouped_items = get_grouped_distinct_items(items)
+            total_pages = max(1, (len(grouped_items) + PAGE_SIZE - 1) // PAGE_SIZE)
+            current_page = cart.get("menu_page", 1)
+
+            # Handle 'next' / 'n' pagination command
+            if clean_text in ["next", "n"]:
+                if current_page < total_pages:
+                    current_page += 1
+                    cart["menu_page"] = current_page
+                    state.cart_json = cart
+                    flag_modified(state, "cart_json")
+                    await db.commit()
+                reply = render_menu_page(grouped_items, cat_name, current_page, total_pages)
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
+            # Handle 'prev' / 'p' pagination command
+            if clean_text in ["prev", "p"]:
+                if current_page > 1:
+                    current_page -= 1
+                    cart["menu_page"] = current_page
+                    state.cart_json = cart
+                    flag_modified(state, "cart_json")
+                    await db.commit()
+                reply = render_menu_page(grouped_items, cat_name, current_page, total_pages)
                 await send_whatsapp_message(phone_number, reply)
                 return {"status": "ok", "response": reply}
 
