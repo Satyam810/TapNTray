@@ -206,8 +206,35 @@ async def periodic_rate_limit_cleanup():
         except Exception as e:
             logger.error(f"Error in periodic rate limit cleanup: {e}")
 
+async def ensure_database_schema():
+    try:
+        from app.core.database import engine
+        from app.models.base import Base
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+            raw_sqls = [
+                "ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS default_slot_capacity INTEGER;",
+                "ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS refund_eligible_after_prep BOOLEAN DEFAULT TRUE;",
+                "ALTER TABLE orders ADD COLUMN IF NOT EXISTS scheduled_date TIMESTAMP WITH TIME ZONE;",
+                "ALTER TABLE orders ADD COLUMN IF NOT EXISTS scheduled_slot_start VARCHAR(10);",
+                "ALTER TABLE orders ADD COLUMN IF NOT EXISTS scheduled_slot_end VARCHAR(10);",
+                "ALTER TABLE orders ADD COLUMN IF NOT EXISTS is_advance_scheduled BOOLEAN DEFAULT FALSE;",
+                "ALTER TABLE orders ADD COLUMN IF NOT EXISTS reminder_sent BOOLEAN DEFAULT FALSE;"
+            ]
+            for sql in raw_sqls:
+                try:
+                    await conn.execute(text(sql))
+                except Exception as ex:
+                    logger.debug(f"Schema alter statement info: {ex}")
+        logger.info("Database schema synchronization completed successfully.")
+    except Exception as err:
+        logger.error(f"Error during database schema synchronization: {err}", exc_info=True)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Ensure database schema is synchronized on startup
+    await ensure_database_schema()
+
     # Initialize and start APScheduler on application startup
     scheduler = AsyncIOScheduler()
     scheduler.add_job(auto_expire_orders, "interval", seconds=30)
