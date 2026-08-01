@@ -126,7 +126,11 @@ async def get_open_slots_for_cart(
         .group_by(Order.scheduled_slot_start, OrderItem.menu_item_id)
     )
     bookings_res = await db.execute(stmt_bookings)
-    bookings_map = {(r[0], r[1]): int(r[2]) for r in bookings_res.all()}
+    bookings_map = {}
+    for r in bookings_res.all():
+        if r[0] and r[1]:
+            qty_val = int(r[2]) if r[2] is not None else 0
+            bookings_map[(r[0], r[1])] = qty_val
 
     open_slots = []
     for slot_start, slot_end in SLOTS_GRID:
@@ -138,7 +142,12 @@ async def get_open_slots_for_cart(
 
         slot_is_open = True
         for k, entry in active_items.items():
-            mi_id = uuid.UUID(entry["menu_item_id"])
+            if not isinstance(entry, dict) or "menu_item_id" not in entry:
+                continue
+            try:
+                mi_id = uuid.UUID(entry["menu_item_id"])
+            except (ValueError, TypeError):
+                continue
             requested_qty = int(entry.get("qty", 1))
             mi = menu_items_map.get(mi_id)
             if not mi:
