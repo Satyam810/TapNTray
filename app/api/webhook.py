@@ -11,7 +11,7 @@ from typing import Any, Tuple, Dict, Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Request, status, Query
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete, func
+from sqlalchemy import select, delete, func, cast, String
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -214,6 +214,35 @@ async def get_open_slots_for_cart(
             open_slots.append((slot_start, slot_end))
 
     return open_slots
+
+async def is_shop_has_scheduled_availability(db: AsyncSession, shop_id: uuid.UUID) -> bool:
+    """
+    Early Gatekeeper Check: Returns True if the shop has at least 1 open pickup slot
+    for today or tomorrow. Returns False if 100% fully booked.
+    """
+    try:
+        item_stmt = select(MenuItem.id).where(MenuItem.shop_id == shop_id, MenuItem.is_active == True)
+        items = (await db.execute(item_stmt)).scalars().all()
+        if not items:
+            return False
+        # Create a dummy cart entry with the shop's first item to check shop slot opening
+        dummy_cart = {str(items[0]): {"menu_item_id": str(items[0]), "qty": 1}}
+
+        ist = timezone(timedelta(hours=5, minutes=30))
+        now_ist = datetime.now(ist)
+        today_date = now_ist.date()
+        tomorrow_date = today_date + timedelta(days=1)
+
+        today_slots = await get_open_slots_for_cart(db, shop_id, dummy_cart, target_date=today_date)
+        tomorrow_slots = await get_open_slots_for_cart(db, shop_id, dummy_cart, target_date=tomorrow_date)
+
+        today_count = len(today_slots) if today_slots is not None else 0
+        tomorrow_count = len(tomorrow_slots) if tomorrow_slots is not None else 0
+
+        return (today_count + tomorrow_count) > 0
+    except Exception as ex:
+        logger.warning(f"Error checking shop scheduled availability: {ex}")
+        return True
 
 from app.services.whatsapp import (
     send_whatsapp_message, 
@@ -758,17 +787,30 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                 return {"status": "ok", "response": reply}
 
             selected_shop = shops[selection[0] - 1]
-            state.selected_shop_id = selected_shop.id
+            selected_shop_id = selected_shop.id
+            selected_shop_name = selected_shop.name
+            is_accepting = selected_shop.is_accepting_orders
+            state.selected_shop_id = selected_shop_id
             flag_modified(state, "selected_shop_id")
 
-            if not selected_shop.is_accepting_orders:
-                reply = f"Sorry, {selected_shop.name} is currently paused and not accepting new orders. Please select another shop:\n\n"
+            if not is_accepting:
+                reply = f"Sorry, {selected_shop_name} is currently paused and not accepting new orders. Please select another shop:\n\n"
                 for idx, shop in enumerate(shops, 1):
                     reply += f"{idx}. {shop.name}\n"
                 await send_whatsapp_message(phone_number, reply)
                 return {"status": "ok", "response": reply}
 
-            cat_stmt = select(Category).where(Category.shop_id == selected_shop.id, Category.is_active == True).order_by(Category.display_order, Category.name)
+            ordering_mode = (state.cart_json or {}).get("ordering_mode", "instant")
+            if ordering_mode == "scheduled":
+                has_avail = await is_shop_has_scheduled_availability(db, selected_shop_id)
+                if not has_avail:
+                    reply = f"Sorry, {selected_shop_name} has no open pickup slots available for scheduled orders today or tomorrow. Please select another shop:\n\n"
+                    for idx, shop in enumerate(shops, 1):
+                        reply += f"{idx}. {shop.name}\n"
+                    await send_whatsapp_message(phone_number, reply)
+                    return {"status": "ok", "response": reply}
+
+            cat_stmt = select(Category).where(Category.shop_id == selected_shop_id, Category.is_active == True).order_by(Category.display_order, Category.name)
             categories = (await db.execute(cat_stmt)).scalars().all()
 
             if not categories:
