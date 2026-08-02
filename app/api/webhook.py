@@ -800,6 +800,11 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             state.selected_shop_id = selected_shop_id
             flag_modified(state, "selected_shop_id")
 
+            cart = copy.deepcopy(state.cart_json or {})
+            cart["shop_id"] = str(selected_shop_id)
+            state.cart_json = cart
+            flag_modified(state, "cart_json")
+
             if not is_accepting:
                 reply = f"Sorry, {selected_shop_name} is currently paused and not accepting new orders. Please select another shop:\n\n"
                 for idx, shop in enumerate(shops, 1):
@@ -1342,15 +1347,23 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             date_str = selected_slot_data["date_str"]
 
             try:
-                scheduled_date_obj = datetime.strptime(date_str, "%Y-%m-%d")
+                dt_naive = datetime.strptime(date_str, "%Y-%m-%d")
+                scheduled_date_obj = dt_naive.replace(tzinfo=timezone.utc)
             except Exception:
                 scheduled_date_obj = datetime.now(timezone.utc)
 
-            next_num = await get_next_order_number(db, state.selected_shop_id)
+            shop_id_val = state.selected_shop_id if state else None
+            if not shop_id_val and "shop_id" in cart:
+                try:
+                    shop_id_val = uuid.UUID(str(cart["shop_id"]))
+                except (ValueError, TypeError):
+                    pass
+
+            next_num = await get_next_order_number(db, shop_id_val)
             new_order = Order(
                 student_reg_no="PLACEHOLDER_REG_NO",
                 phone_number=phone_number,
-                shop_id=state.selected_shop_id,
+                shop_id=shop_id_val,
                 status=OrderStatus.scheduled_awaiting_payment,
                 order_number=next_num,
                 pickup_token=secrets.token_urlsafe(32),
