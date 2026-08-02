@@ -215,19 +215,6 @@ async def ensure_database_schema():
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
 
-        autocommit_engine = engine.execution_options(isolation_level="AUTOCOMMIT")
-        async with autocommit_engine.connect() as conn:
-            enum_sqls = [
-                "ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'scheduled';",
-                "ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'scheduled_awaiting_payment';",
-                "ALTER TABLE orders ALTER COLUMN status TYPE VARCHAR(50) USING status::text;"
-            ]
-            for sql in enum_sqls:
-                try:
-                    await conn.execute(text(sql))
-                except Exception as ex:
-                    logger.debug(f"Enum alter statement info: {ex}")
-
             raw_sqls = [
                 """
                 CREATE TABLE IF NOT EXISTS item_slot_overrides (
@@ -246,13 +233,30 @@ async def ensure_database_schema():
                 "ALTER TABLE orders ADD COLUMN IF NOT EXISTS scheduled_slot_end VARCHAR(10);",
                 "ALTER TABLE orders ADD COLUMN IF NOT EXISTS is_advance_scheduled BOOLEAN DEFAULT FALSE;",
                 "ALTER TABLE orders ADD COLUMN IF NOT EXISTS reminder_sent BOOLEAN DEFAULT FALSE;",
-                "ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_amount NUMERIC(10, 2);"
+                "ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_amount NUMERIC(10, 2);",
+                "ALTER TABLE orders ALTER COLUMN status TYPE VARCHAR(50) USING status::text;"
             ]
             for sql in raw_sqls:
                 try:
                     await conn.execute(text(sql))
                 except Exception as ex:
-                    logger.debug(f"Schema alter statement info: {ex}")
+                    logger.info(f"Schema alter statement info: {ex}")
+
+        try:
+            autocommit_engine = engine.execution_options(isolation_level="AUTOCOMMIT")
+            async with autocommit_engine.connect() as conn:
+                for enum_sql in [
+                    "ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'scheduled';",
+                    "ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'scheduled_awaiting_payment';"
+                ]:
+                    try:
+                        await conn.execute(text(enum_sql))
+                    except Exception as ex:
+                        logger.debug(f"Enum alter statement info: {ex}")
+        except Exception:
+            pass
+
+        logger.info("Database schema check and migrations completed successfully.")
 
         logger.info("Database schema synchronization completed successfully.")
     except Exception as err:
