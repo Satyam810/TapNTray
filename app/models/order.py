@@ -25,7 +25,11 @@ class Order(Base):
         nullable=False,
         index=True
     )
-    status: Mapped[str] = mapped_column(String(50), nullable=False, default="pending_vendor", index=True)
+    status: Mapped[OrderStatus] = mapped_column(
+        Enum(OrderStatus, name="order_status"),
+        nullable=False,
+        index=True
+    )
     pickup_code: Mapped[str | None] = mapped_column(String, nullable=True)
     pickup_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     razorpay_payment_link_id: Mapped[str | None] = mapped_column(String, nullable=True)

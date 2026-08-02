@@ -245,16 +245,19 @@ async def ensure_database_schema():
                     logger.info(f"Schema alter statement info: {ex}")
 
         try:
-            autocommit_engine = engine.execution_options(isolation_level="AUTOCOMMIT")
-            async with autocommit_engine.connect() as conn:
+            async with engine.connect() as conn:
+                raw_conn = await conn.get_raw_connection()
+                driver_conn = raw_conn.driver_connection
                 for val in ['scheduled', 'scheduled_awaiting_payment']:
                     try:
-                        await conn.execute(text(f"ALTER TYPE order_status ADD VALUE '{val}';"))
-                    except Exception as ex:
-                        logger.info(f"Enum value '{val}' alter statement info: {ex}")
-            await autocommit_engine.dispose()
+                        await driver_conn.execute(f"ALTER TYPE order_status ADD VALUE IF NOT EXISTS '{val}';")
+                    except Exception:
+                        try:
+                            await driver_conn.execute(f"ALTER TYPE order_status ADD VALUE '{val}';")
+                        except Exception as ex:
+                            logger.info(f"Raw enum alter '{val}' info: {ex}")
         except Exception as ex:
-            logger.warning(f"Autocommit enum alter block info: {ex}")
+            logger.warning(f"Raw asyncpg enum alter block info: {ex}")
 
         await engine.dispose()
         logger.info("Database schema check and migrations completed successfully.")
