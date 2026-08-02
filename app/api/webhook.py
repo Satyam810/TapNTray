@@ -1399,7 +1399,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                 db.add(order_item)
 
             checkout_amount = calculate_checkout_amount(item_total)
-            short_url, link_id = await create_razorpay_payment_link(
+            link_id, short_url = await create_razorpay_payment_link(
                 order_id=new_order.id,
                 item_total=item_total,
                 checkout_amount=checkout_amount,

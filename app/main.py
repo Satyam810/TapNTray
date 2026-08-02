@@ -219,7 +219,8 @@ async def ensure_database_schema():
         async with autocommit_engine.connect() as conn:
             enum_sqls = [
                 "ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'scheduled';",
-                "ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'scheduled_awaiting_payment';"
+                "ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'scheduled_awaiting_payment';",
+                "ALTER TABLE orders ALTER COLUMN status TYPE VARCHAR(50) USING status::text;"
             ]
             for sql in enum_sqls:
                 try:

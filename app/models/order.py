@@ -26,7 +26,13 @@ class Order(Base):
         index=True
     )
     status: Mapped[OrderStatus] = mapped_column(
-        Enum(OrderStatus, name="order_status"),
+        Enum(
+            OrderStatus,
+            name="order_status",
+            values_callable=lambda x: [e.value for e in x],
+            native_enum=False,
+            length=50
+        ),
         nullable=False,
         index=True
     )
