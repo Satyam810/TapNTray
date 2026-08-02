@@ -78,10 +78,16 @@ async def get_open_slots_for_cart(
     active_items: dict,
     target_date = None
 ) -> list[tuple[str, str]]:
-    try:
-        await db.rollback()
-    except Exception:
-        pass
+    """
+    Returns available (slot_start, slot_end) time pairs for target_date (default today),
+    filtered by:
+    1. Past time slots (+15 min buffer) if target_date is today.
+    2. Per-item slot capacity limits (checking ItemSlotOverride or default capacity of 5).
+    Guaranteed transaction-safe: Uses primitive column queries and safe rollback handling.
+    """
+    if not shop_id or not active_items:
+        return []
+
     ist = timezone(timedelta(hours=5, minutes=30))
     now_ist = datetime.now(ist)
     if target_date is None:
@@ -89,22 +95,35 @@ async def get_open_slots_for_cart(
 
     is_today = (target_date == now_ist.date())
 
+    # Extract valid item UUIDs from cart
     item_ids = []
     for k, entry in active_items.items():
         if isinstance(entry, dict) and "menu_item_id" in entry:
             try:
-                item_ids.append(uuid.UUID(entry["menu_item_id"]))
-            except ValueError:
+                item_ids.append(uuid.UUID(str(entry["menu_item_id"])))
+            except (ValueError, TypeError):
                 pass
 
     if not item_ids:
         return []
 
-    menu_items_res = await db.execute(
-        select(MenuItem.id).where(MenuItem.id.in_(item_ids))
-    )
-    menu_items_map = {r[0]: 5 for r in menu_items_res.all() if r[0]}
+    # Map menu item IDs to default capacity (defaulting to 5) using primitive column select
+    menu_items_map = {}
+    try:
+        menu_stmt = select(MenuItem.id).where(MenuItem.id.in_(item_ids))
+        menu_res = await db.execute(menu_stmt)
+        for row in menu_res.all():
+            if row[0]:
+                menu_items_map[row[0]] = 5
+    except Exception as ex:
+        logger.warning(f"Could not load menu items in slot calculation: {ex}")
+        try:
+            await db.rollback()
+        except Exception:
+            pass
 
+    # Load slot overrides using primitive column select
+    overrides_map = {}
     try:
         overrides_stmt = select(
             ItemSlotOverride.menu_item_id,
@@ -112,14 +131,21 @@ async def get_open_slots_for_cart(
             ItemSlotOverride.override_capacity
         ).where(ItemSlotOverride.menu_item_id.in_(item_ids))
         overrides_res = await db.execute(overrides_stmt)
-        overrides_map = {(r[0], r[1]): r[2] for r in overrides_res.all() if r[0] and r[1]}
+        for row in overrides_res.all():
+            if row[0] and row[1]:
+                overrides_map[(row[0], row[1])] = row[2]
     except Exception as ex:
         logger.warning(f"Could not load item slot overrides: {ex}")
-        overrides_map = {}
+        try:
+            await db.rollback()
+        except Exception:
+            pass
 
+    # Load existing slot bookings using primitive column select & string status literals
     start_dt = datetime.combine(target_date, time.min, tzinfo=timezone.utc)
     end_dt = datetime.combine(target_date, time.max, tzinfo=timezone.utc)
 
+    bookings_map = {}
     try:
         stmt_bookings = (
             select(Order.scheduled_slot_start, OrderItem.menu_item_id, func.sum(OrderItem.qty))
@@ -140,14 +166,16 @@ async def get_open_slots_for_cart(
             .group_by(Order.scheduled_slot_start, OrderItem.menu_item_id)
         )
         bookings_res = await db.execute(stmt_bookings)
-        bookings_map = {}
         for r in bookings_res.all():
             if r[0] and r[1]:
                 qty_val = int(r[2]) if r[2] is not None else 0
                 bookings_map[(r[0], r[1])] = qty_val
     except Exception as ex:
         logger.warning(f"Could not load existing slot bookings: {ex}")
-        bookings_map = {}
+        try:
+            await db.rollback()
+        except Exception:
+            pass
 
     open_slots = []
     for slot_start, slot_end in SLOTS_GRID:
@@ -162,7 +190,7 @@ async def get_open_slots_for_cart(
             if not isinstance(entry, dict) or "menu_item_id" not in entry:
                 continue
             try:
-                mi_id = uuid.UUID(entry["menu_item_id"])
+                mi_id = uuid.UUID(str(entry["menu_item_id"]))
             except (ValueError, TypeError):
                 continue
             requested_qty = int(entry.get("qty", 1))
@@ -852,11 +880,14 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
                     cart["open_slots_data"] = all_slots
                     
-                    if state:
-                        state.cart_json = copy.deepcopy(cart)
-                        state.current_step = "awaiting_slot_selection"
-                        flag_modified(state, "cart_json")
-                        flag_modified(state, "current_step")
+                    state_stmt = select(ConversationState).where(ConversationState.phone_number == phone_number)
+                    state_res = await db.execute(state_stmt)
+                    current_state = state_res.scalars().first()
+                    if current_state:
+                        current_state.cart_json = copy.deepcopy(cart)
+                        current_state.current_step = "awaiting_slot_selection"
+                        flag_modified(current_state, "cart_json")
+                        flag_modified(current_state, "current_step")
                         await db.commit()
 
                     reply = "Available pickup slots:\n\n"
