@@ -234,7 +234,9 @@ async def ensure_database_schema():
                 "ALTER TABLE orders ADD COLUMN IF NOT EXISTS is_advance_scheduled BOOLEAN DEFAULT FALSE;",
                 "ALTER TABLE orders ADD COLUMN IF NOT EXISTS reminder_sent BOOLEAN DEFAULT FALSE;",
                 "ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_amount NUMERIC(10, 2);",
-                "ALTER TABLE orders ALTER COLUMN status TYPE VARCHAR(50) USING status::text;"
+                "ALTER TABLE orders ALTER COLUMN status DROP DEFAULT;",
+                "ALTER TABLE orders ALTER COLUMN status TYPE VARCHAR(50) USING status::text;",
+                "ALTER TABLE orders ALTER COLUMN status SET DEFAULT 'pending_vendor';"
             ]
             for sql in raw_sqls:
                 try:
