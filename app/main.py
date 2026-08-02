@@ -249,10 +249,12 @@ async def ensure_database_schema():
                     try:
                         await conn.execute(text(f"ALTER TYPE order_status ADD VALUE '{val}';"))
                     except Exception as ex:
-                        logger.debug(f"Enum value '{val}' alter statement info: {ex}")
+                        logger.info(f"Enum value '{val}' alter statement info: {ex}")
+            await autocommit_engine.dispose()
         except Exception as ex:
             logger.warning(f"Autocommit enum alter block info: {ex}")
 
+        await engine.dispose()
         logger.info("Database schema check and migrations completed successfully.")
 
         logger.info("Database schema synchronization completed successfully.")
