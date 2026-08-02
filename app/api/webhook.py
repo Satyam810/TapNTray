@@ -183,16 +183,17 @@ async def get_open_slots_for_cart(
 
     open_slots = []
     now_mins = now_ist.hour * 60 + now_ist.minute
-    if is_today and (now_mins >= (17 * 60) or now_mins < (7 * 60)):
-        # Between 5:00 PM and 7:00 AM (night/after hours), today has no active slots -> show ONLY tomorrow
+    if is_today and now_mins >= (17 * 60):
+        # After 5:00 PM, today's operating hours are over -> show ONLY tomorrow
         return []
 
     for slot_start, slot_end in SLOTS_GRID:
         if is_today:
             # During daytime operating hours (7 AM - 5 PM), filter out past slots (+15 min buffer)
-            slot_mins = parse_time_to_minutes(slot_start)
-            if slot_mins is not None and slot_mins <= (now_mins + 15):
-                continue
+            if now_mins >= (7 * 60):
+                slot_mins = parse_time_to_minutes(slot_start)
+                if slot_mins is not None and slot_mins <= (now_mins + 15):
+                    continue
 
         slot_is_open = True
         for k, entry in active_items.items():
@@ -222,8 +223,9 @@ async def get_open_slots_for_cart(
 
 async def is_shop_has_scheduled_availability(db: AsyncSession, shop_id: uuid.UUID) -> bool:
     """
-    Early Gatekeeper Check: Returns True if the shop has at least 1 open pickup slot
-    for today or tomorrow. Returns False if 100% fully booked.
+    Early Gatekeeper Check: Returns True if the shop has at least 1 open pickup slot.
+    Daytime (7 AM - 5 PM): Checks Today's remaining slots.
+    Nighttime (5 PM - 7 AM): Checks Tomorrow's slots.
     """
     try:
         item_stmt = select(MenuItem.id).where(MenuItem.shop_id == shop_id, MenuItem.is_active == True)
@@ -235,16 +237,16 @@ async def is_shop_has_scheduled_availability(db: AsyncSession, shop_id: uuid.UUI
 
         ist = timezone(timedelta(hours=5, minutes=30))
         now_ist = datetime.now(ist)
-        today_date = now_ist.date()
-        tomorrow_date = today_date + timedelta(days=1)
+        now_mins = now_ist.hour * 60 + now_ist.minute
+        is_night_time = (now_mins >= (17 * 60) or now_mins < (7 * 60))
 
-        today_slots = await get_open_slots_for_cart(db, shop_id, dummy_cart, target_date=today_date)
-        tomorrow_slots = await get_open_slots_for_cart(db, shop_id, dummy_cart, target_date=tomorrow_date)
+        if is_night_time:
+            target_dt = now_ist.date() + timedelta(days=1) if now_mins >= (17 * 60) else now_ist.date()
+        else:
+            target_dt = now_ist.date()
 
-        today_count = len(today_slots) if today_slots is not None else 0
-        tomorrow_count = len(tomorrow_slots) if tomorrow_slots is not None else 0
-
-        return (today_count + tomorrow_count) > 0
+        slots = await get_open_slots_for_cart(db, shop_id, dummy_cart, target_date=target_dt)
+        return len(slots or []) > 0
     except Exception as ex:
         logger.warning(f"Error checking shop scheduled availability: {ex}")
         return True
@@ -900,35 +902,39 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                 if ordering_mode == "scheduled":
                     ist = timezone(timedelta(hours=5, minutes=30))
                     now_ist = datetime.now(ist)
-                    today_date = now_ist.date()
-                    tomorrow_date = today_date + timedelta(days=1)
+                    now_mins = now_ist.hour * 60 + now_ist.minute
+                    is_night_time = (now_mins >= (17 * 60) or now_mins < (7 * 60))
 
                     shop_uuid = state.selected_shop_id if state else None
-                    today_open_slots = await get_open_slots_for_cart(db, shop_uuid, active_items, target_date=today_date)
-                    tomorrow_open_slots = await get_open_slots_for_cart(db, shop_uuid, active_items, target_date=tomorrow_date)
-
-                    if today_open_slots is None or tomorrow_open_slots is None:
-                        today_open_slots = today_open_slots or []
-                        tomorrow_open_slots = tomorrow_open_slots or []
-
                     all_slots = []
-                    for s_start, s_end in today_open_slots:
-                        all_slots.append({
-                            "date_str": today_date.strftime("%Y-%m-%d"),
-                            "date_label": "Today",
-                            "slot_start": s_start,
-                            "slot_end": s_end
-                        })
-                    for s_start, s_end in tomorrow_open_slots:
-                        all_slots.append({
-                            "date_str": tomorrow_date.strftime("%Y-%m-%d"),
-                            "date_label": "Tomorrow",
-                            "slot_start": s_start,
-                            "slot_end": s_end
-                        })
+
+                    if is_night_time:
+                        # Night time (5 PM to 7 AM): Show ONLY Tomorrow's slots
+                        target_date = now_ist.date() + timedelta(days=1) if now_mins >= (17 * 60) else now_ist.date()
+                        tomorrow_open_slots = await get_open_slots_for_cart(db, shop_uuid, active_items, target_date=target_date)
+                        if tomorrow_open_slots:
+                            for s_start, s_end in tomorrow_open_slots:
+                                all_slots.append({
+                                    "date_str": target_date.strftime("%Y-%m-%d"),
+                                    "date_label": "Tomorrow",
+                                    "slot_start": s_start,
+                                    "slot_end": s_end
+                                })
+                    else:
+                        # Day time (7 AM to 5 PM): Show ONLY Today's remaining slots
+                        target_date = now_ist.date()
+                        today_open_slots = await get_open_slots_for_cart(db, shop_uuid, active_items, target_date=target_date)
+                        if today_open_slots:
+                            for s_start, s_end in today_open_slots:
+                                all_slots.append({
+                                    "date_str": target_date.strftime("%Y-%m-%d"),
+                                    "date_label": "Today",
+                                    "slot_start": s_start,
+                                    "slot_end": s_end
+                                })
 
                     if not all_slots:
-                        reply = "Sorry, all pickup slots for today and tomorrow are currently at full capacity for your selected items! You can reply 'hi' to start over or select another shop."
+                        reply = "Sorry, all pickup slots are currently at full capacity for your selected items! You can reply 'hi' to start over or select another shop."
                         await send_whatsapp_message(phone_number, reply)
                         return {"status": "ok", "response": reply}
 
@@ -949,7 +955,8 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                     for idx, s_item in enumerate(all_slots, 1):
                         if s_item["date_label"] != current_label:
                             current_label = s_item["date_label"]
-                            d_fmt = today_date.strftime('%d %b') if current_label == "Today" else tomorrow_date.strftime('%d %b')
+                            dt_obj = datetime.strptime(s_item['date_str'], '%Y-%m-%d')
+                            d_fmt = dt_obj.strftime('%d %b')
                             reply += f"--- {current_label} ({d_fmt}) ---\n"
                         s_fmt = f"{format_slot_time_ampm(s_item['slot_start'])} - {format_slot_time_ampm(s_item['slot_end'])}"
                         reply += f"{idx}. {s_fmt}\n"
