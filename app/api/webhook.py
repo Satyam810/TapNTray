@@ -976,7 +976,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                     student_reg_no="PLACEHOLDER_REG_NO",
                     phone_number=phone_number,
                     shop_id=state.selected_shop_id,
-                    status=OrderStatus.pending_vendor,
+                    status=OrderStatus.pending_vendor.value,
                     order_number=next_num,
                     pickup_token=secrets.token_urlsafe(32)
                 )
@@ -1364,7 +1364,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                 student_reg_no="PLACEHOLDER_REG_NO",
                 phone_number=phone_number,
                 shop_id=shop_id_val,
-                status=OrderStatus.scheduled_awaiting_payment,
+                status=OrderStatus.scheduled_awaiting_payment.value,
                 order_number=next_num,
                 pickup_token=secrets.token_urlsafe(32),
                 scheduled_date=scheduled_date_obj,
