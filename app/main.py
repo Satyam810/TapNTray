@@ -245,16 +245,13 @@ async def ensure_database_schema():
         try:
             autocommit_engine = engine.execution_options(isolation_level="AUTOCOMMIT")
             async with autocommit_engine.connect() as conn:
-                for enum_sql in [
-                    "ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'scheduled';",
-                    "ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'scheduled_awaiting_payment';"
-                ]:
+                for val in ['scheduled', 'scheduled_awaiting_payment']:
                     try:
-                        await conn.execute(text(enum_sql))
+                        await conn.execute(text(f"ALTER TYPE order_status ADD VALUE '{val}';"))
                     except Exception as ex:
-                        logger.debug(f"Enum alter statement info: {ex}")
-        except Exception:
-            pass
+                        logger.debug(f"Enum value '{val}' alter statement info: {ex}")
+        except Exception as ex:
+            logger.warning(f"Autocommit enum alter block info: {ex}")
 
         logger.info("Database schema check and migrations completed successfully.")
 
