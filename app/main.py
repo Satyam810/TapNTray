@@ -211,8 +211,22 @@ async def ensure_database_schema():
         import app.models
         from app.core.database import engine
         from app.models.base import Base
+
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+
+        autocommit_engine = engine.execution_options(isolation_level="AUTOCOMMIT")
+        async with autocommit_engine.connect() as conn:
+            enum_sqls = [
+                "ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'scheduled';",
+                "ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'scheduled_awaiting_payment';"
+            ]
+            for sql in enum_sqls:
+                try:
+                    await conn.execute(text(sql))
+                except Exception as ex:
+                    logger.debug(f"Enum alter statement info: {ex}")
+
             raw_sqls = [
                 """
                 CREATE TABLE IF NOT EXISTS item_slot_overrides (
@@ -239,15 +253,6 @@ async def ensure_database_schema():
                 except Exception as ex:
                     logger.debug(f"Schema alter statement info: {ex}")
 
-            enum_sqls = [
-                "ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'scheduled';",
-                "ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'scheduled_awaiting_payment';"
-            ]
-            for sql in enum_sqls:
-                try:
-                    await conn.execute(text(sql))
-                except Exception as ex:
-                    logger.debug(f"Enum alter statement info: {ex}")
         logger.info("Database schema synchronization completed successfully.")
     except Exception as err:
         logger.error(f"Error during database schema synchronization: {err}", exc_info=True)

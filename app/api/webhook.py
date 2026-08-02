@@ -121,7 +121,8 @@ async def get_open_slots_for_cart(
             await db.rollback()
         except Exception:
             pass
-        return None
+        for i_id in item_ids:
+            menu_items_map[i_id] = 5
 
     # Load slot overrides using primitive column select
     overrides_map = {}
