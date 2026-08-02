@@ -1399,12 +1399,20 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                 db.add(order_item)
 
             checkout_amount = calculate_checkout_amount(item_total)
-            link_id, short_url = await create_razorpay_payment_link(
-                order_id=new_order.id,
-                item_total=item_total,
-                checkout_amount=checkout_amount,
-                phone_number=phone_number
-            )
+            try:
+                link_id, short_url = await create_razorpay_payment_link(
+                    order_id=new_order.id,
+                    item_total=item_total,
+                    checkout_amount=checkout_amount,
+                    phone_number=phone_number
+                )
+            except Exception as pay_err:
+                logger.error(f"Razorpay link creation failed for order {new_order.id}: {pay_err}")
+                await db.rollback()
+                reply = "Payment gateway is busy right now. Please reply with your slot number again to generate your payment link."
+                await send_whatsapp_message(phone_number, reply)
+                return {"status": "ok", "response": reply}
+
             new_order.razorpay_payment_link_id = link_id
             new_order.checkout_amount = checkout_amount
 
