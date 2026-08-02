@@ -1409,7 +1409,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             except Exception as pay_err:
                 logger.error(f"Razorpay link creation failed for order {new_order.id}: {pay_err}")
                 await db.rollback()
-                reply = f"Payment gateway is busy right now. Please reply with your slot number again to generate your payment link.\nError: {str(pay_err)}"
+                reply = "Payment gateway is busy right now. Please reply with your slot number again to generate your payment link."
                 await send_whatsapp_message(phone_number, reply)
                 return {"status": "ok", "response": reply}
 
