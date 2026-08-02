@@ -1413,9 +1413,9 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
 
             slot_fmt = f"{format_slot_time_ampm(slot_start)} - {format_slot_time_ampm(slot_end)}"
             reply = (
-                f"Your scheduled order #{new_order.order_number} for slot {slot_fmt} is booked!\n"
-                f"Total: Rs. {item_total:.2f} + Payment Processing Fee = Rs. {checkout_amount:.2f}\n"
-                f"Pay: {short_url} (expires in {settings.PAYMENT_WINDOW_MINUTES} mins)"
+                f"Slot: {slot_fmt}\n"
+                f"Total: Rs. {checkout_amount:.2f}\n"
+                f"Pay to confirm: {short_url} (expires in {settings.PAYMENT_WINDOW_MINUTES} mins)"
             )
             await send_whatsapp_message(phone_number, reply)
             return {"status": "ok", "response": reply}
