@@ -77,13 +77,13 @@ async def get_open_slots_for_cart(
     shop_id: uuid.UUID,
     active_items: dict,
     target_date = None
-) -> list[tuple[str, str]]:
+) -> Optional[list[tuple[str, str]]]:
     """
     Returns available (slot_start, slot_end) time pairs for target_date (default today),
     filtered by:
     1. Past time slots (+15 min buffer) if target_date is today.
-    2. Per-item slot capacity limits (checking ItemSlotOverride or default capacity of 5).
-    Guaranteed transaction-safe: Uses primitive column queries and safe rollback handling.
+    2. Per-item slot capacity limits (checking ItemSlotOverride or MenuItem.default_slot_capacity).
+    Fails CLOSED (returns None) if any database query encounters an error.
     """
     if not shop_id or not active_items:
         return []
@@ -107,20 +107,21 @@ async def get_open_slots_for_cart(
     if not item_ids:
         return []
 
-    # Map menu item IDs to default capacity (defaulting to 5) using primitive column select
+    # Map menu item IDs to default capacity from database (defaulting to 5 if unconfigured)
     menu_items_map = {}
     try:
-        menu_stmt = select(MenuItem.id).where(MenuItem.id.in_(item_ids))
+        menu_stmt = select(MenuItem.id, MenuItem.default_slot_capacity).where(MenuItem.id.in_(item_ids))
         menu_res = await db.execute(menu_stmt)
         for row in menu_res.all():
             if row[0]:
-                menu_items_map[row[0]] = 5
+                menu_items_map[row[0]] = row[1]
     except Exception as ex:
         logger.warning(f"Could not load menu items in slot calculation: {ex}")
         try:
             await db.rollback()
         except Exception:
             pass
+        return None
 
     # Load slot overrides using primitive column select
     overrides_map = {}
@@ -140,6 +141,7 @@ async def get_open_slots_for_cart(
             await db.rollback()
         except Exception:
             pass
+        return None
 
     # Load existing slot bookings using primitive column select & string status literals
     start_dt = datetime.combine(target_date, time.min, tzinfo=timezone.utc)
@@ -176,6 +178,7 @@ async def get_open_slots_for_cart(
             await db.rollback()
         except Exception:
             pass
+        return None
 
     open_slots = []
     for slot_start, slot_end in SLOTS_GRID:
@@ -194,12 +197,11 @@ async def get_open_slots_for_cart(
             except (ValueError, TypeError):
                 continue
             requested_qty = int(entry.get("qty", 1))
-            default_cap = menu_items_map.get(mi_id, 5)
 
             if (mi_id, slot_start) in overrides_map:
                 max_cap = overrides_map[(mi_id, slot_start)]
             else:
-                max_cap = default_cap
+                max_cap = menu_items_map.get(mi_id, 5)
 
             if max_cap is not None:
                 already_booked = bookings_map.get((slot_start, mi_id), 0)
@@ -856,6 +858,11 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
                     shop_uuid = state.selected_shop_id if state else None
                     today_open_slots = await get_open_slots_for_cart(db, shop_uuid, active_items, target_date=today_date)
                     tomorrow_open_slots = await get_open_slots_for_cart(db, shop_uuid, active_items, target_date=tomorrow_date)
+
+                    if today_open_slots is None or tomorrow_open_slots is None:
+                        reply = "Sorry, we were temporarily unable to check slot availability. Please reply 'done' again or reply 'hi' to restart."
+                        await send_whatsapp_message(phone_number, reply)
+                        return {"status": "ok", "response": reply}
 
                     all_slots = []
                     for s_start, s_end in today_open_slots:
