@@ -182,12 +182,18 @@ async def get_open_slots_for_cart(
         bookings_map = {}
 
     open_slots = []
+    now_mins = now_ist.hour * 60 + now_ist.minute
+    if is_today and now_mins >= (17 * 60):
+        # After 5:00 PM, today's operating hours are over -> show ONLY tomorrow
+        return []
+
     for slot_start, slot_end in SLOTS_GRID:
         if is_today:
-            slot_mins = parse_time_to_minutes(slot_start)
-            now_mins = now_ist.hour * 60 + now_ist.minute
-            if slot_mins <= (now_mins + 15):
-                continue
+            # During day operating hours (7 AM - 5 PM), filter out past slots (+15 min buffer)
+            if now_mins >= (7 * 60):
+                slot_mins = parse_time_to_minutes(slot_start)
+                if slot_mins is not None and slot_mins <= (now_mins + 15):
+                    continue
 
         slot_is_open = True
         for k, entry in active_items.items():
