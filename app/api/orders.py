@@ -172,13 +172,21 @@ async def accept_order(
     
     # Generate Razorpay Payment Link (with linked account routing if applicable)
     phone_number = order.phone_number or "+19876543210"
-    link_id, short_url = await create_razorpay_payment_link(
-        order_id=order.id,
-        item_total=item_total,
-        checkout_amount=checkout_amount,
-        phone_number=phone_number,
-        razorpay_account_id=order.shop.razorpay_account_id
-    )
+    try:
+        link_id, short_url = await create_razorpay_payment_link(
+            order_id=order.id,
+            item_total=item_total,
+            checkout_amount=checkout_amount,
+            phone_number=phone_number,
+            razorpay_account_id=order.shop.razorpay_account_id
+        )
+    except Exception as e:
+        logger.error(f"Failed to create Razorpay link for order {order.id}: {e}")
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Payment service temporarily unavailable, please try accepting again"
+        )
     
     order.razorpay_payment_link_id = link_id
     order.checkout_amount = checkout_amount

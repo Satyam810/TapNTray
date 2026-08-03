@@ -87,32 +87,14 @@ async def create_razorpay_payment_link(
         
     auth = (settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
     
-    max_retries = 3
-    for attempt in range(max_retries):
-        try:
-            async with httpx.AsyncClient() as client:
-                # 12s timeout per request.
-                resp = await client.post(url, json=payload, auth=auth, timeout=12.0)
-                if resp.status_code in (200, 201):
-                    data = resp.json()
-                    return data["id"], data["short_url"]
-                
-                logger.error(f"Razorpay Payment Link creation failed (Attempt {attempt+1}): {resp.status_code} - {resp.text}")
-                
-                # Do not retry on 4xx client errors, except 429 Too Many Requests
-                if resp.status_code != 429 and 400 <= resp.status_code < 500:
-                    resp.raise_for_status()
-                
-                if attempt == max_retries - 1:
-                    resp.raise_for_status()
-                    
-        except httpx.RequestError as e:
-            logger.error(f"Razorpay API network error (Attempt {attempt+1}): {e}")
-            if attempt == max_retries - 1:
-                raise
-                
-        # Wait before retrying (exponential backoff: 1s, 2s)
-        await asyncio.sleep(2 ** attempt)
+    async with httpx.AsyncClient() as client:
+        resp = await client.post(url, json=payload, auth=auth, timeout=10.0)
+        if resp.status_code not in (200, 201):
+            logger.error(f"Razorpay Payment Link creation failed: {resp.status_code} - {resp.text}")
+            resp.raise_for_status()
+            
+        data = resp.json()
+        return data["id"], data["short_url"]
 
 async def cancel_razorpay_payment_link(payment_link_id: str) -> None:
     """
