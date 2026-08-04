@@ -26,7 +26,7 @@ class Order(Base):
         index=True
     )
     status: Mapped[OrderStatus] = mapped_column(
-        Enum(OrderStatus, name="order_status"),
+        String(50),
         nullable=False,
         index=True
     )
