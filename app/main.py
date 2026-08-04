@@ -244,23 +244,44 @@ async def ensure_database_schema():
                 except Exception as ex:
                     logger.info(f"Schema alter statement info: {ex}")
 
+        # --- ENUM value injection using direct asyncpg (AUTOCOMMIT mode) ---
+        # SQLAlchemy's engine.connect() starts an implicit transaction, making
+        # ALTER TYPE ADD VALUE fail. Direct asyncpg.connect() uses AUTOCOMMIT.
         try:
-            async with engine.connect() as conn:
-                raw_conn = await conn.get_raw_connection()
-                driver_conn = raw_conn.driver_connection
-                for val in ['scheduled', 'scheduled_awaiting_payment']:
+            import asyncpg
+            raw_db_url = settings.DATABASE_URL.replace("postgresql+asyncpg://", "postgresql://")
+            raw_pg_conn = await asyncpg.connect(raw_db_url, ssl="require")
+            try:
+                enum_vals = [
+                    "scheduled_awaiting_payment", "scheduled",
+                    "abandoned", "cancelled", "vendor_expired",
+                    "payment_expired"
+                ]
+                for val in enum_vals:
                     try:
-                        await driver_conn.execute(f"ALTER TYPE order_status ADD VALUE IF NOT EXISTS '{val}';")
-                    except Exception:
-                        try:
-                            await driver_conn.execute(f"ALTER TYPE order_status ADD VALUE '{val}';")
-                        except Exception as ex:
-                            logger.info(f"Raw enum alter '{val}' info: {ex}")
-        except Exception as ex:
-            logger.warning(f"Raw asyncpg enum alter block info: {ex}")
+                        await raw_pg_conn.execute(
+                            f"ALTER TYPE order_status ADD VALUE IF NOT EXISTS '{val}'"
+                        )
+                        logger.info(f"ENUM: ensured value '{val}' in order_status")
+                    except Exception as ex:
+                        logger.info(f"ENUM alter '{val}' skipped: {ex}")
 
-        await engine.dispose()
-        logger.info("Database schema check and migrations completed successfully.")
+                # Also attempt to convert status column from ENUM to VARCHAR if still ENUM
+                try:
+                    await raw_pg_conn.execute("ALTER TABLE orders ALTER COLUMN status DROP DEFAULT")
+                    await raw_pg_conn.execute(
+                        "ALTER TABLE orders ALTER COLUMN status TYPE VARCHAR(50) USING status::text"
+                    )
+                    await raw_pg_conn.execute(
+                        "ALTER TABLE orders ALTER COLUMN status SET DEFAULT 'pending_vendor'"
+                    )
+                    logger.info("orders.status column converted to VARCHAR(50) successfully")
+                except Exception as ex:
+                    logger.info(f"VARCHAR conversion skipped (may already be done): {ex}")
+            finally:
+                await raw_pg_conn.close()
+        except Exception as ex:
+            logger.warning(f"Direct asyncpg schema block failed: {ex}", exc_info=True)
 
         logger.info("Database schema synchronization completed successfully.")
     except Exception as err:

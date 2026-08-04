@@ -1434,8 +1434,7 @@ async def process_whatsapp_payload_background(payload: dict):
             logger.error(f"Error handling WhatsApp webhook for {phone_number}: {err}", exc_info=True)
             try:
                 err_msg = (
-                    "Sorry, an unexpected error occurred while processing your selection. "
-                    "Please reply to try again, or reply 'hi' to restart."
+                    f"DEBUG ERR [{type(err).__name__}]: {str(err)[:200]}"
                 )
                 await send_whatsapp_message(phone_number, err_msg)
             except Exception as inner_err:
