@@ -177,8 +177,7 @@ async def accept_order(
             order_id=order.id,
             item_total=item_total,
             checkout_amount=checkout_amount,
-            phone_number=phone_number,
-            razorpay_account_id=order.shop.razorpay_account_id
+            phone_number=phone_number
         )
     except Exception as e:
         logger.error(f"Failed to create Razorpay link for order {order.id}: {e}")
