@@ -1,7 +1,7 @@
 """add_scheduled_orders_fields
 
 Revision ID: f9a8d7e6c5b4
-Revises: 401ae43eb812
+Revises: e8f9021a4d92
 Create Date: 2026-08-04 20:50:00.000000
 
 """
@@ -19,25 +19,25 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    # Add new columns to orders.
-    # Enum values are added in the next migration (a3b1c9d8e7f2) using autocommit_block.
-    op.add_column('orders', sa.Column('scheduled_date', sa.DateTime(timezone=True), nullable=True))
-    op.add_column('orders', sa.Column('scheduled_slot_start', sa.String(length=10), nullable=True))
-    op.add_column('orders', sa.Column('scheduled_slot_end', sa.String(length=10), nullable=True))
-    op.add_column('orders', sa.Column('reminder_sent', sa.Boolean(), server_default=sa.text('false'), nullable=False))
-    op.add_column('orders', sa.Column('refund_amount', sa.Numeric(precision=10, scale=2), nullable=True))
+    # Use raw SQL with IF NOT EXISTS so this migration is idempotent.
+    # The columns may already exist if a previous partial deployment added them
+    # before Alembic could record the migration as complete.
+    op.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS scheduled_date TIMESTAMP WITH TIME ZONE")
+    op.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS scheduled_slot_start VARCHAR(10)")
+    op.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS scheduled_slot_end VARCHAR(10)")
+    op.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS reminder_sent BOOLEAN NOT NULL DEFAULT false")
+    op.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_amount NUMERIC(10,2)")
 
-    op.create_index(op.f('ix_orders_scheduled_date'), 'orders', ['scheduled_date'], unique=False)
-    op.create_index(op.f('ix_orders_scheduled_slot_start'), 'orders', ['scheduled_slot_start'], unique=False)
+    # Indexes: CREATE INDEX IF NOT EXISTS is safe to run even if they already exist
+    op.execute("CREATE INDEX IF NOT EXISTS ix_orders_scheduled_date ON orders (scheduled_date)")
+    op.execute("CREATE INDEX IF NOT EXISTS ix_orders_scheduled_slot_start ON orders (scheduled_slot_start)")
 
 
 def downgrade() -> None:
-    # Drop columns
-    op.drop_index(op.f('ix_orders_scheduled_slot_start'), table_name='orders')
-    op.drop_index(op.f('ix_orders_scheduled_date'), table_name='orders')
-    op.drop_column('orders', 'refund_amount')
-    op.drop_column('orders', 'reminder_sent')
-    op.drop_column('orders', 'scheduled_slot_end')
-    op.drop_column('orders', 'scheduled_slot_start')
-    op.drop_column('orders', 'scheduled_date')
-    # Note: PostgreSQL ENUM values cannot be removed easily. Skipping downgrade for enum values.
+    op.execute("DROP INDEX IF EXISTS ix_orders_scheduled_slot_start")
+    op.execute("DROP INDEX IF EXISTS ix_orders_scheduled_date")
+    op.execute("ALTER TABLE orders DROP COLUMN IF EXISTS refund_amount")
+    op.execute("ALTER TABLE orders DROP COLUMN IF EXISTS reminder_sent")
+    op.execute("ALTER TABLE orders DROP COLUMN IF EXISTS scheduled_slot_end")
+    op.execute("ALTER TABLE orders DROP COLUMN IF EXISTS scheduled_slot_start")
+    op.execute("ALTER TABLE orders DROP COLUMN IF EXISTS scheduled_date")
