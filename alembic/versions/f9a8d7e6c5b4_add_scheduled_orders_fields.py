@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = 'f9a8d7e6c5b4'
-down_revision: Union[str, Sequence[str], None] = '401ae43eb812'
+down_revision: Union[str, Sequence[str], None] = 'e8f9021a4d92'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
