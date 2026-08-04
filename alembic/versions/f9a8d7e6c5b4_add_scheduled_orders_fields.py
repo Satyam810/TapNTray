@@ -19,7 +19,8 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    # 1. Add new columns to orders
+    # Add new columns to orders.
+    # Enum values are added in the next migration (a3b1c9d8e7f2) using autocommit_block.
     op.add_column('orders', sa.Column('scheduled_date', sa.DateTime(timezone=True), nullable=True))
     op.add_column('orders', sa.Column('scheduled_slot_start', sa.String(length=10), nullable=True))
     op.add_column('orders', sa.Column('scheduled_slot_end', sa.String(length=10), nullable=True))
@@ -28,15 +29,6 @@ def upgrade() -> None:
 
     op.create_index(op.f('ix_orders_scheduled_date'), 'orders', ['scheduled_date'], unique=False)
     op.create_index(op.f('ix_orders_scheduled_slot_start'), 'orders', ['scheduled_slot_start'], unique=False)
-
-    # 2. Add new ENUM values to order_status
-    bind = op.get_bind()
-    if bind.dialect.name == 'postgresql':
-        # PostgreSQL 12+ supports ALTER TYPE ADD VALUE inside a transaction block
-        op.execute("ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'scheduled_awaiting_payment'")
-        op.execute("ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'scheduled'")
-        op.execute("ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'abandoned'")
-        op.execute("ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'cancelled'")
 
 
 def downgrade() -> None:
@@ -48,6 +40,4 @@ def downgrade() -> None:
     op.drop_column('orders', 'scheduled_slot_end')
     op.drop_column('orders', 'scheduled_slot_start')
     op.drop_column('orders', 'scheduled_date')
-
-    # Note: Downgrading PostgreSQL ENUMs is non-trivial and often avoided.
-    # We will not remove the enum values in the downgrade to prevent breaking existing data.
+    # Note: PostgreSQL ENUM values cannot be removed easily. Skipping downgrade for enum values.
