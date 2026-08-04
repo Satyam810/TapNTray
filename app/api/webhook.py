@@ -542,8 +542,26 @@ async def verify_whatsapp_webhook(
         detail="Verification token mismatch"
     )
 
+import asyncio
+whatsapp_queue = None
+
+async def whatsapp_queue_worker():
+    while True:
+        try:
+            if whatsapp_queue is None:
+                await asyncio.sleep(1)
+                continue
+            payload = await whatsapp_queue.get()
+            await process_whatsapp_payload_background(payload)
+            whatsapp_queue.task_done()
+        except asyncio.CancelledError:
+            break
+        except Exception as e:
+            logger.error(f"Error processing webhook from queue: {e}")
+            await asyncio.sleep(1)
+
 @router.post("/whatsapp")
-async def whatsapp_webhook(request: Request, background_tasks: BackgroundTasks):
+async def whatsapp_webhook(request: Request):
     try:
         payload = await request.json()
     except Exception:
@@ -556,7 +574,9 @@ async def whatsapp_webhook(request: Request, background_tasks: BackgroundTasks):
     if message_id and deduplicate_message(message_id):
         return {"status": "ok", "detail": "Message already processed"}
 
-    background_tasks.add_task(process_whatsapp_payload_background, payload)
+    if whatsapp_queue is not None:
+        whatsapp_queue.put_nowait(payload)
+    
     return {"status": "ok", "detail": "Event received"}
 
 async def process_whatsapp_payload_background(payload: dict):
@@ -1415,15 +1435,9 @@ async def process_whatsapp_payload_background(payload: dict):
             try:
                 err_msg = (
                     "Sorry, an unexpected error occurred while processing your selection. "
-                    "Please reply 'hi' to restart your order."
+                    "Please reply to try again, or reply 'hi' to restart."
                 )
                 await send_whatsapp_message(phone_number, err_msg)
-                
-                state_stmt = select(ConversationState).where(ConversationState.phone_number == phone_number)
-                s = (await db.execute(state_stmt)).scalar_one_or_none()
-                if s:
-                    await db.delete(s)
-                    await db.commit()
             except Exception as inner_err:
                 logger.error(f"Failed to send error fallback to {phone_number}: {inner_err}")
 

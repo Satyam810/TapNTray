@@ -271,6 +271,11 @@ async def lifespan(app: FastAPI):
     # Ensure database schema is synchronized on startup
     await ensure_database_schema()
 
+    import asyncio
+    import app.api.webhook as wh
+    wh.whatsapp_queue = asyncio.Queue()
+    worker_task = asyncio.create_task(wh.whatsapp_queue_worker())
+
     # Initialize and start APScheduler on application startup
     scheduler = AsyncIOScheduler()
     scheduler.add_job(auto_expire_orders, "interval", seconds=30)
@@ -279,6 +284,7 @@ async def lifespan(app: FastAPI):
     
     yield
     
+    worker_task.cancel()
     # Shutdown scheduler on application shutdown
     scheduler.shutdown()
 

@@ -1310,6 +1310,38 @@ summary:hover {
   .login-header {
     padding: 0 20px !important;
   }
+  
+  /* Mobile table-to-card conversion */
+  .audit-table, .audit-table tbody, .audit-table tr, .audit-table td {
+    display: block;
+    width: 100%;
+  }
+  .audit-table thead {
+    display: none;
+  }
+  .audit-table tr {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 16px;
+    padding: 16px;
+  }
+  .audit-table td {
+    border: none;
+    padding: 8px 0;
+    text-align: left !important;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .audit-table td::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-right: 16px;
+  }
 }
 
 @media (max-width: 480px) {
