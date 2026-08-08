@@ -85,7 +85,8 @@ async def create_razorpay_payment_link(
             }
         }
         
-    auth = (settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
+    auth = (settings.RAZORPAY_KEY_ID.strip() if settings.RAZORPAY_KEY_ID else "", 
+            settings.RAZORPAY_KEY_SECRET.strip() if settings.RAZORPAY_KEY_SECRET else "")
     
     async with httpx.AsyncClient() as client:
         resp = await client.post(url, json=payload, auth=auth, timeout=10.0)
@@ -105,7 +106,8 @@ async def cancel_razorpay_payment_link(payment_link_id: str) -> None:
         return
 
     url = f"https://api.razorpay.com/v1/payment_links/{payment_link_id}/cancel"
-    auth = (settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
+    auth = (settings.RAZORPAY_KEY_ID.strip() if settings.RAZORPAY_KEY_ID else "", 
+            settings.RAZORPAY_KEY_SECRET.strip() if settings.RAZORPAY_KEY_SECRET else "")
     
     async with httpx.AsyncClient() as client:
         resp = await client.post(url, auth=auth, timeout=10.0)
@@ -137,7 +139,8 @@ async def create_razorpay_refund(payment_id_or_link: str, amount: Decimal, notes
         logger.info(f"[Razorpay Mock Fallback] Created mock refund {mock_id} for amount Rs. {amount}")
         return mock_id, raw_mock
 
-    auth = (settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
+    auth = (settings.RAZORPAY_KEY_ID.strip() if settings.RAZORPAY_KEY_ID else "", 
+            settings.RAZORPAY_KEY_SECRET.strip() if settings.RAZORPAY_KEY_SECRET else "")
 
     async with httpx.AsyncClient() as client:
         payment_id = payment_id_or_link
