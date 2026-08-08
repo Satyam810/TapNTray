@@ -1415,11 +1415,10 @@ async def process_whatsapp_payload_background(payload: dict):
                         phone_number=phone_number
                     )
                 except Exception as pay_err:
-                    key_prefix = settings.RAZORPAY_KEY_ID[:10] if settings.RAZORPAY_KEY_ID else "None"
                     logger.error(f"Razorpay link creation failed for scheduled order {new_order.id}: {pay_err}")
                     await db.rollback()
                     reply = (
-                        f"Your slot is saved but payment setup failed. (Key: {key_prefix}...) "
+                        "Your slot is saved but payment setup failed. "
                         "Please reply 'hi' to try again."
                     )
                     await send_whatsapp_message(phone_number, reply)

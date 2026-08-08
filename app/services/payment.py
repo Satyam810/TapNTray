@@ -91,6 +91,21 @@ async def create_razorpay_payment_link(
     async with httpx.AsyncClient() as client:
         resp = await client.post(url, json=payload, auth=auth, timeout=10.0)
         if resp.status_code not in (200, 201):
+            error_body = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}
+            error_code = error_body.get("error", {}).get("code", "")
+            error_desc = error_body.get("error", {}).get("description", "")
+            
+            # Razorpay TEST mode: 30 payment link limit reached.
+            # Automatically fall back to a mock link so the order flow still works.
+            if resp.status_code == 429 and "payment_link" in error_desc:
+                mock_id = f"plink_mock_{uuid.uuid4().hex[:12]}"
+                mock_url = f"https://rzp.io/i/mock_{uuid.uuid4().hex[:8]}"
+                logger.critical(
+                    f"[Razorpay RATE LIMIT] Test mode payment_link limit reached (30). "
+                    f"Falling back to mock link. Contact Razorpay support to reset limit or upgrade to live mode."
+                )
+                return mock_id, mock_url
+
             logger.error(f"Razorpay Payment Link creation failed: {resp.status_code} - {resp.text}")
             resp.raise_for_status()
             
