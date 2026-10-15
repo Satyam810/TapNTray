@@ -146,6 +146,33 @@ EXPECTED_BASELINE_COLUMNS = {
 EXPECTED_CASCADE_FKS = ("orders_shop_id_fkey", "staff_shop_id_fkey", "audit_log_order_id_fkey", "menu_items_shop_id_fkey")
 EXPECTED_INDEXES = ("ix_orders_pickup_token",)
 
+# pg_catalog columns such as contype and confdeltype use Postgres's internal one-byte "char"
+# type, which asyncpg decodes as bytes (b"c"). Always cast them to text, in the select list and
+# in comparisons, so results and conditions behave the same whatever the driver.
+# (tests/test_reconcile_preflight.py fails if a "char" column appears without ::text.)
+FK_RULES_SQL = (
+    "SELECT conname, confdeltype::text AS confdeltype FROM pg_constraint "
+    "WHERE contype::text = 'f' AND connamespace = current_schema()::regnamespace"
+)
+
+
+def pg_char(value) -> str:
+    """Normalises a Postgres "char" value to str, also if a driver hands it over as bytes."""
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return bytes(value).decode("ascii")
+    return str(value)
+
+
+def foreign_key_problems(fks: dict) -> list:
+    """fks: constraint name -> confdeltype ('c' = CASCADE, 'r' = RESTRICT, 'a' = NO ACTION, ...)."""
+    problems = []
+    for name in EXPECTED_CASCADE_FKS:
+        if name not in fks:
+            problems.append(f"missing foreign key {name}")
+        elif pg_char(fks[name]) != "c":
+            problems.append(f"foreign key {name} is not ON DELETE CASCADE (confdeltype={fks[name]!r})")
+    return problems
+
 # Data that would make a new constraint fail or a drop lose data. Each query must return 0.
 DATA_CHECKS = {
     "orders with a status outside the model's list":
@@ -201,18 +228,8 @@ def preflight() -> None:
         if live[key] != EXPECTED_BASELINE_COLUMNS[key]:
             problems.append(f"{key[0]}.{key[1]} is {live[key]}, expected {EXPECTED_BASELINE_COLUMNS[key]}")
 
-    fks = {
-        row.conname: row.confdeltype
-        for row in bind.execute(sa.text(
-            "SELECT conname, confdeltype FROM pg_constraint "
-            "WHERE contype = 'f' AND connamespace = current_schema()::regnamespace"
-        ))
-    }
-    for name in EXPECTED_CASCADE_FKS:
-        if name not in fks:
-            problems.append(f"missing foreign key {name}")
-        elif fks[name] != "c":
-            problems.append(f"foreign key {name} is not ON DELETE CASCADE")
+    fks = {row.conname: row.confdeltype for row in bind.execute(sa.text(FK_RULES_SQL))}
+    problems.extend(foreign_key_problems(fks))
 
     indexes = {row[0] for row in bind.execute(sa.text(
         "SELECT indexname FROM pg_indexes WHERE schemaname = current_schema()"))}
