@@ -3,19 +3,9 @@ from fastapi import FastAPI, Request, Response, status
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse, JSONResponse
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone, timedelta
-from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from sqlalchemy import select
 
 from app.core.config import settings, validate_database_target, validate_production_secrets
-from app.core.database import AsyncSessionLocal
-from app.models import Order, OrderStatus
-from app.orders.refunds import retry_pending_refunds
-from app.orders.transitions import transition_order
-from app.services.whatsapp import send_order_whatsapp
-from app.services.payment import cancel_razorpay_payment_link
-from app.core.events import manager
-from app.core.rate_limiter import cleanup_old_rate_limit_attempts
+from app.jobs.scheduler import build_scheduler
 
 # Import routers
 from app.api.health import router as health_router
@@ -33,165 +23,6 @@ from app.api.public import router as public_router
 logger = logging.getLogger("app.main")
 
 
-async def auto_expire_orders():
-    """
-    Background job that runs periodically to:
-    1. Check for orders with status pending_vendor created more than 2 minutes ago, and marks them as auto-expired.
-    2. Check for orders with status awaiting_payment whose payment window has closed (updated_at > PAYMENT_WINDOW_MINUTES),
-       marks them payment_expired, and cancels their Razorpay payment links.
-    3. Check for orders with status ready whose pickup window has closed (updated_at > ORDER_PICKUP_TIMEOUT_MINUTES),
-       marks them abandoned, notifies live dashboard, and alerts the customer via WhatsApp.
-    """
-    now_utc = datetime.now(timezone.utc)
-    cutoff_vendor = now_utc - timedelta(minutes=settings.VENDOR_ACCEPT_TIMEOUT_MINUTES)
-    cutoff_payment = now_utc - timedelta(minutes=settings.PAYMENT_WINDOW_MINUTES)
-    cutoff_pickup = now_utc - timedelta(minutes=settings.ORDER_PICKUP_TIMEOUT_MINUTES)
-    
-    async with AsyncSessionLocal() as db:
-        try:
-            # 1. Vendor Expiry Check
-            stmt_vendor = select(Order).where(
-                Order.status == OrderStatus.pending_vendor,
-                Order.created_at < cutoff_vendor
-            )
-            res_vendor = await db.execute(stmt_vendor)
-            expired_vendor_orders = res_vendor.scalars().all()
-            
-            for order in expired_vendor_orders:
-                if await transition_order(db, order.id, OrderStatus.vendor_expired,
-                                          expected={OrderStatus.pending_vendor}, action="auto_expired") is None:
-                    continue
-                
-                msg = f"Your order #{order.order_number} has expired as the shop did not accept it within 2 minutes."
-                await send_order_whatsapp(order, msg)
-                
-            if expired_vendor_orders:
-                logger.info(f"Auto-expired {len(expired_vendor_orders)} pending vendor orders.")
- 
-            # 2. Payment Window Expiry Check
-            stmt_payment = select(Order).where(
-                Order.status.in_([OrderStatus.awaiting_payment, OrderStatus.scheduled_awaiting_payment]),
-                Order.updated_at < cutoff_payment
-            )
-            res_payment = await db.execute(stmt_payment)
-            expired_payment_orders = res_payment.scalars().all()
-            
-            for order in expired_payment_orders:
-                if await transition_order(db, order.id, OrderStatus.payment_expired,
-                                          expected={order.status}, action="payment_expired") is None:
-                    continue
-                
-                # Attempt to cancel Razorpay payment link
-                if order.razorpay_payment_link_id:
-                    try:
-                        await cancel_razorpay_payment_link(order.razorpay_payment_link_id)
-                    except Exception as e:
-                        logger.warning(f"Failed to cancel payment link {order.razorpay_payment_link_id} for order {order.id}: {e}")
-                
-                msg = f"Your payment window for order #{order.order_number} has closed. Please re-order if you still wish to purchase."
-                await send_order_whatsapp(order, msg)
-                
-            if expired_payment_orders:
-                logger.info(f"Auto-expired {len(expired_payment_orders)} unpaid orders.")
- 
-            # 3. Pickup Timeout Expiry Check (Abandoned)
-            stmt_pickup = select(Order).where(
-                Order.status == OrderStatus.ready,
-                Order.updated_at < cutoff_pickup
-            )
-            res_pickup = await db.execute(stmt_pickup)
-            abandoned_orders = res_pickup.scalars().all()
-            
-            for order in abandoned_orders:
-                if await transition_order(db, order.id, OrderStatus.abandoned,
-                                          expected={OrderStatus.ready}, action="abandoned") is None:
-                    continue
-                
-                # Notify live dashboard of changes (removes order from Ready list)
-                manager.notify(order.shop_id, "refresh")
-                
-                msg = f"Your order #{order.order_number} was not collected within the pickup window and has been marked as unclaimed. Please contact the shop if this is a mistake."
-                await send_order_whatsapp(order, msg)
-                
-            if abandoned_orders:
-                logger.info(f"Auto-marked {len(abandoned_orders)} ready orders as abandoned.")
-
-            # 4. Scheduled Orders Auto-Activation (~20 min before slot start)
-            ist = timezone(timedelta(hours=5, minutes=30))
-            now_ist = datetime.now(ist)
-            
-            stmt_sched = select(Order).where(
-                Order.status == OrderStatus.scheduled,
-                Order.scheduled_slot_start.is_not(None)
-            )
-            sched_res = await db.execute(stmt_sched)
-            scheduled_orders = sched_res.scalars().all()
-            
-            auto_activated_count = 0
-            for order in scheduled_orders:
-                try:
-                    h, m = map(int, order.scheduled_slot_start.split(":"))
-                    sched_date = order.scheduled_date.date() if hasattr(order.scheduled_date, "date") else order.scheduled_date
-                    slot_start_dt = datetime.combine(sched_date, datetime.min.time().replace(hour=h, minute=m), tzinfo=ist)
-                    
-                    if now_ist >= (slot_start_dt - timedelta(minutes=20)):
-                        if await transition_order(db, order.id, OrderStatus.confirmed,
-                                                  expected={OrderStatus.scheduled}, action="auto_activated_prep") is None:
-                            continue
-                        manager.notify(order.shop_id, "refresh")
-                        auto_activated_count += 1
-                except Exception as e:
-                    logger.error(f"Error checking auto-activation for order {order.id}: {e}")
-
-            if auto_activated_count > 0:
-                logger.info(f"Auto-activated {auto_activated_count} scheduled orders into confirmed preparing state.")
-
-            # 5. Scheduled Student Reminder (~10 min before slot start)
-            stmt_remind = select(Order).where(
-                Order.status.in_([OrderStatus.scheduled, OrderStatus.confirmed, OrderStatus.preparing, OrderStatus.ready]),
-                Order.reminder_sent == False,
-                Order.scheduled_slot_start.is_not(None)
-            )
-            remind_res = await db.execute(stmt_remind)
-            remind_orders = remind_res.scalars().all()
-
-            for order in remind_orders:
-                try:
-                    h, m = map(int, order.scheduled_slot_start.split(":"))
-                    sched_date = order.scheduled_date.date() if hasattr(order.scheduled_date, "date") else order.scheduled_date
-                    slot_start_dt = datetime.combine(sched_date, datetime.min.time().replace(hour=h, minute=m), tzinfo=ist)
-
-                    if now_ist >= (slot_start_dt - timedelta(minutes=10)):
-                        order.reminder_sent = True
-                        order_ref = order.order_number or str(order.id)[-6:].upper()
-                        msg = f"Reminder: Your scheduled order #{order_ref} for slot {order.scheduled_slot_start}-{order.scheduled_slot_end} will be ready soon!"
-                        await send_order_whatsapp(order, msg)
-                except Exception as e:
-                    logger.error(f"Error checking reminder for order {order.id}: {e}")
-
-            if expired_vendor_orders or expired_payment_orders or abandoned_orders or auto_activated_count > 0:
-                await db.commit()
-                
-        except Exception as e:
-            logger.error(f"Error in auto_expiry job: {e}", exc_info=True)
-            await db.rollback()
-
-async def periodic_refund_retry():
-    """Retries refunds Razorpay has not accepted yet (app/orders/refunds.py)."""
-    async with AsyncSessionLocal() as db:
-        try:
-            await retry_pending_refunds(db, datetime.now(timezone.utc))
-        except Exception as e:
-            logger.error(f"Error in refund retry job: {e}", exc_info=True)
-
-async def periodic_rate_limit_cleanup():
-    """Periodic task to prune rate limit attempts older than 48 hours."""
-    async with AsyncSessionLocal() as db:
-        try:
-            await cleanup_old_rate_limit_attempts(db, hours=48)
-        except Exception as e:
-            logger.error(f"Error in periodic rate limit cleanup: {e}")
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Refuse to boot in production with placeholder or default secrets
@@ -206,11 +37,8 @@ async def lifespan(app: FastAPI):
     wh.whatsapp_queue = asyncio.Queue()
     worker_task = asyncio.create_task(wh.whatsapp_queue_worker())
 
-    # Initialize and start APScheduler on application startup
-    scheduler = AsyncIOScheduler()
-    scheduler.add_job(auto_expire_orders, "interval", seconds=30)
-    scheduler.add_job(periodic_refund_retry, "interval", minutes=2)
-    scheduler.add_job(periodic_rate_limit_cleanup, "interval", hours=12)
+    # The one scheduler: every background job, each guarded by a Postgres advisory lock
+    scheduler = build_scheduler()
     scheduler.start()
     
     yield

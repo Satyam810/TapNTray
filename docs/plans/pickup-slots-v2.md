@@ -22,7 +22,7 @@ Together, duplicate webhooks, concurrent taps and two app instances cannot doubl
 
 **Spec:** this document. Sections 1 to 6 are the design, section 7 is the task list, and section 8 records the founder's decisions and the few questions still open.
 
-**Status:** Tasks 1 to 5 are implemented on `phase-2-bot`. Tasks 6 to 14 are planned only.
+**Status:** Tasks 1 to 7 are implemented on `phase-2-bot`. Task 7b and Tasks 8 to 14 are planned only.
 
 ---
 
@@ -765,46 +765,40 @@ Behaviour is unchanged for students and vendors. Only concurrent requests now re
 
 - [x] **Steps:** tests written first and seen failing, implemented, all passing.
 
-### Task 6: Vendor request actions
+### Task 6: Vendor request actions and one-tap controls (done)
 
-**Files:**
-- Modify: `app/api/orders.py` (pending list fields, accept, reject, vendor cancel), `app/bot/messages.py` (A2, V1, C4, suggestion buttons)
-- Create: `app/slots/suggest.py`: `async def suggestions(db, shop, near: SlotTime, cart, now_ist, k=2) -> list[SlotTime]`
-- Create: `app/bot/notify.py`: `async def notify_request_outcome(db, order, outcome: Literal["accepted","rejected","expired"], short_url: str | None) -> None` (sends A2 / V1 / V2 and moves the conversation state as section 4.2 says; used by the API and the jobs)
-- Test: `tests/test_vendor_requests.py`
+**As built:**
+- `app/orders/vendor_actions.py`:
+  - `accept_request(db, order_id, *, staff_id, now_utc) -> url`: no limit check. Raises `RequestExpired` once `request_expires_at` has passed (409 from the endpoint) and `NotARequest`.
+  - `decline_request(db, order_id, *, timed_out, staff_id, now_utc) -> text | None`: nothing charged; two nearest free times, only while auto-accept is on and online orders are open.
+  - `cancel_by_vendor` and `after_vendor_cancel`: a paid order gets a full refund through `app/orders/refunds.py`; an unpaid accepted order has its link closed.
+- `app/shops/controls.py` + `app/api/shop_controls.py` (`/shop/controls`): limit −/+ (1..200), auto-accept, online open/closed, busy +5/+10 (max 60) or reset. Each is one atomic `UPDATE … RETURNING` with the bounds in SQL.
+- `app/slots/suggest.py`: `free_slots_near`.
+- Messages are simple for now; final wording in Task 9.
 
-- [ ] **Step 1: Write the failing tests**
-  - `test_pending_lists_requests_with_countdown_and_over_limit_flag`
-  - `test_accept_request_creates_link_and_sends_a2`: `accept_mode=manual`, `payment_expires_at = now + 2 min`
-  - `test_accept_over_limit_allowed`
-  - `test_accept_after_expiry_is_409_even_before_job_runs`
-  - `test_reject_sends_v1_with_suggestions_and_no_refund_call`: the refund mock is never called
-  - `test_reject_with_auto_accept_paused_offers_other_shops_only`
-  - `test_accept_vs_expiry_vs_withdraw_one_wins` (Review Focus 2)
-  - `test_vendor_cancel_paid_order_refunds_full_and_sends_c4`
-  - `test_routes_check_shop_ownership`
-- [ ] **Step 2 to 5:** Run (FAIL), implement, run `pytest -q` (PASS), commit: `feat(orders): vendor accept/reject for requests, no refunds on reject`.
+**Tests:** `tests/test_vendor_requests.py`, `tests/test_shop_controls.py`, `tests/test_shop_controls_postgres.py` (concurrent taps all count). Commit `1a09d75`.
 
-### Task 7: Jobs with advisory locks
+### Task 7: Jobs with advisory locks (done)
 
-**Files:**
-- Create: `app/jobs/__init__.py`, `locks.py`, `orders.py`, `cleanup.py`
-- Modify: `app/main.py` (register jobs; `auto_expire_orders` keeps only the legacy branch), `app/bot/messages.py` (E1, M1, N1)
-- Test: `tests/test_jobs.py`, `tests/test_jobs_postgres.py`
+**As built:**
+- `app/jobs/locks.py` `job_lock(session_factory, key)`: `pg_try_advisory_xact_lock` held in its own session for the whole run, so the work session can commit per order. SQLite always grants it.
+- `app/jobs/orders.py`: each job takes `(session_factory, now_utc)` and returns the number of orders changed. Per order: a conditional change, then commit, then the message.
+  - `expire_requests`: 2 minutes → V2 with free times.
+  - `expire_unpaid`: pay window → `payment_expired`, then the link is cancelled after commit.
+  - `send_reminders`: `reminder_sent`/`reminder_sent_at` are claimed with a conditional UPDATE and committed **before** sending. This fixes the 30-second repeat.
+  - `mark_no_shows`: slot end + 20 min → `abandoned` (`no_show`).
+  - `retry_refunds`.
+  - `activate_old_scheduled` (old flow).
+  - `cleanup`: dedup rows older than 2 days, plus the rate-limit table.
 
-**Interfaces:**
-- `expire_requests(now_utc)`, `expire_unpaid(now_utc)`, `send_reminders(now_utc)`, `mark_no_shows(now_utc)`, `retry_refunds(now_utc)`, `cleanup(now_utc)`. Each returns `int` (rows changed).
-- `with_job_lock(db, key) -> bool`
+  Old-flow orders keep their old rules and wording until Task 14.
+- `app/jobs/scheduler.py` `build_scheduler()`: the one scheduler (`max_instances=1`), used by `app/main.py`.
+- `app/orders/no_shows.py` `count_no_shows(db, phone, since)`: per-phone tracking.
 
-- [ ] **Step 1: Write the failing tests**
-  - `test_expire_requests_sends_v2_once_and_restores_cart_state`
-  - `test_expire_unpaid_frees_spot_and_sends_e1_once`
-  - `test_reminder_sent_once`: 3 runs give one M1
-  - `test_no_show_after_deadline_only`
-  - `test_retry_refunds_max_5`
-  - `test_job_lock_second_runner_skips_postgres`
-  - `test_no_message_when_commit_fails`
-- [ ] **Step 2 to 5:** Run (FAIL), implement section 6, run (PASS), commit: `feat(jobs): request and payment expiry, reminders, no-shows with locks`.
+**Tests:** `tests/test_jobs.py`, and `tests/test_jobs_postgres.py` covering:
+- two runners at once → each order changed and messaged once;
+- a held lock makes the other instance skip;
+- vendor accept vs request expiry at the same moment → exactly one wins.
 
 ### Task 7b: Razorpay Route split (vendor payouts) — planned, not implemented
 
