@@ -1,12 +1,16 @@
 from __future__ import annotations
 import uuid
 from decimal import Decimal
-from typing import Optional
+from typing import Optional, TYPE_CHECKING
 from sqlalchemy import String, ForeignKey, Integer, Numeric
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text
 from app.models.base import Base
+
+if TYPE_CHECKING:
+    from app.models.menu_item import MenuItem
+    from app.models.order import Order
 
 class OrderItem(Base):
     __tablename__ = "order_items"

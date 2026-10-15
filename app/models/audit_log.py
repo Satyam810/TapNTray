@@ -1,3 +1,4 @@
+from typing import TYPE_CHECKING
 import uuid
 from datetime import datetime
 from sqlalchemy import String, DateTime, ForeignKey
@@ -5,6 +6,10 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text, func
 from app.models.base import Base
+
+if TYPE_CHECKING:
+    from app.models.order import Order
+    from app.models.staff import Staff
 
 class AuditLog(Base):
     __tablename__ = "audit_log"

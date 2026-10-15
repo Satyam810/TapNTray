@@ -24,21 +24,34 @@ TARGET_SHOPS = {
     "Girls Hostel": "Kitchen Ette"
 }
 
+import csv
 import re
-import random
-import string
+import secrets
 
 def hash_password(password: str) -> str:
-    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt(rounds=4)).decode("utf-8")
+    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 def generate_shop_credentials(shop_name: str) -> tuple[str, str]:
     username = re.sub(r'[^a-zA-Z0-9]', '', shop_name).lower()
-    random_suffix = ''.join(random.choices(string.ascii_lowercase + string.digits, k=4))
-    password = f"{username}-{random_suffix}"
+    password = secrets.token_urlsafe(12)
     return username, password
 
+DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "data")
+DATA_FILE = os.path.join(DATA_DIR, "Project2_merged_data.xlsx")
+CREDENTIALS_FILE = os.path.join(DATA_DIR, "vendor_credentials.csv")
+
+def write_credentials_file(creds: dict[str, tuple[str, str]]) -> str:
+    """Writes newly generated staff logins to a gitignored CSV and returns its path."""
+    path = os.path.abspath(CREDENTIALS_FILE)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["shop", "username", "password"])
+        for shop_name, (username, password) in creds.items():
+            writer.writerow([shop_name, username, password])
+    return path
+
 def parse_excel():
-    with zipfile.ZipFile('Project2_merged_data.xlsx') as z:
+    with zipfile.ZipFile(DATA_FILE) as z:
         shared_strings = []
         if 'xl/sharedStrings.xml' in z.namelist():
             ss_xml = z.read('xl/sharedStrings.xml')
@@ -197,7 +210,7 @@ async def seed_data(db_url: str = None):
                     staff_obj = Staff(id=uuid.uuid4(), shop_id=sh_obj.id, username=username, password_hash=pwd_hash)
                     session.add(staff_obj)
                     existing_staff_usernames.add(username)
-                generated_staff_creds[sh_name] = (username, raw_pwd)
+                    generated_staff_creds[sh_name] = (username, raw_pwd)
             else:
                 sh_obj = shops_map[sh_key]
 
@@ -237,9 +250,11 @@ async def seed_data(db_url: str = None):
         print(f"Total Shops Seeded: {len(inserted_shops)} -> {sorted(list(inserted_shops))}")
         print(f"Total Categories Seeded: {len(inserted_categories)}")
         print(f"Total Menu Items Seeded: {inserted_items_count}")
-        print(f"Staff Logins Seeded ({len(generated_staff_creds)} Accounts):")
-        for s_name, (u_name, p_val) in generated_staff_creds.items():
-            print(f"  * Shop: {s_name:<25} | Username: {u_name:<20} | Password: {p_val}")
+        if generated_staff_creds:
+            creds_path = write_credentials_file(generated_staff_creds)
+            print(f"Staff Logins Seeded: {len(generated_staff_creds)} accounts. Credentials written to {creds_path}")
+        else:
+            print("Staff Logins Seeded: 0 new accounts.")
 
     await engine.dispose()
 

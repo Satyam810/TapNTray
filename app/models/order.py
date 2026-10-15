@@ -1,11 +1,17 @@
+from typing import TYPE_CHECKING
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from sqlalchemy import String, DateTime, Date, ForeignKey, Enum, Numeric, Integer, Boolean
+from sqlalchemy import String, DateTime, ForeignKey, Enum, Numeric, Integer, Boolean
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text, func
 from app.models.base import Base
+
+if TYPE_CHECKING:
+    from app.models.audit_log import AuditLog
+    from app.models.order_item import OrderItem
+    from app.models.shop import Shop
 from app.models.order_status import OrderStatus
 
 class Order(Base):

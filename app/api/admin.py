@@ -726,13 +726,13 @@ async def list_admin_audit_logs(
 
     return [
         {
-            "id": str(l.id),
-            "action": l.action,
-            "staff_username": l.staff.username if l.staff else "System/Admin",
-            "order_id": str(l.order_id) if l.order_id else None,
-            "created_at": l.created_at.isoformat()
+            "id": str(entry.id),
+            "action": entry.action,
+            "staff_username": entry.staff.username if entry.staff else "System/Admin",
+            "order_id": str(entry.order_id) if entry.order_id else None,
+            "created_at": entry.created_at.isoformat()
         }
-        for l in logs
+        for entry in logs
     ]
 
 @router.get("/audit-logs/export")
@@ -746,8 +746,8 @@ async def export_audit_logs_csv(
     logs = await list_admin_audit_logs(db=db, admin=admin)
     
     csv_lines = ["Log ID,Action,Actor,Order ID,Timestamp (UTC)\n"]
-    for l in logs:
-        csv_lines.append(f'"{l["id"]}","{l["action"]}","{l["staff_username"]}","{l["order_id"] or ""}","{l["created_at"]}"\n')
+    for row in logs:
+        csv_lines.append(f'"{row["id"]}","{row["action"]}","{row["staff_username"]}","{row["order_id"] or ""}","{row["created_at"]}"\n')
 
     csv_data = "".join(csv_lines)
     return Response(

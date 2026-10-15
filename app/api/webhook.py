@@ -1,5 +1,6 @@
 import re
 import uuid
+import asyncio
 import logging
 import hmac
 import hashlib
@@ -7,11 +8,12 @@ import copy
 import secrets
 from decimal import Decimal
 from datetime import datetime, timezone, timedelta, time
-from typing import Any, Tuple, Dict, Optional, List
+from typing import Any, Tuple, Optional, List
+from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException, Request, status, Query
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete, func, cast, String
+from sqlalchemy import select, func, cast, String
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -20,7 +22,13 @@ from app.core.database import get_db, AsyncSessionLocal
 from app.core.events import manager
 from app.models import Area, SubArea, Shop, Category, MenuItem, Order, OrderStatus, OrderItem, ConversationState, AuditLog, ItemSlotOverride
 from app.services.payment import calculate_checkout_amount, create_razorpay_payment_link
-from fastapi import BackgroundTasks
+from app.services.whatsapp import (
+    send_whatsapp_message,
+    send_whatsapp_interactive_buttons,
+    send_whatsapp_interactive_list
+)
+
+logger = logging.getLogger("app.api.webhook")
 
 processed_message_ids = set()
 
@@ -263,19 +271,6 @@ async def is_shop_has_scheduled_availability(db: AsyncSession, shop_id: uuid.UUI
     except Exception as ex:
         logger.warning(f"Error checking shop scheduled availability: {ex}")
         return True
-
-from app.services.whatsapp import (
-    send_whatsapp_message, 
-    send_whatsapp_interactive_buttons, 
-    send_whatsapp_interactive_list
-)
-from app.core.events import manager
-
-logger = logging.getLogger("app.api.webhook")
-
-import secrets
-from zoneinfo import ZoneInfo
-from sqlalchemy import func
 
 IST = ZoneInfo("Asia/Kolkata")
 PAGE_SIZE = settings.MENU_PAGINATION_PAGE_SIZE
@@ -542,7 +537,6 @@ async def verify_whatsapp_webhook(
         detail="Verification token mismatch"
     )
 
-import asyncio
 whatsapp_queue = None
 
 async def whatsapp_queue_worker():

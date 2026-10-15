@@ -1,6 +1,6 @@
 import logging
 import httpx
-from typing import List, Dict, Optional
+from typing import List, Dict
 from app.core.config import settings
 
 logger = logging.getLogger("app.services.whatsapp")

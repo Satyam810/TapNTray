@@ -42,3 +42,18 @@ venv.bak/
 *.njsproj
 *.sln
 *.swp
+
+# Local databases
+*.db
+
+# Seed data (keep folder)
+data/*.xlsx
+data/*.csv
+!data/.gitkeep
+
+# One-off scripts (use tests/ instead)
+scratch/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/

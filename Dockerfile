@@ -5,7 +5,7 @@ FROM python:3.11-slim
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/app \
-    PORT=8080
+    PORT=10000
 
 # Set the working directory in the container
 WORKDIR /app
@@ -24,8 +24,13 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy the rest of the application code
 COPY . .
 
-# Expose default port
+# Run as an unprivileged user
+RUN useradd --create-home --uid 1000 appuser && chown -R appuser:appuser /app
+USER appuser
+
+# Expose default port (matches PORT)
 EXPOSE 10000
 
-# Command to run migrations, seed 6 test shops, and start application
-CMD ["sh", "-c", "alembic upgrade head && python -m scripts.seed_from_excel && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]
+# Run migrations, then start the application. Seeding is a manual one-time step (see README).
+# Proxy headers are trusted so request.client.host is the real client IP behind Render's proxy.
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000} --proxy-headers --forwarded-allow-ips='*'"]

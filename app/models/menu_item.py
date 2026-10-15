@@ -2,12 +2,18 @@ from __future__ import annotations
 import uuid
 from decimal import Decimal
 from datetime import datetime
-from typing import Optional
+from typing import Optional, TYPE_CHECKING
 from sqlalchemy import String, DateTime, ForeignKey, Boolean, Numeric, Integer, Text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text, func
 from app.models.base import Base
+
+if TYPE_CHECKING:
+    from app.models.category import Category
+    from app.models.item_slot_override import ItemSlotOverride
+    from app.models.order_item import OrderItem
+    from app.models.shop import Shop
 
 class MenuItem(Base):
     __tablename__ = "menu_items"

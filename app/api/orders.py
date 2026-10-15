@@ -1,9 +1,10 @@
 import uuid
-import io
 import base64
+import json
 import logging
 import qrcode
 import qrcode.image.svg
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,14 +13,17 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.models import Order, OrderStatus, AuditLog, Staff, OrderItem, MenuItem
+from app.models import Order, OrderStatus, AuditLog, Staff, OrderItem
 from app.api.deps import get_current_staff
 from app.schemas.order import OrderResponse
 from app.services.whatsapp import send_whatsapp_message
 from app.services.payment import calculate_checkout_amount, create_razorpay_payment_link, create_razorpay_refund
 from app.core.events import manager
-from fastapi.responses import StreamingResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
+from pydantic import BaseModel
 import asyncio
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/orders", tags=["Orders"])
 
@@ -541,10 +545,6 @@ async def dev_mark_order_paid(
 
 # ── PUBLIC RECEIPT & QR VERIFICATION ENDPOINTS ───────────────────
 
-from fastapi.responses import HTMLResponse
-from pydantic import BaseModel
-import json
-
 class VerifyPickupPayload(BaseModel):
     order_id: uuid.UUID
     token: str
@@ -939,7 +939,6 @@ async def calculate_and_process_order_cancellation(db: AsyncSession, order: Orde
         refund_amt = round(item_refund_total, 2)
 
     order.refund_amount = refund_amt
-    prev_status = order.status
     order.status = OrderStatus.cancelled
 
     refund_id = None

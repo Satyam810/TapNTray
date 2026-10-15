@@ -1,12 +1,18 @@
 from __future__ import annotations
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Optional, TYPE_CHECKING
 from sqlalchemy import String, DateTime, ForeignKey, JSON
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.sql import text, func
+from sqlalchemy.sql import func
 from app.models.base import Base
+
+if TYPE_CHECKING:
+    from app.models.area import Area
+    from app.models.category import Category
+    from app.models.shop import Shop
+    from app.models.sub_area import SubArea
 
 class ConversationState(Base):
     __tablename__ = "conversation_state"

@@ -5,9 +5,7 @@ from fastapi.responses import RedirectResponse, JSONResponse
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone, timedelta
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from sqlalchemy import select
-
-logger = logging.getLogger("app.main")
+from sqlalchemy import select, text
 
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
@@ -15,6 +13,7 @@ from app.models import Order, OrderStatus, AuditLog
 from app.services.whatsapp import send_whatsapp_message
 from app.services.payment import cancel_razorpay_payment_link
 from app.core.events import manager
+from app.core.rate_limiter import cleanup_old_rate_limit_attempts
 
 # Import routers
 from app.api.health import router as health_router
@@ -26,6 +25,8 @@ from app.api.audit_log import router as audit_log_router
 from app.api.menu import router as menu_router
 from app.api.admin import router as admin_router
 from app.api.public import router as public_router
+
+logger = logging.getLogger("app.main")
 
 
 async def auto_expire_orders():
@@ -191,13 +192,6 @@ async def auto_expire_orders():
             print(f"Error in auto_expiry job: {e}")
             await db.rollback()
 
-import logging
-from fastapi import Request, status
-from fastapi.responses import JSONResponse, Response
-from app.core.rate_limiter import cleanup_old_rate_limit_attempts
-
-logger = logging.getLogger("app.main")
-
 async def periodic_rate_limit_cleanup():
     """Periodic task to prune rate limit attempts older than 48 hours."""
     async with AsyncSessionLocal() as db:
@@ -208,7 +202,6 @@ async def periodic_rate_limit_cleanup():
 
 async def ensure_database_schema():
     try:
-        import app.models
         from app.core.database import engine
         from app.models.base import Base
 

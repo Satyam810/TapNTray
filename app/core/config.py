@@ -7,6 +7,8 @@ class Settings(BaseSettings):
     )
 
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/tapntray"
+    DB_SSL: bool = True  # only applied to PostgreSQL URLs
+    DB_ECHO: bool = False  # SQL echo logs bound parameters (phone numbers); keep off outside local debugging
     JWT_SECRET: str = "supersecretkeychangeitlater"
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24 hours

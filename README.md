@@ -299,11 +299,22 @@ WHATSAPP_ACCESS_TOKEN=placeholder
 WHATSAPP_WEBHOOK_VERIFY_TOKEN=placeholder
 ```
 
-### 4. Database Seeding & Application Launch
-```bash
-# Run database seed script from Excel data
-python -m scripts.seed_from_excel
+### 4. Seeding
 
+Seeding is a manual, one-time step. It does not run when the app or the Docker container starts.
+
+1. Put the campus spreadsheet at `data/Project2_merged_data.xlsx` (the `data/` folder is gitignored).
+2. Run migrations, then the seed script:
+
+```bash
+alembic upgrade head
+python -m scripts.seed_from_excel
+```
+
+Logins for newly created vendor staff are written to `data/vendor_credentials.csv` (gitignored). The script prints only that file path, never the passwords. Hand the credentials to vendors securely, then delete the file.
+
+### 5. Application Launch
+```bash
 # Start FastAPI development server
 uvicorn app.main:app --reload --port 8000
 ```
