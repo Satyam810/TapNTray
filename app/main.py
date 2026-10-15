@@ -10,6 +10,7 @@ from sqlalchemy import select
 from app.core.config import settings, validate_database_target, validate_production_secrets
 from app.core.database import AsyncSessionLocal
 from app.models import Order, OrderStatus
+from app.orders.refunds import retry_pending_refunds
 from app.orders.transitions import transition_order
 from app.services.whatsapp import send_order_whatsapp
 from app.services.payment import cancel_razorpay_payment_link
@@ -174,6 +175,14 @@ async def auto_expire_orders():
             logger.error(f"Error in auto_expiry job: {e}", exc_info=True)
             await db.rollback()
 
+async def periodic_refund_retry():
+    """Retries refunds Razorpay has not accepted yet (app/orders/refunds.py)."""
+    async with AsyncSessionLocal() as db:
+        try:
+            await retry_pending_refunds(db, datetime.now(timezone.utc))
+        except Exception as e:
+            logger.error(f"Error in refund retry job: {e}", exc_info=True)
+
 async def periodic_rate_limit_cleanup():
     """Periodic task to prune rate limit attempts older than 48 hours."""
     async with AsyncSessionLocal() as db:
@@ -199,6 +208,7 @@ async def lifespan(app: FastAPI):
     # Initialize and start APScheduler on application startup
     scheduler = AsyncIOScheduler()
     scheduler.add_job(auto_expire_orders, "interval", seconds=30)
+    scheduler.add_job(periodic_refund_retry, "interval", minutes=2)
     scheduler.add_job(periodic_rate_limit_cleanup, "interval", hours=12)
     scheduler.start()
     

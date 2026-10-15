@@ -90,3 +90,29 @@ def factory(db_session):
     from tests.factories import Factory
 
     return Factory(db_session)
+
+
+@pytest.fixture
+def fake_razorpay(monkeypatch):
+    """Replaces the Razorpay client for the test; see tests/fake_razorpay.py."""
+    import app.services.razorpay_client as razorpay_client
+    from tests.fake_razorpay import FakeRazorpay
+
+    fake = FakeRazorpay()
+    monkeypatch.setattr(razorpay_client, "get_razorpay_client", lambda: fake)
+    return fake
+
+
+@pytest.fixture
+def sent_whatsapp(monkeypatch):
+    """Records WhatsApp texts sent to students (send_order_whatsapp), wherever it was imported."""
+    import app.services.whatsapp as whatsapp_module
+    from tests.bot.harness import patch_everywhere
+
+    messages: list[tuple[str | None, str]] = []
+
+    async def fake_order_msg(order, text):
+        messages.append((order.phone_number, text))
+
+    patch_everywhere(monkeypatch, whatsapp_module.send_order_whatsapp, fake_order_msg)
+    return messages

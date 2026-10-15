@@ -92,7 +92,8 @@ def test_offline_upgrade_renders_expected_statements(alembic_cfg, offline_postgr
         "ALTER TABLE shops ADD COLUMN prep_lead_minutes",
         "ALTER TABLE shops ADD COLUMN busy_extra_minutes",
         "ALTER TABLE orders ADD COLUMN pickup_slot_id",
-        "ALTER TABLE orders ADD COLUMN refund_status",
+        "ALTER TABLE orders ADD COLUMN razorpay_payment_id",
+        "CREATE TABLE payment_refunds",
         "INSERT INTO shop_opening_hours",
         "CREATE UNIQUE INDEX uq_orders_razorpay_payment_id ON orders (razorpay_payment_id) "
         "WHERE razorpay_payment_id IS NOT NULL",
@@ -114,6 +115,7 @@ def test_offline_downgrade_of_0005_drops_only_its_table(alembic_cfg, offline_pos
         "DROP TABLE shop_capacity_rules",
         "DROP TABLE payment_events",
         "DROP TABLE processed_whatsapp_messages",
+        "DROP TABLE payment_refunds",
         "ALTER TABLE orders DROP COLUMN pickup_slot_id",
         "ALTER TABLE shops DROP COLUMN slot_length_minutes",
     ):

@@ -9,8 +9,8 @@ no order status changes, so old rows and the old bot flow keep working.
 - shop_opening_hours (backfilled 09:00-17:00 on all 7 days for every existing shop, the same
   hours as the old fixed slot grid) and shop_capacity_rules (peak overrides, none by default).
 - pickup_slots: one row per booked (shop, IST day, start time); the booking lock.
-- orders: slot, deadline, acceptance, payment and refund columns (all nullable except
-  refund_status, default 'none').
+- orders: slot, deadline, acceptance and payment columns (all nullable).
+- payment_refunds: one row per refunded Razorpay payment (unique payment id = refund claimed once).
 - payment_events and processed_whatsapp_messages: dedup of Razorpay events and WhatsApp messages.
 
 Revision ID: 0005_pickup_slots_v2
@@ -36,6 +36,8 @@ NEW_INDEXES = (
     ("ix_shop_opening_hours_shop_id", "shop_opening_hours", ["shop_id"]),
     ("ix_shop_capacity_rules_shop_id", "shop_capacity_rules", ["shop_id"]),
     ("ix_orders_pickup_slot_status", "orders", ["pickup_slot_id", "status"]),
+    ("ix_payment_refunds_order_id", "payment_refunds", ["order_id"]),
+    ("ix_payment_refunds_status_updated", "payment_refunds", ["status", "updated_at"]),
 )
 # (name, table, columns, partial-index condition)
 NEW_UNIQUE_INDEXES = (
@@ -45,7 +47,9 @@ NEW_UNIQUE_INDEXES = (
 NEW_UNIQUE_CONSTRAINTS = (
     ("uq_shop_opening_hours_shop_day_open", "shop_opening_hours", ["shop_id", "weekday", "opens_at"]),
     ("uq_pickup_slots_shop_date_start", "pickup_slots", ["shop_id", "slot_date", "starts_at"]),
+    ("uq_payment_refunds_payment_id", "payment_refunds", ["razorpay_payment_id"]),
 )
+REFUND_REASONS_SQL = "'late_payment', 'duplicate_payment', 'student_cancelled', 'vendor_cancelled', 'admin_cancelled'"
 
 # (column, server default, check name, check condition)
 SHOP_COLUMNS = (
@@ -66,8 +70,6 @@ ORDER_COLUMNS = (
     ("payment_expires_at", sa.DateTime(timezone=True)),
     ("paid_at", sa.DateTime(timezone=True)),
     ("razorpay_payment_id", sa.Text()),
-    ("razorpay_refund_id", sa.Text()),
-    ("refund_reason", sa.String(40)),
     ("reminder_sent_at", sa.DateTime(timezone=True)),
     ("cancel_reason", sa.String(40)),
 )
@@ -140,10 +142,6 @@ def upgrade() -> None:
     op.create_foreign_key(None, "orders", "pickup_slots", ["pickup_slot_id"], ["id"])
     for column, type_ in ORDER_COLUMNS:
         op.add_column("orders", sa.Column(column, type_, nullable=True))
-    op.add_column("orders", sa.Column("refund_status", sa.String(20), server_default=sa.text("'none'"),
-                                      nullable=False))
-    op.create_check_constraint("ck_orders_refund_status", "orders",
-                               "refund_status IN ('none', 'pending', 'processed', 'failed')")
     op.create_check_constraint("ck_orders_accept_mode", "orders",
                                "accept_mode IS NULL OR accept_mode IN ('auto', 'manual')")
 
@@ -156,6 +154,26 @@ def upgrade() -> None:
         sa.Column("received_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.ForeignKeyConstraint(["order_id"], ["orders.id"], ondelete="SET NULL"),
         sa.PrimaryKeyConstraint("event_id"),
+    )
+    op.create_table(
+        "payment_refunds",
+        sa.Column("id", UUID, server_default=sa.text("gen_random_uuid()"), nullable=False),
+        sa.Column("order_id", UUID, nullable=False),
+        sa.Column("razorpay_payment_id", sa.Text(), nullable=False),
+        sa.Column("amount", sa.Numeric(10, 2), nullable=False),
+        sa.Column("reason", sa.String(40), nullable=False),
+        sa.Column("status", sa.String(20), server_default=sa.text("'pending'"), nullable=False),
+        sa.Column("razorpay_refund_id", sa.Text(), nullable=True),
+        sa.Column("attempts", sa.Integer(), server_default=sa.text("0"), nullable=False),
+        sa.Column("last_error", sa.Text(), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.CheckConstraint("amount > 0", name="ck_payment_refunds_amount_pos"),
+        sa.CheckConstraint(f"reason IN ({REFUND_REASONS_SQL})", name="ck_payment_refunds_reason"),
+        sa.CheckConstraint("status IN ('pending', 'processed', 'failed')", name="ck_payment_refunds_status"),
+        sa.ForeignKeyConstraint(["order_id"], ["orders.id"]),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("razorpay_payment_id", name="uq_payment_refunds_payment_id"),
     )
     op.create_table(
         "processed_whatsapp_messages",
@@ -184,11 +202,10 @@ def downgrade() -> None:
         op.drop_index(name, table_name=table)
 
     op.drop_table("processed_whatsapp_messages")
+    op.drop_table("payment_refunds")
     op.drop_table("payment_events")
 
     op.drop_constraint("ck_orders_accept_mode", "orders", type_="check")
-    op.drop_constraint("ck_orders_refund_status", "orders", type_="check")
-    op.drop_column("orders", "refund_status")
     for column, _type in reversed(ORDER_COLUMNS):
         op.drop_column("orders", column)
     op.drop_column("orders", "pickup_slot_id")  # drops its foreign key too

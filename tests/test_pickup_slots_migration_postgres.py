@@ -24,7 +24,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 BEFORE = "0004_menu_cleanup"
 TARGET = "0005_pickup_slots_v2"
 NEW_TABLES = ("shop_order_counters", "shop_opening_hours", "shop_capacity_rules", "pickup_slots",
-              "payment_events", "processed_whatsapp_messages")
+              "payment_events", "processed_whatsapp_messages", "payment_refunds")
 
 
 def async_url(url: str) -> str:
@@ -73,7 +73,7 @@ def test_existing_shop_gets_defaults_and_opening_hours_then_downgrade_removes_al
                     "busy_extra_minutes": 0, "auto_accept_enabled": True}
     hours = sql("SELECT weekday, opens_at::text AS o, closes_at::text AS c FROM shop_opening_hours ORDER BY weekday")
     assert hours == [{"weekday": d, "o": "09:00:00", "c": "17:00:00"} for d in range(7)]
-    assert sql("SELECT refund_status FROM orders LIMIT 0") == []
+    assert sql("SELECT razorpay_payment_id, payment_expires_at FROM orders LIMIT 0") == []
 
     alembic("downgrade", BEFORE)
 

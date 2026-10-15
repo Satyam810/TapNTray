@@ -21,10 +21,9 @@ from app.api.deps import get_current_staff, get_optional_staff
 from app.bot.slots import SLOTS_GRID, get_open_slots_for_cart
 from app.schemas.order import OrderResponse
 from app.services.whatsapp import send_order_whatsapp
-from app.services.payment import (
-    calculate_checkout_amount, cancel_razorpay_payment_link, create_razorpay_payment_link, create_razorpay_refund,
-)
+from app.services.payment import calculate_checkout_amount, create_razorpay_refund
 from app.core.events import manager
+from app.orders.payment_links import issue_payment_link
 from app.orders.transitions import ALLOWED, transition_order
 from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel
@@ -221,15 +220,17 @@ async def accept_order(
     item_total = sum(item.price_at_order_time * item.qty for item in order.order_items)
     checkout_amount = calculate_checkout_amount(item_total)
     
-    # Generate Razorpay Payment Link (with linked account routing if applicable)
-    phone_number = order.phone_number
+    # Accept first, then create the payment link (accept-first model): the link can only be
+    # made for an accepted order, and if Razorpay fails the whole accept is rolled back.
+    now = datetime.now(timezone.utc)
+    await move_order_or_400(
+        db, order, OrderStatus.awaiting_payment, expected={OrderStatus.pending_vendor},
+        detail="Cannot accept order. Current status is {status}.", staff_id=staff.id, action="accepted",
+        accept_mode="manual", accepted_at=now,
+        payment_expires_at=now + timedelta(minutes=settings.PAYMENT_WINDOW_MINUTES),
+    )
     try:
-        link_id, short_url = await create_razorpay_payment_link(
-            order_id=order.id,
-            item_total=item_total,
-            checkout_amount=checkout_amount,
-            phone_number=phone_number
-        )
+        short_url = await issue_payment_link(db, order.id, now_utc=now)
     except Exception as e:
         logger.error(f"Failed to create Razorpay link for order {order.id}: {e}")
         await db.rollback()
@@ -237,20 +238,6 @@ async def accept_order(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Payment service temporarily unavailable, please try accepting again"
         )
-    
-    try:
-        await move_order_or_400(
-            db, order, OrderStatus.awaiting_payment, expected={OrderStatus.pending_vendor},
-            detail="Cannot accept order. Current status is {status}.", staff_id=staff.id, action="accepted",
-            razorpay_payment_link_id=link_id, checkout_amount=checkout_amount,
-        )
-    except HTTPException:
-        # Lost the race (e.g. rejected meanwhile): the link we just made must not stay payable.
-        try:
-            await cancel_razorpay_payment_link(link_id)
-        except Exception as e:
-            logger.warning(f"Failed to cancel unused payment link {link_id} for order {order.id}: {e}")
-        raise
     await db.commit()
     
     # Notify live dashboard of changes

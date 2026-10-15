@@ -18,14 +18,14 @@ async def test_new_shop_gets_slot_defaults(factory, db_session):
             fresh.busy_extra_minutes, fresh.auto_accept_enabled) == (15, 10, 10, 0, True)
 
 
-async def test_new_order_has_no_refund_and_no_slot(factory, db_session):
+async def test_new_order_has_no_slot_and_no_payment(factory, db_session):
     shop = await factory.shop()
     order_id = (await factory.order(shop, await factory.menu_item(shop))).id
     db_session.expire_all()
 
     fresh = await db_session.get(Order, order_id)
 
-    assert (fresh.refund_status, fresh.pickup_slot_id, fresh.accept_mode) == ("none", None, None)
+    assert (fresh.pickup_slot_id, fresh.accept_mode, fresh.razorpay_payment_id) == (None, None, None)
 
 
 async def test_pickup_slot_is_unique_per_shop_day_and_start(factory, db_session):

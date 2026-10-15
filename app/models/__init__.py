@@ -21,6 +21,7 @@ from app.models.capacity_rule import ShopCapacityRule
 from app.models.pickup_slot import PickupSlot
 from app.models.payment_event import PaymentEvent
 from app.models.processed_message import ProcessedWhatsAppMessage
+from app.models.payment_refund import PaymentRefund
 
 __all__ = [
     "Base",
@@ -46,4 +47,5 @@ __all__ = [
     "PickupSlot",
     "PaymentEvent",
     "ProcessedWhatsAppMessage",
+    "PaymentRefund",
 ]

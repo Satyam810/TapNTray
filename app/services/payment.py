@@ -1,21 +1,15 @@
-import httpx
+"""
+Checkout amount maths and the older call-style helpers used by the current order flow.
+All Razorpay traffic goes through app/services/razorpay_client.py (mock only with ENV=development).
+"""
 import uuid
 import logging
+from datetime import datetime
 from decimal import Decimal
 from app.core.config import settings
+from app.services import razorpay_client
 
 logger = logging.getLogger("app.services.payment")
-
-def is_placeholder_credentials() -> bool:
-    """
-    Checks if Razorpay credentials are unset or remain as placeholder values.
-    """
-    return (
-        not settings.RAZORPAY_KEY_ID
-        or settings.RAZORPAY_KEY_ID == "rzp_test_placeholder"
-        or not settings.RAZORPAY_KEY_SECRET
-        or settings.RAZORPAY_KEY_SECRET == "rzp_secret_placeholder"
-    )
 
 def calculate_checkout_amount(item_total: Decimal) -> Decimal:
     """
@@ -34,145 +28,39 @@ async def create_razorpay_payment_link(
     item_total: Decimal,
     checkout_amount: Decimal,
     phone_number: str | None,
-    razorpay_account_id: str | None = None
+    expire_by: datetime | None = None,
 ) -> tuple[str, str]:
-    """
-    Calls Razorpay's Payment Links API to create a payment link.
-    If credentials are placeholders, falls back to a mock generated link.
-    """
-    if is_placeholder_credentials():
-        mock_id = f"plink_mock_{uuid.uuid4().hex[:12]}"
-        mock_url = f"https://rzp.io/i/mock_{uuid.uuid4().hex[:8]}"
-        logger.info(f"[Razorpay Mock Fallback] Created mock payment link {mock_id} for order {order_id}")
-        return mock_id, mock_url
+    """Creates a Razorpay payment link for checkout_amount. Raises on failure."""
+    client = razorpay_client.get_razorpay_client()
+    return await client.create_payment_link(
+        order_id=order_id, amount=checkout_amount, phone=phone_number, expire_by=expire_by,
+    )
 
-    url = "https://api.razorpay.com/v1/payment_links"
-    checkout_amount_paise = int(round(checkout_amount * Decimal("100")))
-    
-    payload = {
-        "amount": checkout_amount_paise,
-        "currency": "INR",
-        "accept_partial": False,
-        "reference_id": str(order_id),
-        "description": f"Payment for Order #{str(order_id)[-6:].upper()}",
-        "notify": {
-            "sms": False,
-            "email": False
-        },
-        "reminder_enable": False,
-        "notes": {
-            "order_id": str(order_id)
-        }
-    }
-    
-    if phone_number:
-        payload["customer"] = {"contact": phone_number}
-
-    # Injects Route transfer array if Linked Account details are onboarding complete
-    if razorpay_account_id:
-        transfer_amount_paise = int(round(item_total * Decimal("100")))
-        payload["options"] = {
-            "order": {
-                "transfers": [
-                    {
-                        "account": razorpay_account_id,
-                        "amount": transfer_amount_paise,
-                        "currency": "INR",
-                        "on_hold": False
-                    }
-                ]
-            }
-        }
-        
-    auth = (settings.RAZORPAY_KEY_ID.strip() if settings.RAZORPAY_KEY_ID else "", 
-            settings.RAZORPAY_KEY_SECRET.strip() if settings.RAZORPAY_KEY_SECRET else "")
-    
-    async with httpx.AsyncClient() as client:
-        resp = await client.post(url, json=payload, auth=auth, timeout=10.0)
-        if resp.status_code not in (200, 201):
-            error_body = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}
-            error_desc = error_body.get("error", {}).get("description", "")
-            
-            # Razorpay TEST mode: 30 payment link limit reached.
-            # Automatically fall back to a mock link so the order flow still works.
-            if resp.status_code == 429 and "payment_link" in error_desc:
-                mock_id = f"plink_mock_{uuid.uuid4().hex[:12]}"
-                mock_url = f"https://rzp.io/i/mock_{uuid.uuid4().hex[:8]}"
-                logger.critical(
-                    "[Razorpay RATE LIMIT] Test mode payment_link limit reached (30). "
-                    "Falling back to mock link. Contact Razorpay support to reset limit or upgrade to live mode."
-                )
-                return mock_id, mock_url
-
-            logger.error(f"Razorpay Payment Link creation failed: {resp.status_code} - {resp.text}")
-            resp.raise_for_status()
-            
-        data = resp.json()
-        return data["id"], data["short_url"]
 
 async def cancel_razorpay_payment_link(payment_link_id: str) -> None:
-    """
-    Cancels the payment link on Razorpay.
-    """
-    if is_placeholder_credentials() or payment_link_id.startswith("plink_mock_"):
-        logger.info(f"[Razorpay Mock Fallback] Cancelled mock payment link {payment_link_id}")
+    """Best effort: a link that can't be cancelled is logged, never raised."""
+    if payment_link_id.startswith("plink_mock_") and razorpay_client.is_development():
+        logger.info(f"[Razorpay mock] cancelled payment link {payment_link_id}")
         return
+    try:
+        await razorpay_client.get_razorpay_client().cancel_payment_link(payment_link_id)
+    except Exception as e:
+        logger.warning(f"Failed to cancel Razorpay payment link {payment_link_id}: {e}")
 
-    url = f"https://api.razorpay.com/v1/payment_links/{payment_link_id}/cancel"
-    auth = (settings.RAZORPAY_KEY_ID.strip() if settings.RAZORPAY_KEY_ID else "", 
-            settings.RAZORPAY_KEY_SECRET.strip() if settings.RAZORPAY_KEY_SECRET else "")
-    
-    async with httpx.AsyncClient() as client:
-        resp = await client.post(url, auth=auth, timeout=10.0)
-        if resp.status_code not in (200, 201):
-            logger.warning(f"Failed to cancel Razorpay payment link {payment_link_id}: {resp.status_code} - {resp.text}")
 
 async def create_razorpay_refund(payment_id_or_link: str, amount: Decimal, notes: dict | None = None) -> tuple[str, dict]:
     """
-    Creates an automatic refund via Razorpay Refunds API for a paid transaction.
-    Returns (refund_id, raw_response_dict).
+    Refunds a payment, given its payment id or (older orders) its payment link id.
+    Returns (refund_id, {"id": refund_id}). Raises when Razorpay does not accept it.
     """
-    amount_paise = int(round(amount * Decimal("100")))
-    mock_id = f"rfnd_mock_{uuid.uuid4().hex[:12]}"
-
-    if is_placeholder_credentials() or payment_id_or_link.startswith("plink_mock_") or payment_id_or_link.startswith("pay_mock_"):
-        raw_mock = {
-            "id": mock_id,
-            "entity": "refund",
-            "amount": amount_paise,
-            "currency": "INR",
-            "payment_id": payment_id_or_link if payment_id_or_link.startswith("pay_") else "pay_mock_888999",
-            "notes": notes or {},
-            "receipt": None,
-            "acquirer_data": {"arn": "10000000000000"},
-            "created_at": 1785590400,
-            "batch_id": None,
-            "status": "processed"
-        }
-        logger.info(f"[Razorpay Mock Fallback] Created mock refund {mock_id} for amount Rs. {amount}")
-        return mock_id, raw_mock
-
-    auth = (settings.RAZORPAY_KEY_ID.strip() if settings.RAZORPAY_KEY_ID else "", 
-            settings.RAZORPAY_KEY_SECRET.strip() if settings.RAZORPAY_KEY_SECRET else "")
-
-    async with httpx.AsyncClient() as client:
-        payment_id = payment_id_or_link
-        if payment_id_or_link.startswith("plink_"):
-            # Resolve actual payment_id from payment link
-            plink_url = f"https://api.razorpay.com/v1/payment_links/{payment_id_or_link}"
-            plink_resp = await client.get(plink_url, auth=auth, timeout=10.0)
-            if plink_resp.status_code in (200, 201):
-                plink_data = plink_resp.json()
-                payments = plink_data.get("payments") or []
-                if payments and isinstance(payments, list):
-                    payment_id = payments[0].get("payment_id", payment_id_or_link)
-
-        url = f"https://api.razorpay.com/v1/payments/{payment_id}/refund"
-        payload = {"amount": amount_paise, "notes": notes or {}}
-
-        resp = await client.post(url, json=payload, auth=auth, timeout=10.0)
-        if resp.status_code not in (200, 201):
-            logger.error(f"Razorpay Refund failed: {resp.status_code} - {resp.text}")
-            resp.raise_for_status()
-        data = resp.json()
-        return data.get("id", mock_id), data
+    is_mock_id = payment_id_or_link.startswith(("plink_mock_", "pay_mock_"))
+    if is_mock_id and razorpay_client.is_development():
+        refund_id = f"rfnd_mock_{uuid.uuid4().hex[:12]}"
+        logger.info(f"[Razorpay mock] refund {refund_id} of Rs. {amount} for {payment_id_or_link}")
+        return refund_id, {"id": refund_id}
+    client = razorpay_client.get_razorpay_client()
+    payment_id = payment_id_or_link
+    if payment_id_or_link.startswith("plink_"):
+        payment_id = await client.payment_id_for_link(payment_id_or_link) or payment_id_or_link
+    refund_id = await client.create_refund(payment_id, amount, notes or {})
+    return refund_id, {"id": refund_id}

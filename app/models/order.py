@@ -42,9 +42,6 @@ class Order(Base):
             sqlite_where=text("razorpay_payment_id IS NOT NULL"),
         ),
         Index("ix_orders_pickup_slot_status", "pickup_slot_id", "status"),
-        CheckConstraint(
-            "refund_status IN ('none', 'pending', 'processed', 'failed')", name="ck_orders_refund_status"
-        ),
         CheckConstraint("accept_mode IS NULL OR accept_mode IN ('auto', 'manual')", name="ck_orders_accept_mode"),
     )
 
@@ -107,9 +104,6 @@ class Order(Base):
     payment_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     razorpay_payment_id: Mapped[str | None] = mapped_column(Text, nullable=True)
-    refund_status: Mapped[str] = mapped_column(String(20), nullable=False, default="none", server_default=text("'none'"))
-    razorpay_refund_id: Mapped[str | None] = mapped_column(Text, nullable=True)
-    refund_reason: Mapped[str | None] = mapped_column(String(40), nullable=True)
     reminder_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     cancel_reason: Mapped[str | None] = mapped_column(String(40), nullable=True)
 

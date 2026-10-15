@@ -123,8 +123,10 @@ async def test_transition_rejects_when_any_expected_status_cannot_reach_target(f
                                expected={OrderStatus.awaiting_payment, OrderStatus.picked_up})
 
 
-async def test_concurrent_accept_and_reject_one_wins(make_client, factory, db_engine):
+async def test_concurrent_accept_and_reject_one_wins(make_client, factory, db_session, db_engine):
     shop, order = await _order(factory, OrderStatus.pending_vendor)
+    order.razorpay_payment_link_id = None   # a request has no payment link until it is accepted
+    await db_session.commit()
     staff = await factory.staff(shop)
     headers = factory.staff_headers(staff)
     client = await make_client()
@@ -135,6 +137,9 @@ async def test_concurrent_accept_and_reject_one_wins(make_client, factory, db_en
     )
 
     assert sorted([accept.status_code, reject.status_code]) == [200, 400]
-    winner = OrderStatus.awaiting_payment if accept.status_code == 200 else OrderStatus.rejected
+    accepted = accept.status_code == 200
+    winner = OrderStatus.awaiting_payment if accepted else OrderStatus.rejected
     assert (await _fresh(db_engine, order.id)).status == winner
-    assert len(await _actions(db_engine, order.id)) == 1
+    # only the winner's audit rows exist (accepting also records the payment link it made)
+    expected = ["accepted", "payment_link_created"] if accepted else ["rejected"]
+    assert sorted(a for a, _ in await _actions(db_engine, order.id)) == expected

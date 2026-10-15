@@ -291,3 +291,40 @@ def payment_confirmed_scheduled(order_ref, slot_start: str, slot_end: str) -> st
 
 def payment_confirmed_instant(order_ref) -> str:
     return f"Your payment has been successfully verified! Your order #{order_ref} is now confirmed and being prepared."
+
+
+def payment_confirmed(order_ref, ready_time: str) -> str:
+    """Accept-first orders with a pickup slot."""
+    return f"Payment received. Order #{order_ref} is confirmed for {ready_time}. We'll message you when it's ready."
+
+
+# ── refunds: "started" only once Razorpay has accepted the refund ──
+
+def _refund_started_line(amount, refund_id: str) -> str:
+    return (f"A full refund of Rs. {amount:.2f} has been started (refund ID {refund_id}). "
+            "It usually reaches your account in 5-7 working days.")
+
+
+def _refund_pending_line(amount) -> str:
+    return f"A full refund of Rs. {amount:.2f} is being processed, and we'll message you as soon as it has started."
+
+
+def late_payment_refund(order_ref, amount, refund_id: str | None) -> str:
+    refund = _refund_started_line(amount, refund_id) if refund_id else _refund_pending_line(amount)
+    return (f"Your payment for order #{order_ref} arrived after the payment time ran out, so the order was not "
+            f"placed. {refund} Reply 'hi' to order again.")
+
+
+def extra_payment_refund(order_ref, amount, refund_id: str | None) -> str:
+    if refund_id:
+        refund = (f"A refund of that extra Rs. {amount:.2f} has been started (refund ID {refund_id}). "
+                  "It usually reaches your account in 5-7 working days.")
+    else:
+        refund = (f"A refund of that extra Rs. {amount:.2f} is being processed, and we'll message you as soon as "
+                  "it has started.")
+    return f"We received a second payment for order #{order_ref}. {refund}"
+
+
+def refund_started(order_ref, amount, refund_id: str) -> str:
+    return (f"The refund of Rs. {amount:.2f} for order #{order_ref} has now started (refund ID {refund_id}). "
+            "It usually reaches your account in 5-7 working days.")
