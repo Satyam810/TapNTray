@@ -5,14 +5,15 @@ Tap N Tray is campus food pre-ordering over WhatsApp. Students order and pay thr
 ## Stack
 - FastAPI, async SQLAlchemy 2.0, asyncpg and Postgres (Neon). SQLite is used for local runs and tests.
 - Alembic is the **only** way to change the schema. No raw ALTER TABLE in app code.
-- Meta WhatsApp Cloud API: `app/services/whatsapp.py`, and the bot logic is in `app/api/webhook.py`.
+- Meta WhatsApp Cloud API: `app/services/whatsapp.py`. The webhook endpoint is `app/api/webhook.py`; the bot itself is in `app/bot/` (dispatcher, one handler module per step, all outgoing texts in `messages.py`). Replay tests with message snapshots are in `tests/bot/`.
 - Razorpay Payment Links and Route: `app/services/payment.py`.
 - The vendor dashboard (`static/dashboard.html`) gets live updates over SSE (`app/core/events.py`).
 - The super admin page (`static/admin.html`) uses JWT plus TOTP.
 - The static pages are vanilla HTML/CSS/JS in `static/`.
 
 ## Layout
-- `app/api/`: routers
+- `app/api/`: routers (the Razorpay webhook is `app/api/razorpay_webhook.py`)
+- `app/bot/`: the WhatsApp bot (see Stack)
 - `app/models/`: ORM models
 - `app/services/`: external integrations
 - `app/core/`: config, db, security, rate limiting

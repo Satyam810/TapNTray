@@ -18,6 +18,7 @@ from app.core.rate_limiter import cleanup_old_rate_limit_attempts
 # Import routers
 from app.api.health import router as health_router
 from app.api.webhook import router as webhook_router
+from app.api.razorpay_webhook import router as razorpay_webhook_router
 from app.api.auth import router as auth_router
 from app.api.orders import router as orders_router
 from app.api.shop import router as shop_router
@@ -260,6 +261,7 @@ async def custom_global_exception_handler(request: Request, exc: Exception):
 # Register endpoints
 app.include_router(health_router)
 app.include_router(webhook_router)
+app.include_router(razorpay_webhook_router)
 app.include_router(auth_router)
 app.include_router(orders_router)
 app.include_router(shop_router)

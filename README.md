@@ -90,7 +90,7 @@ $$\text{Area (Campus Zone)} \longrightarrow \text{Sub-Area (Block / Complex)} \l
 
 ## DETAILED FEATURE INVENTORY
 
-### 1. WhatsApp Student Chatbot (`app/api/webhook.py`, `app/services/whatsapp.py`)
+### 1. WhatsApp Student Chatbot (`app/bot/`, `app/api/webhook.py`, `app/services/whatsapp.py`)
 - **Dynamic Multi-Tier Location Navigation**: Allows students to browse Area $\rightarrow$ Sub-Area $\rightarrow$ Shop $\rightarrow$ Category without typing shop names manually.
 - **Menu Pagination**: 15-item maximum page size with `Page X of Y` headers, `next`/`prev` commands, and clear pagination bounds.
 - **Native Interactive UI & Plain-Text Fallbacks**: Automatically renders Meta WhatsApp Cloud API native `List` and `Button` messages for variant selection, with seamless fallback to numbered text options if WhatsApp API credentials are unavailable or if student devices do not support interactive payloads.

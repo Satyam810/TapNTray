@@ -18,7 +18,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.models import Order, OrderStatus, AuditLog, Staff, OrderItem
 from app.api.deps import get_current_staff, get_optional_staff
-from app.api.webhook import SLOTS_GRID, get_open_slots_for_cart
+from app.bot.slots import SLOTS_GRID, get_open_slots_for_cart
 from app.schemas.order import OrderResponse
 from app.services.whatsapp import send_order_whatsapp
 from app.services.payment import calculate_checkout_amount, create_razorpay_payment_link, create_razorpay_refund
