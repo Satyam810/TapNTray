@@ -2,44 +2,57 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Every order gets a pickup slot with a hard capacity limit, so a shop never takes more orders for a 15-minute window than it can make, and students stop queueing at rush hour.
+**Goal:** Every order gets a 15-minute pickup slot with a vendor-set limit on online orders, so a shop that also serves walk-in customers never gets more online orders than it can make, and students stop queueing at rush hour.
 
-**Architecture:** Slots are computed from each shop's opening hours. A `pickup_slots` row per (shop, day, start time) is the database lock that serializes bookings for that slot. Capacity is always counted from the orders themselves, never from a separate counter. Orders are paid first. Every status change goes through one conditional-update function, and every background job is guarded by a Postgres advisory lock, so duplicate webhooks, concurrent students and two app instances cannot double-book, double-refund or double-message.
+**Model: accept first, then pay.**
+- **Auto-accept:** if the chosen slot has room and the shop has auto-accept on, the order is accepted at once and the student pays within 2 minutes.
+- **Request:** if the slot's limit is full, or the vendor paused auto-accept, the order goes to the vendor as a request. If the vendor accepts within 2 minutes, the student pays within 2 minutes.
+- **Money:** payment only ever happens after acceptance, so a rejected or unanswered request never needs a refund.
+
+**Architecture:**
+- **Slots** come from each shop's opening hours.
+- **Last-spot guarantee:** a `pickup_slots` row per (shop, day, start time) is locked while an order is auto-accepted. Usage is counted from the orders themselves, so two students can never auto-accept the same last spot.
+- **Manual accepts** by the vendor may go over the limit on purpose.
+- **Status changes** all go through one conditional-update function.
+- **Background jobs** are guarded by a Postgres advisory lock.
+
+Together, duplicate webhooks, concurrent taps and two app instances cannot double-book, double-refund or double-message.
 
 **Tech Stack:** FastAPI, async SQLAlchemy 2.0, Postgres (Neon) with SQLite for tests, Alembic, APScheduler, Razorpay Payment Links and Refunds, Meta WhatsApp Cloud API.
 
-**Spec:** this document. Sections 1 to 6 are the design, section 7 is the task list, and section 8 is the open questions.
+**Spec:** this document. Sections 1 to 6 are the design, section 7 is the task list, and section 8 records the founder's decisions and the few questions still open.
 
-**Status:** plan only. Nothing here is implemented yet. Based on branch `phase-2-bot` at `dc042b4`.
+**Status:** plan. Task 1 is being implemented next; Tasks 2 to 14 are planned only.
 
 ---
 
 ## 0. Where we start (what the code does today)
 
-Read before designing. File references are to `phase-2-bot`.
+File references are to `phase-2-bot` at `de93ada`.
 
 | Area | Today | Problem for v2 |
 |---|---|---|
-| Slot grid | `app/bot/slots.py` `SLOTS_GRID`: fixed 30-min slots 09:00 to 17:00, same for every shop. A second copy is in `orders.py` `get_scheduled_orders_aggregated`. | Slots don't follow opening hours, have no per-shop length, and the grid is defined twice. |
-| Capacity | Per item only: `menu_items.default_slot_capacity`, `item_slot_overrides` (by `"HH:MM"` start). Counted with a plain `SELECT SUM(qty)` and checked in Python. No limit on orders per slot. | No order cap. Two students can both see the last spot and both book it, because nothing locks. |
-| Instant vs scheduled | Instant: `pending_vendor`, then the vendor accepts, then `awaiting_payment`, then `confirmed`. Scheduled: `scheduled_awaiting_payment`, then paid, then `scheduled`, then the job moves it to `confirmed` 20 min before the slot. | Two flows and two drop-off points. Instant orders have no time. |
-| Order fields | `scheduled_date` (IST date stored as UTC midnight), `scheduled_slot_start/end` (strings), `reminder_sent`, `razorpay_payment_link_id`, `checkout_amount`, `refund_amount`. | No payment id, no refund status, no slot FK. |
-| Status changes | Direct `order.status = ...` in `orders.py`, `main.py` and `razorpay_webhook.py`. | Breaks the CLAUDE.md rule (one conditional transition function). Concurrent requests overwrite each other. |
-| Jobs | One `auto_expire_orders` every 30 s (`main.py`): vendor expiry, payment expiry, abandoned, scheduled auto-activation, reminders. Sends WhatsApp **before** commit, and commits only if certain lists are non-empty. | **Reminder bug:** `reminder_sent=True` is never committed when it is the only change, so the reminder is resent every 30 s until the order changes. No guard against two instances running the job. Messages go out even if the commit later fails. |
-| Payment webhook | `razorpay_webhook.py`: HMAC check, finds the order, guards on status, sets the status. | Status guard is a read-then-write (race). No event dedup. A payment that arrives after expiry is ignored and the student is never refunded. The payment id is not stored. |
-| Order number | `get_next_order_number`: `MAX(order_number)+1`. | Two orders placed at the same moment get the same number. |
+| Slot grid | `app/bot/slots.py` `SLOTS_GRID`: fixed 30-min slots 09:00 to 17:00, the same for every shop. A second copy is in `orders.py` `get_scheduled_orders_aggregated`. | Doesn't follow opening hours, has no per-shop length, and is defined twice. |
+| Capacity | Per item only (`menu_items.default_slot_capacity`, `item_slot_overrides`), counted with a plain `SELECT SUM(qty)` and checked in Python. No limit on orders per slot. | No order limit. Nothing locks, so two students can both take the last spot. |
+| Instant vs scheduled | Instant: `pending_vendor` → vendor accepts → `awaiting_payment` → `confirmed`. Scheduled: `scheduled_awaiting_payment` → paid → `scheduled` → the job moves it to `confirmed` 20 min before. | Two flows. Instant orders have no time. Every instant order waits for a vendor tap. |
+| Order fields | `scheduled_date` (IST date stored as UTC midnight), `scheduled_slot_start/end` strings, `reminder_sent`, `razorpay_payment_link_id`, `checkout_amount`, `refund_amount`. | No payment id, refund status, slot FK or deadlines. |
+| Status changes | Direct `order.status = ...` in `orders.py`, `main.py` and `razorpay_webhook.py`. | Breaks the CLAUDE.md rule. Concurrent requests overwrite each other. **Fixed by Task 1.** |
+| Jobs | One `auto_expire_orders` every 30 s: vendor expiry, payment expiry, abandoned, scheduled auto-activation, reminders. Sends WhatsApp before commit, and commits only if some lists are non-empty. | **Reminder bug:** `reminder_sent` is never committed when it is the only change, so the reminder repeats every 30 s. No guard against two instances. Messages go out even if the commit fails. |
+| Payment webhook | HMAC check, finds the order, guards on status, sets the status. | No event dedup. A payment after expiry is ignored and never refunded. The payment id is not stored. |
+| Order number | `MAX(order_number)+1`. | Concurrent orders get the same number. **Fixed by Task 1.** |
 | WhatsApp dedup | In-memory set, cleared at 10k (bug #13). | Lost on restart, not shared between instances. |
+| Online on/off | `shops.is_accepting_orders` plus `POST /shop/toggle-accepting-orders`. The bot already refuses paused shops. | Reused as the "Online orders OPEN / CLOSED" switch. |
 
 Refactor bug list (from the step-1 report) and where this plan fixes each one:
 
 | # | Bug | Fixed in |
 |---|---|---|
 | 1 | Invalid input doesn't refresh `updated_at` | Task 11 |
-| 2 | Scheduled "done" re-reads state by exact phone | Task 9 (the re-query is removed) and Task 11 (phone normalised once) |
-| 3 | "1:15" read as slot #1 | Task 9 (slots picked by list-row id; typed text is only ever a time) |
-| 4 | Before 7 AM, "Tomorrow" label on today's slots | Task 2 and Task 9 (today only, from opening hours, no day labels) |
-| 5 | Prices as float in `cart_json` | Task 9 (cart keeps ids and qty; prices are read from the DB when the order is created) |
-| 6 | Shop availability checks one arbitrary item | Task 9 (`shop_has_bookable_slot` uses order capacity) |
+| 2 | Scheduled "done" re-reads state by exact phone | Task 9 (re-query removed), Task 11 (phone normalised once) |
+| 3 | "1:15" read as slot #1 | Task 9 (slots chosen by list-row id; typed text is only ever a time) |
+| 4 | Before 7 AM, "Tomorrow" label on today's slots | Tasks 2 and 9 (today only, from opening hours, no day labels) |
+| 5 | Prices as float in `cart_json` | Task 3 (prices read from the DB when the order is created) |
+| 6 | Shop availability checks one arbitrary item | Task 9 (`shop_has_slots_today` uses opening hours and order limits) |
 | 7 | Unrecognised topping reply adds the pizza silently | Task 11 |
 | 8 | Variant order not fixed; more than 3 variants hidden | Task 11 |
 | 9 | "(None)" in the topping prompt | Task 11 |
@@ -47,27 +60,29 @@ Refactor bug list (from the step-1 report) and where this plan fixes each one:
 | 11 | "Your slot is saved" when nothing was saved | Task 9 |
 | 12 | Unknown step: no reply | Task 11 |
 | 13 | In-memory WhatsApp dedup | Task 11 |
-| new | Reminder resent every 30 s | Task 7 |
-| new | Duplicate order numbers under concurrency | Task 1 |
-| new | Status changes without a conditional update | Task 1, then used everywhere |
-| new | Jobs could run twice and send before commit | Task 7 |
+| new | Reminder repeated every 30 s | Task 7 |
+| new | Duplicate order numbers under concurrency | Task 1 (done) |
+| new | Status changes without a conditional update | Task 1 (done), then used everywhere |
+| new | Jobs can run twice and send before commit | Task 7 |
 
 ---
 
 ## 1. Data model and migration 0005
 
-One migration, `alembic/versions/0005_pickup_slots_v2.py`. It only adds things: no column is dropped and no status is removed, so old rows stay valid. Models are updated to match, and `tests/test_models_match_migrated_schema.py` keeps them in sync.
+Migration `alembic/versions/0005_pickup_slots_v2.py` only adds things: nothing is dropped and no status is removed. Task 1 already created it with `shop_order_counters`, and Task 2 extends it. That's allowed because 0005 has not been deployed anywhere; once it has, later changes go in 0006 and up. Models stay in sync through `tests/test_models_match_migrated_schema.py`.
 
-### 1.1 Shop slot settings: new columns on `shops`
+### 1.1 New columns on `shops`
 
-| Column | Type | Default | Check |
-|---|---|---|---|
-| `slot_length_minutes` | int not null | 15 | `IN (10, 15, 20, 30)` |
-| `max_orders_per_slot` | int not null | 10 | `> 0` |
-| `prep_lead_minutes` | int not null | 10 | `BETWEEN 0 AND 120` |
-| `vendor_accept_minutes` | int not null | 5 | `BETWEEN 1 AND 30` |
+| Column | Type | Default | Check | Vendor control |
+|---|---|---|---|---|
+| `slot_length_minutes` | int not null | 15 | `IN (10, 15, 20, 30)` | settings |
+| `max_orders_per_slot` | int not null | 10 | `BETWEEN 1 AND 200` | "Limit − / +" |
+| `auto_accept_enabled` | bool not null | true | – | "Auto-accept ON / PAUSED" |
+| `prep_lead_minutes` | int not null | 10 | `BETWEEN 0 AND 120` | settings |
+| `busy_extra_minutes` | int not null | 0 | `BETWEEN 0 AND 60` | "+5 / +10 min busy", "Back to normal" |
 
-These are columns, not a separate table: there is exactly one value per shop and every slot query needs them.
+`is_accepting_orders` (already there) is the "Online orders OPEN / CLOSED" switch.
+**Effective lead time** = `prep_lead_minutes + busy_extra_minutes`. ASAP times and the earliest bookable slot use it, so the busy buttons move ASAP times at once.
 
 ### 1.2 `shop_opening_hours` (new)
 
@@ -76,13 +91,12 @@ These are columns, not a separate table: there is exactly one value per shop and
 | `id` | uuid pk | |
 | `shop_id` | uuid fk shops, `ON DELETE CASCADE` | indexed |
 | `weekday` | smallint not null | 0 = Monday … 6 = Sunday, `CHECK BETWEEN 0 AND 6` |
-| `opens_at` | time not null | IST wall-clock time |
-| `closes_at` | time not null | `CHECK closes_at > opens_at` (no overnight opening) |
+| `opens_at`, `closes_at` | time not null | IST, `CHECK closes_at > opens_at` |
 
-Several rows per day are allowed, for example a lunch break: 08:00 to 11:00 and 12:00 to 17:00. Unique on `(shop_id, weekday, opens_at)`. Overlapping rows are rejected by the API (Task 12), not by the database.
-**Backfill:** every existing shop gets 09:00 to 17:00 on all 7 days, so nothing changes for students on day one.
+Several rows per day are allowed (lunch break). Unique on `(shop_id, weekday, opens_at)`. Overlaps are rejected by the API.
+**Backfill:** every existing shop gets 09:00 to 17:00 on all 7 days.
 
-### 1.3 `shop_capacity_rules` (new): peak-hour overrides
+### 1.3 `shop_capacity_rules` (new): peak overrides, set by vendor or admin
 
 | Column | Type | Notes |
 |---|---|---|
@@ -90,7 +104,9 @@ Several rows per day are allowed, for example a lunch break: 08:00 to 11:00 and 
 | `shop_id` | uuid fk, cascade | indexed |
 | `weekday` | smallint null | null = every day |
 | `starts_at`, `ends_at` | time not null | `CHECK ends_at > starts_at` |
-| `max_orders` | int not null | `CHECK >= 0` (0 = closed in that window) |
+| `max_orders` | int not null | `CHECK >= 0` |
+
+There are no presets: no rows exist until someone adds one.
 
 ### 1.4 `pickup_slots` (new): one row per real slot, created when first needed
 
@@ -98,254 +114,296 @@ Several rows per day are allowed, for example a lunch break: 08:00 to 11:00 and 
 |---|---|---|
 | `id` | uuid pk | |
 | `shop_id` | uuid fk shops | |
-| `slot_date` | date not null | IST date |
+| `slot_date` | date not null | IST |
 | `starts_at`, `ends_at` | time not null | IST |
-| `capacity_override` | int null | `CHECK >= 0`. Null = use rules. 0 = vendor paused this slot. |
+| `capacity_override` | int null | `CHECK >= 0`. Null = use rules. 0 = vendor stopped online orders for this one slot. |
 | `created_at` | timestamptz | |
 
-Unique on `(shop_id, slot_date, starts_at)`. This row is what bookings lock (section 2.4). There is no booked-count column on purpose: the count always comes from `orders`, so it can never drift.
+Unique on `(shop_id, slot_date, starts_at)`. The row is the lock for auto-accepting. There is no counter column: usage is always counted from `orders`, so it cannot drift.
 
-### 1.5 `orders`: new columns
+### 1.5 New columns on `orders`
 
 | Column | Type | Notes |
 |---|---|---|
-| `pickup_slot_id` | uuid fk pickup_slots null | indexed. Null for old orders. |
+| `pickup_slot_id` | uuid fk pickup_slots null | indexed with `status` |
 | `ready_by` | timestamptz null | Slot start, shown as "Ready by". |
-| `pickup_deadline` | timestamptz null | Slot end + grace. After this the order is a no-show. |
-| `payment_expires_at` | timestamptz null | Replaces the "`updated_at` older than N min" rule. |
+| `pickup_deadline` | timestamptz null | Slot end + `PICKUP_GRACE_MINUTES`. |
+| `cancel_deadline` | timestamptz null | `ready_by − effective lead time`, fixed when the order is created. The student can cancel with a 100% refund before it. |
+| `accept_mode` | varchar(10) null | `auto` or `manual`. |
+| `request_expires_at` | timestamptz null | Request path only: created + `VENDOR_ACCEPT_TIMEOUT_MINUTES`. |
+| `accepted_at` | timestamptz null | |
+| `payment_expires_at` | timestamptz null | `accepted_at + PAYMENT_WINDOW_MINUTES`. |
 | `paid_at` | timestamptz null | |
-| `razorpay_payment_id` | text null | Unique where not null. Used for refunds, so we stop resolving the payment through the link. |
+| `razorpay_payment_id` | text null | Unique where not null. |
 | `refund_status` | varchar(20) not null default `'none'` | `CHECK IN ('none','pending','processed','failed')` |
 | `razorpay_refund_id` | text null | |
-| `refund_reason` | varchar(40) null | `vendor_rejected`, `vendor_timeout`, `late_payment`, `duplicate_payment`, `student_cancelled`, `no_show` |
-| `reminder_sent_at` | timestamptz null | Replaces `reminder_sent` for v2 orders. The old column stays and the old job keeps reading it. |
-| `cancel_reason` | varchar(40) null | For example `payment_link_failed`. |
+| `refund_reason` | varchar(40) null | `late_payment`, `duplicate_payment`, `student_cancelled`, `vendor_cancelled`, `admin_cancelled` |
+| `reminder_sent_at` | timestamptz null | Replaces `reminder_sent` for v2 orders. |
+| `cancel_reason` | varchar(40) null | For example `payment_link_failed`, `student_cancelled`, `vendor_rejected`. |
 
-New index: `(pickup_slot_id, status)` for capacity counts.
-The existing `scheduled_date` and `scheduled_slot_start/end` are **also written** for v2 orders until Task 13 switches the dashboard over, so the current dashboard keeps working.
+The old `scheduled_date` and `scheduled_slot_start/end` are also written for v2 orders until the dashboard switches over (Task 13).
+`OrderStatus` gets no new values (section 3).
 
-### 1.6 `OrderStatus`: no new values
-
-v2 uses only existing statuses (section 3). `scheduled` and `scheduled_awaiting_payment` stay in the enum and CHECK constraint for old rows, but no new order uses them.
-
-### 1.7 Idempotency tables (new)
+### 1.6 Support tables (new)
 
 | Table | Columns | Purpose |
 |---|---|---|
-| `payment_events` | `event_id` text pk, `event_type` text, `order_id` uuid null, `received_at` timestamptz | Razorpay sends `X-Razorpay-Event-Id`. Insert first with `ON CONFLICT DO NOTHING`: a conflict means a duplicate delivery, so answer 200 and do nothing. |
-| `processed_whatsapp_messages` | `message_id` text pk, `received_at` timestamptz | Replaces the in-memory set (bug #13). Cleaned after 2 days. |
-| `shop_order_counters` | `shop_id` uuid, `day` date, `last_number` int, pk `(shop_id, day)` | `INSERT … ON CONFLICT (shop_id, day) DO UPDATE SET last_number = shop_order_counters.last_number + 1 RETURNING last_number`. Atomic order numbers. |
+| `shop_order_counters` | pk `(shop_id, day)`, `last_number` int | Atomic per-shop daily order numbers. **Added by Task 1.** |
+| `payment_events` | `event_id` text pk, `event_type`, `order_id` null, `received_at` | Razorpay `X-Razorpay-Event-Id` dedup: insert first with `ON CONFLICT DO NOTHING`. |
+| `processed_whatsapp_messages` | `message_id` text pk, `received_at` | Replaces the in-memory set (bug #13). |
 
-### 1.8 Settings (`app/core/config.py` and `.env.example`)
+No-shows are tracked as orders in `abandoned`, counted per `phone_number`. The existing index `(phone_number, status, created_at)` serves it, so no new table is needed.
+
+### 1.7 Settings (`app/core/config.py` and `.env.example`)
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `PAYMENT_WINDOW_MINUTES` | 3 → **5** | How long a slot is held while unpaid (open question Q2). |
+| `PAYMENT_WINDOW_MINUTES` | 3 → **2** | Time to pay after acceptance. |
+| `VENDOR_ACCEPT_TIMEOUT_MINUTES` | **2** (unchanged) | Time the vendor has to answer a request. |
 | `PICKUP_GRACE_MINUTES` | 20 | After slot end, before no-show. |
 | `REMINDER_LEAD_MINUTES` | 10 | |
 | `SLOT_FEW_LEFT_THRESHOLD` | 2 | "Few left" when this many or fewer spots remain. |
-| `SLOT_LIST_PAGE_SIZE` | 8 | Slot rows per WhatsApp list (plus up to 2 navigation rows, 10 rows total). |
-
-`VENDOR_ACCEPT_TIMEOUT_MINUTES` becomes the default for the new per-shop `vendor_accept_minutes`.
+| `SLOT_LIST_PAGE_SIZE` | 8 | Slot rows per WhatsApp list (plus up to 2 navigation rows). |
+| `SLOT_BOOKING_OPENS_AT` | `"06:00"` | IST time from which today's slots can be booked. |
 
 ---
 
 ## 2. Slot and capacity algorithm
 
-All of this lives in a new module, `app/slots/` (not `app/bot/`), because the bot, the vendor API, the admin API and the jobs all use it.
+New package `app/slots/`. The bot, vendor API, admin API and jobs all use it.
 
-### 2.1 Today's slots for a shop (pure function, no DB)
+### 2.1 Today's slots (pure function)
 
 ```
-generate_slots(day, hours_for_weekday, slot_length) -> list[(start, end)]
-  for each opening window (opens_at, closes_at), sorted:
+generate_slots(windows, slot_length) -> list[SlotTime]
+  for each (opens_at, closes_at), sorted:
       t = opens_at
-      while t + slot_length <= closes_at:
-          yield (t, t + slot_length);  t += slot_length
+      while t + slot_length <= closes_at: yield (t, t + slot_length); t += slot_length
 ```
 
-A window that isn't a whole number of slots loses its last partial slot. For example, 09:00 to 16:50 with 15-minute slots ends at 16:30 to 16:45.
+A partial last slot is dropped.
 
-### 2.2 Effective capacity of one slot
+### 2.2 The limit for one slot
 
 The first match wins:
-1. `pickup_slots.capacity_override`, if the row exists and the value isn't null. 0 means paused.
-2. A `shop_capacity_rules` row whose `[starts_at, ends_at)` contains the slot start, and whose `weekday` equals the slot's weekday or is null. A weekday-specific rule beats an every-day rule. If two rules still tie, the later `starts_at` wins.
+1. `pickup_slots.capacity_override`, if not null.
+2. The most specific `shop_capacity_rules` row containing the slot start: a weekday rule beats an every-day rule. If they still tie, the later `starts_at` wins.
 3. `shops.max_orders_per_slot`.
 
-### 2.3 What students see
+### 2.3 What counts against the limit
 
-- **Bookable from:** `earliest_start = now_ist + prep_lead_minutes`, rounded up to the next slot boundary. Slots starting earlier aren't offered.
-- **Booked:** the number of orders with `pickup_slot_id = slot` and `status IN HOLDING`, where:
+```
+HOLDING = {awaiting_payment, confirmed, preparing, ready, picked_up, abandoned}
+```
 
-  ```
-  HOLDING = {awaiting_payment, pending_vendor, confirmed, preparing, ready, picked_up, abandoned}
-  ```
+- `pending_vendor` (a request) does **not** count: it hasn't been accepted.
+- `awaiting_payment` counts during the 2-minute pay window, then drops out if unpaid.
+- **Manually accepted** orders count too, so after a vendor goes over the limit, later students in that slot become requests.
+- **Item caps** (`default_slot_capacity`, `item_slot_overrides`) stay. A slot whose item cap would be exceeded by this cart is treated as full, so the order becomes a request.
+- **Bookable slots:**
+  - only between `SLOT_BOOKING_OPENS_AT` and the slot start;
+  - only slots starting at or after `now + effective lead`, rounded up to the next slot boundary;
+  - only when `is_accepting_orders` is true;
+  - not slots with `capacity_override = 0`. Those can't be chosen at all, not even as a request; the list shows them as "Not taking orders".
+- **Fill level** (per slot, the same for every student):
 
-  `abandoned` (no-show) and `picked_up` still used the kitchen's time, so they count. Expired, rejected and cancelled orders free their spot automatically, with no release step to forget.
-- **Item caps:** keep `default_slot_capacity` and `item_slot_overrides` (keyed by the slot's `"HH:MM"` start, which still works with 15-minute slots). Item units booked = `SUM(order_items.qty)` over holding orders in that slot. A slot is full **for this cart** if any cart item would go over its cap.
-- **Fill level** (orders only, the same for every student):
-  - remaining = capacity − booked
-  - `full` if remaining ≤ 0 or capacity = 0
-  - `few_left` if remaining ≤ `SLOT_FEW_LEFT_THRESHOLD`
-  - otherwise `available`
-- **For this cart:** a slot that has order spots but fails an item cap is shown as full.
-- **ASAP:** the first slot from `earliest_start` that is bookable for this cart. Shown as "Ready by {slot start}".
-- **Nearest free** to a time T: bookable slots sorted by `|start − T|`, with the earlier one first on a tie. Return the top 2.
+  | Level | When | Shown as |
+  |---|---|---|
+  | `available` | remaining > `SLOT_FEW_LEFT_THRESHOLD` | 🟢 Available |
+  | `few_left` | 0 < remaining ≤ threshold | 🟡 Only {k} left |
+  | `full` | remaining ≤ 0 | 🔴 Full |
+  | `stopped` | `capacity_override = 0` | "Not taking orders" |
 
-Fixes #6: "does this shop have any slot today?" is `any(bookable)` over all remaining slots with an empty cart (orders only).
+  Full slots **can** be chosen: they become requests.
+- **ASAP:** the first bookable slot with room for this cart. If no slot has room, it is the first bookable slot, sent as a request. "Ready by" = slot start.
+- **Suggestions** after a reject or timeout: up to 2 bookable slots with room, closest in time to the requested slot, the earlier one first on a tie. They are offered only if auto-accept is on, because otherwise every suggestion would be another request.
 
-### 2.4 Booking with a database guarantee (the last-spot race)
+### 2.4 Creating an order: atomic auto-accept
 
-Booking happens in **one transaction**, inside `reserve_slot()`:
+All of this happens inside `book_order()`, in one transaction:
 
 ```
 BEGIN;
-INSERT INTO pickup_slots (id, shop_id, slot_date, starts_at, ends_at)
-     VALUES (...) ON CONFLICT (shop_id, slot_date, starts_at) DO NOTHING;
-SELECT * FROM pickup_slots
- WHERE shop_id = :shop AND slot_date = :day AND starts_at = :start
-   FOR UPDATE;                                   -- (1) one booking per slot at a time
-cap    := effective_capacity(...)                -- reads capacity_override from the locked row
-booked := SELECT count(*) FROM orders WHERE pickup_slot_id = :slot AND status IN HOLDING;
-IF booked >= cap THEN ROLLBACK; RETURN Full;
-FOR each capped item in the cart (sorted by id):
-    used := SELECT coalesce(sum(oi.qty),0) FROM order_items oi JOIN orders o ...
-            WHERE o.pickup_slot_id = :slot AND o.status IN HOLDING AND oi.menu_item_id = :item;
-    IF used + qty > item_cap THEN ROLLBACK; RETURN Full;
-INSERT order (status = awaiting_payment, pickup_slot_id = :slot, payment_expires_at = now + window, ...);
-INSERT order_items (prices read from menu_items now, never from the cart);
-COMMIT;                                          -- releases (1)
+INSERT INTO pickup_slots (...) ON CONFLICT (shop_id, slot_date, starts_at) DO NOTHING;
+SELECT * FROM pickup_slots WHERE shop_id=:shop AND slot_date=:day AND starts_at=:start FOR UPDATE;   -- (1)
+SELECT is_accepting_orders, auto_accept_enabled, ... FROM shops WHERE id=:shop;                     -- read after (1)
+IF NOT is_accepting_orders OR capacity_override = 0: ROLLBACK; RETURN Closed
+cap    := effective limit (2.2)
+booked := count(orders WHERE pickup_slot_id=:slot AND status IN HOLDING)
+room   := booked < cap AND item caps allow this cart
+IF auto_accept_enabled AND room:
+     INSERT order (status = awaiting_payment, accept_mode = 'auto', accepted_at = now,
+                   payment_expires_at = now + PAYMENT_WINDOW, ...)
+ELSE:
+     INSERT order (status = pending_vendor, request_expires_at = now + VENDOR_ACCEPT_TIMEOUT, ...)
+INSERT order_items with prices read from menu_items now (never from the cart)
+order_number := next_order_number(...)        -- Task 1
+COMMIT;                                       -- releases (1)
 ```
 
-Why this is safe:
-- `SELECT … FOR UPDATE` on the slot row means a second transaction booking the **same slot** blocks at (1) until the first commits.
-- It then counts again and sees the first order. Postgres runs each statement in READ COMMITTED with a fresh snapshot, so the count after the lock includes the committed row.
-- Bookings for different slots don't block each other.
-- The order count comes from `orders`, so expiry, cancellation and rejection free the spot with no bookkeeping.
-- There is no counter column that could drift and no `UPDATE … SET booked = booked - 1` that could run twice.
+- **Why the last spot is safe:** a second transaction for the same slot waits at (1). After the first commits, it counts again (READ COMMITTED takes a fresh snapshot per statement) and sees the new order, so it becomes a request instead.
+- **No release step:** usage is counted from `orders`, so expiry and cancellation free the spot automatically. There's nothing to forget and nothing to run twice.
+- **Payment link:** for auto-accepted orders it is created **after** COMMIT, outside the lock. If creation fails, the order is moved `awaiting_payment → cancelled` (`cancel_reason='payment_link_failed'`), which frees the spot (bug #11).
+- **Manual accept** (vendor taps Accept on a request) runs `transition_order(pending_vendor → awaiting_payment)` **without** a capacity check. Going over the limit is the vendor's decision.
+- **SQLite:** `FOR UPDATE` is not emitted and SQLite serializes writers. The real race is tested on the CI Postgres job (Task 3): two sessions race for the last spot, and exactly one gets `awaiting_payment` while the other gets `pending_vendor`.
 
-Two more rules:
-- **The Razorpay call happens after COMMIT, never while holding the lock.** If link creation fails, the order is moved `awaiting_payment → cancelled` with `cancel_reason='payment_link_failed'` through `transition_order`. That frees the spot, and the student gets an honest message (bug #11).
-- **ASAP under contention:** try the ASAP slot. If `Full`, try the next bookable slot, up to 3 attempts, then show the slot list.
+### 2.5 Order numbers (done in Task 1)
 
-Vendor lowering capacity below the current bookings is allowed. Existing orders stay; new bookings are refused.
+`next_order_number(db, shop_id, day)`:
 
-**SQLite (tests):** `FOR UPDATE` is not emitted, and SQLite serializes writers anyway. The real race is tested on Postgres in CI (Task 3) with two sessions racing for the last spot via `asyncio.gather`. Exactly one must win.
+```sql
+INSERT INTO shop_order_counters (shop_id, day, last_number) VALUES (:s, :d, 1)
+ON CONFLICT (shop_id, day) DO UPDATE SET last_number = shop_order_counters.last_number + 1
+RETURNING last_number
+```
 
-### 2.5 Order numbers
-
-`next_order_number(db, shop_id, day) -> int` uses `shop_order_counters` (section 1.7), in the same transaction as the order insert. This replaces `get_next_order_number` (the max + 1 race).
+It runs in the same transaction as the order insert. If the counter is behind the orders already in the table (the first use per shop and day after deploy), the start value is `MAX(order_number) + 1` for that shop and IST day, so numbers continue rather than restart.
 
 ---
 
-## 3. Order state machine (pay-first)
+## 3. Order state machine (accept first, then pay)
 
-### 3.1 States used by v2
+### 3.1 States
 
 ```
-                   payment link sent
- (cart) ──reserve──► awaiting_payment ──paid (webhook)──► pending_vendor ──accept──► confirmed ──► preparing ──► ready ──QR scan──► picked_up
-                         │   │                                │    │                    │  (optional step)      │
-          window over ───┘   └─ link failed                   │    └─ no answer in      │                       └─ pickup_deadline passed ──► abandoned (no-show)
-                         ▼        ▼                           │       vendor_accept_    └─ student cancel ──► cancelled (+ partial refund, existing policy)
-                 payment_expired  cancelled                   │       minutes ──► vendor_expired (+ full refund)
-                                                              └─ reject ──► rejected (+ full refund)
+                 slot has room + auto-accept ON
+ (cart) ──book──────────────────────────────────► awaiting_payment ──paid──► confirmed ──► preparing ──► ready ──QR──► picked_up
+           │                                         ▲      │                    │    (optional step)    │
+           │ slot full, or auto-accept PAUSED        │      ├─ 2 min, no pay ──► payment_expired           └─ pickup_deadline passed ──► abandoned (no-show, no refund)
+           ▼                                         │      └─ link failed ────► cancelled
+     pending_vendor ──vendor accepts (any limit)─────┘
+           ├─ vendor rejects ──────► rejected        (nothing was charged)
+           ├─ 2 min, no answer ────► vendor_expired  (nothing was charged)
+           └─ student cancels ─────► cancelled       (nothing was charged)
+
+ confirmed / preparing:
+   student cancels before cancel_deadline ──► cancelled + 100% refund
+   student cancels after cancel_deadline  ──► refused (polite message, order unchanged)
+   vendor or admin cancels               ──► cancelled + 100% refund
 ```
 
-- **Allowed transitions:** a single table `ALLOWED: dict[OrderStatus, set[OrderStatus]]` in `app/orders/transitions.py`. Anything not listed is refused.
-- **Change function:** `transition_order(db, order_id, to, *, expected: set[OrderStatus], **fields) -> Order | None`. It runs one statement:
-  `UPDATE orders SET status=:to, updated_at=now(), <fields> WHERE id=:id AND status IN (:expected) RETURNING *`.
-  It returns `None` when another request moved the order first, and the caller treats that as "already handled". It also writes the `AuditLog` row in the same transaction. Every status change in the app goes through it, which meets the CLAUDE.md rule.
-- **Messages and notifications after commit:** WhatsApp messages and `manager.notify` are sent only **after** the transaction commits, and only by the caller whose `transition_order` returned a row. Duplicate requests therefore never send duplicate messages.
-- **When the vendor sees an order:** vendors see only paid orders (`pending_vendor` and later). `awaiting_payment` orders appear only as "held" in the slot fill level.
+- **Allowed edges:** one table, `ALLOWED`, in `app/orders/transitions.py` (Task 1). The v2 edges are a subset of it. Task 14 removes the edges only old orders need.
+- **Changing status:** `transition_order` (Task 1) runs one statement, `UPDATE … WHERE id=:id AND status IN (:expected) RETURNING`. It writes the audit row in the same transaction and returns `None` if another request moved the order first.
+- **Messages after commit:** WhatsApp messages and dashboard refreshes are sent only after commit, and only by the caller whose transition returned a row.
+- **What the vendor sees:**
+  - requests (`pending_vendor`) with Accept / Reject and a countdown;
+  - accepted-but-unpaid orders (`awaiting_payment`) as "waiting for payment" in the slot fill;
+  - paid orders (`confirmed` and later) in the prep list.
 
-### 3.2 Payment link expiry
+### 3.2 The two 2-minute windows
 
-- **Hold window:** at booking, `payment_expires_at = now + PAYMENT_WINDOW_MINUTES` (5).
-- **Razorpay backstop:** the link is also created with Razorpay `expire_by`. Razorpay requires `expire_by` to be at least 15 minutes in the future (to be confirmed against current Razorpay docs in Task 4), so set it to `max(payment_expires_at, now + 16 min)`. Our own job, not Razorpay, enforces the 5-minute hold.
-- **Expiry job (section 6):** `awaiting_payment → payment_expired`, conditional on `payment_expires_at < now`. Then cancel the link through the API (best effort; it already exists as `cancel_razorpay_payment_link`) and send the student a message. The spot is freed by the status change.
+| Window | Starts | Field | On expiry (job, section 6) |
+|---|---|---|---|
+| Vendor answer | request created | `request_expires_at` | `pending_vendor → vendor_expired`, then message V2 with suggestions |
+| Payment | order accepted (auto or manual) | `payment_expires_at` | `awaiting_payment → payment_expired`, cancel the link (best effort), message E1. The spot is freed by the status change. |
 
-### 3.3 Webhook handling (`POST /webhook/razorpay`)
+- **Razorpay backstop:** the payment link is also created with Razorpay `expire_by = max(payment_expires_at, now + 16 min)`. Razorpay requires at least 15 minutes; Task 4 checks this against current docs. Our job enforces the 2-minute window; a payment that slips through in the gap is handled as a late payment.
+- **Races at the boundary** are settled by `transition_order`:
+  - vendor Accept vs the request-expiry job: one wins, and the loser gets 409 "This request has expired";
+  - student cancel vs vendor Accept: one wins;
+  - webhook vs payment-expiry job: if expiry wins, the payment is a late payment and is refunded.
+
+### 3.3 Payment webhook (`POST /webhook/razorpay`)
 
 1. Verify the HMAC (unchanged). Accept `payment_link.paid` and `payment.captured`. Ignore other events with 200.
-2. Insert into `payment_events(event_id)` with `ON CONFLICT DO NOTHING`. If nothing was inserted, return `{"status":"ok","detail":"duplicate event"}`.
-3. Find the order (reference_id, then notes.order_id, then the link id; unchanged). Extract `payment_id`.
-4. Call `transition_order(order, pending_vendor, expected={awaiting_payment}, paid_at=now, razorpay_payment_id=payment_id)`.
-   - If it moved: commit, notify the dashboard, send message P1 to the student. Done.
-5. If the order did not move, read its current status:
-   - **Already paid** (`pending_vendor`, `confirmed`, `preparing`, `ready`, `picked_up`) and `razorpay_payment_id` equals this payment: duplicate. Do nothing.
-   - **Already paid and the payment id is different** (the student paid twice through two tabs): refund the **second** payment in full, `refund_reason='duplicate_payment'`, and send message P6.
-   - **`payment_expired` or `cancelled`** (payment arrived late): store `razorpay_payment_id` and `paid_at`, call `start_refund(order, full, 'late_payment')`, and send message P5. The order is **not** brought back to life: the spot may be gone (open question Q3).
-6. Always return 200 after step 2, so Razorpay stops retrying. Errors after the event row is stored are logged, and the refund job picks up anything stuck.
+2. Insert `payment_events(event_id)` with `ON CONFLICT DO NOTHING`. Nothing inserted means a duplicate delivery: return 200.
+3. Find the order (`reference_id`, then `notes.order_id`, then the link id) and take `payment_id`.
+4. `transition_order(awaiting_payment → confirmed, paid_at=now, razorpay_payment_id=…)`. If it moved: commit, refresh the dashboard, send P1.
+5. If it didn't move, read the current status:
+   - Already paid with the same payment id: nothing to do.
+   - Already paid with a **different** payment id: refund that payment in full (`duplicate_payment`), message P6.
+   - `payment_expired` or `cancelled` (late payment): store the payment id, refund in full (`late_payment`), message P5. **No order is created** (decision Q3).
+6. Return 200 after step 2. The event row and the transition are in one transaction, so a crash rolls both back and Razorpay's retry is processed normally.
 
-The event row and the transition are in the **same** transaction. If processing crashes, the event row is rolled back too, and Razorpay's retry is processed normally.
+The old path (`scheduled_awaiting_payment → scheduled`) stays for old orders until Task 14.
 
-### 3.4 Refunds (one path for every reason)
+### 3.4 Refunds (only these four cases)
+
+| Case | Amount | Reason |
+|---|---|---|
+| Payment after the pay window | 100% | `late_payment` |
+| Second payment for an already paid order | 100% of the extra payment | `duplicate_payment` |
+| Student cancels a paid order before `cancel_deadline` | 100% | `student_cancelled` |
+| Vendor or admin cancels a paid order | 100% | `vendor_cancelled` / `admin_cancelled` |
+
+A rejected or unanswered request is never charged, so it is never refunded. No-shows are not refunded (decision Q4).
 
 ```
-start_refund(db, order, amount, reason) -> bool
+start_refund(db, order_id, amount, reason) -> bool
   UPDATE orders SET refund_status='pending', refund_amount=:amount, refund_reason=:reason
-   WHERE id=:id AND refund_status='none' RETURNING id      -- only one caller wins
-  commit; if won: await execute_refund(order)               -- the Razorpay call, outside the transaction
-execute_refund(order):
-  refund_id = create_razorpay_refund(order.razorpay_payment_id, amount, notes={order_id, reason})
-  UPDATE ... SET refund_status='processed', razorpay_refund_id=:rid WHERE id=:id AND refund_status IN ('pending','failed')
-  on error: SET refund_status='failed'
+   WHERE id=:id AND refund_status='none' RETURNING id          -- one caller wins
+  commit; if won: execute_refund(order_id)                       -- Razorpay call outside the transaction
+execute_refund: create the refund with notes={order_id, reason}, then mark processed
+                (on error: mark failed)
 ```
 
-- **Retry:** the refund job retries `pending` rows older than 2 minutes and `failed` rows, every 5 minutes, at most 5 times. The attempt count is the number of `refund_attempt` audit rows.
-- **Before each retry:** call Razorpay `GET /payments/{id}/refunds`. If a refund with `notes.order_id` already exists, record it instead of creating a second one. This covers "Razorpay refunded but we crashed before saving".
-- **Who triggers it:** vendor reject (full), vendor timeout (full), late payment (full), duplicate payment (full, second payment), student cancel (existing 90% / 50% rule, Q5), and no-show (Q4).
-- **Over-refund guard:** the existing `CHECK refund_amount <= checkout_amount` still blocks it.
+- **Retry:** the `retry_refunds` job retries `pending` rows older than 2 minutes and `failed` rows, at most 5 times.
+- **Before each retry:** look up `GET /payments/{id}/refunds` and reuse an existing refund whose notes carry this order id. This covers "refunded, then crashed before saving".
+- **Over-refund guard:** the existing `CHECK refund_amount <= checkout_amount` still applies.
 
-### 3.5 Vendor accept and reject (paid orders)
+### 3.5 Student cancel
 
-- **Accept:** `pending_vendor → confirmed`, then message P2.
-- **Reject:** `pending_vendor → rejected`, then `start_refund(full, 'vendor_rejected')`, then message P3.
-- **Timeout:** the job moves `pending_vendor` orders whose `paid_at + vendor_accept_minutes < now` to `vendor_expired`, then `start_refund(full, 'vendor_timeout')`, then message P4.
-- **Payment link at accept:** the old accept endpoint created the payment link. Now, accepting an order that has no `paid_at` returns 409. Old pre-v2 orders still in `pending_vendor` with no payment are handled by the old code path until they expire, within 2 minutes of deploy.
+- **`pending_vendor` or `awaiting_payment`:** `→ cancelled`, nothing charged, message C2.
+- **`confirmed` and now < `cancel_deadline`:** `→ cancelled` plus a 100% refund, message C1.
+- **`confirmed` after `cancel_deadline`, or `preparing` / `ready`:** refused, message C3. The order is unchanged.
 
-### 3.6 Ready, pickup and no-show
+This replaces the current 90% / 50% rule (`calculate_and_process_order_cancellation`) for v2 orders. Old orders keep the old rule until Task 14.
 
-- **Mark ready:** `confirmed|preparing → ready` sends message R1 with the QR link and "pick up by".
-- **QR scan:** `ready → picked_up` (unchanged, now through `transition_order`).
-- **No-show:** the job moves `ready|confirmed|preparing → abandoned` when `pickup_deadline < now`. `pickup_deadline` = slot end + `PICKUP_GRACE_MINUTES` (20). Message N1. What happens to the money depends on Q4. The default in this plan is no refund, and the vendor dashboard keeps showing the order under "Not collected" so the vendor can still hand it over.
+### 3.6 Ready, pickup, no-show
+
+- **Mark ready:** `confirmed|preparing → ready`, message R1 with the QR link and "pick up by".
+- **QR scan:** `ready → picked_up`.
+- **No-show:** the job moves `confirmed|preparing|ready → abandoned` once `pickup_deadline < now`. No refund, message N1. Admins can see no-show counts per phone (section 5.3); nobody is blocked yet.
 
 ---
 
 ## 4. Bot flow and exact WhatsApp messages
 
-### 4.1 Platform limits we design to
+### 4.1 Platform limits
 
 | Item | Limit |
 |---|---|
 | Reply buttons | at most 3; title at most 20 characters |
-| List message | at most 10 rows in total across sections; row title at most 24, row description at most 72, button label at most 20, section title at most 24 |
+| List message | at most 10 rows in total; row title at most 24; row description at most 72; button label at most 20; section title at most 24 |
 | Interactive body | at most 1024 characters |
 
-A test asserts every payload the bot builds against these limits (Task 9).
+A test checks every outgoing payload against these limits (Task 9).
 
-**Emoji:** CLAUDE.md says "no emoji as icons". You asked for 🟢 🟡 🔴, so they're used, but always next to a word ("🟢 Available"), never alone. The meaning doesn't depend on colour and is read out properly by screen readers. See Q8.
+**Emoji:** 🟢 🟡 🔴 are used in the slot list, always together with words (decision Q8; CLAUDE.md records the exception). No other emoji are added.
 
-### 4.2 Flow change
+### 4.2 Flow
 
 ```
 hi → area → sub-area → shop → category → items … → "done"
-   → [P0 buttons: ASAP | Choose a time | Add more items]
-        ASAP          → reserve ASAP slot → [payment message]
-        Choose a time → [slot list] → tap a row → reserve → [payment message]
-                                  └ or type "1:15 pm" → nearest free → [confirm buttons] → reserve → [payment message]
-        Add more items→ back to the menu page
+   → P0 [ASAP, ready 12:30 | Choose a time | Add more items]
+        ASAP          → book ASAP slot
+        Choose a time → S1 list → tap a slot → book
+                              └ or type "1:15 pm" → nearest slot → S3 confirm → book
+   book → auto-accepted ─► A1 (pay within 2 min) ─► paid ─► P1 … M1 … R1 … QR
+        → request       ─► Q1 / Q2 (wait up to 2 min) ─► W1 for any message while waiting
+                             ├ vendor accepts ─► A2 (pay within 2 min)
+                             ├ vendor rejects ─► V1 + suggestions
+                             └ no answer      ─► V2 + suggestions
 ```
 
-- **Mode question removed:** the "Order Now / Schedule for Later" question is gone, because every order now has a slot. "hi" goes straight to the area list. The rest of the browse redesign (Browse/Search/Reorder, no sub-area) is a separate plan.
-- **New conversation steps:** `awaiting_pickup_choice` and `awaiting_slot_choice`. `awaiting_mode` and `awaiting_slot_selection` are removed from the dispatcher table. A message arriving in a removed step goes to the welcome restart (Task 11, bug #12).
-- **After booking:** the conversation state is deleted when the payment link is sent (as today). If link creation fails, the state is kept at `awaiting_pickup_choice` so "done" works again.
+- **Mode question removed:** "Order Now / Schedule for Later" is gone, and "hi" goes straight to the area list. The Browse/Search/Reorder redesign is a separate plan.
+- **New conversation steps:**
+  - `awaiting_pickup_choice`: P0.
+  - `awaiting_slot_choice`: S1 and S3.
+  - `awaiting_vendor_decision`: the request is out. The state keeps the cart and the order id.
+- **Removed steps:** `awaiting_mode` and `awaiting_slot_selection` leave the dispatcher table. A stale state in a removed step restarts at the welcome (bug #12).
+- **When the conversation state is deleted:** when an auto-accepted order's payment link is sent, or when the vendor accepts a request (the A2 message). On reject or timeout, the state goes back to `awaiting_slot_choice` with the cart rebuilt from the order's items, so the suggestion buttons work.
 
 ### 4.3 Messages
 
-Placeholders: `{shop}` is the shop name, `{n}` the order number, `{time}` like `1:00 PM` (format `%-I:%M %p`), and `{lines}` one line per item, `{qty} x {name} - Rs. {line_total:.2f}`, with the variant in brackets when present.
+Placeholders:
+- `{shop}`: shop name.
+- `{n}`: order number.
+- `{time}`: like `1:00 PM` (no leading zero).
+- `{lines}`: one line per item, `{qty} x {name} - Rs. {line_total:.2f}`, with ` ({variant})` after the name when the item has one.
+- `{ready}`: slot start.
+- `{deadline}`: pickup deadline.
+- `{cancel_by}`: cancel deadline.
 
 **P0: pickup choice** (buttons, after "done" with a non-empty cart)
 
@@ -357,163 +415,204 @@ Items total: Rs. {item_total:.2f}
 When do you want to pick it up?
 ```
 
-| Button id | Title (max 20) |
+| Id | Title (at most 20) |
 |---|---|
-| `when_asap` | `ASAP, ready {h:mm}` (for example `ASAP, ready 12:45` is 17 characters; no AM/PM, to stay at 20 or less) |
+| `when_asap` | `ASAP, ready {h:mm}` (for example `ASAP, ready 12:30`) |
 | `when_choose` | `Choose a time` |
 | `when_more` | `Add more items` |
 
-If no slot is bookable today, send this text instead and keep the cart:
+**P0 exceptions** (text instead of buttons; the cart is kept):
 
-```
-Sorry, {shop} has no pickup times left today. Reply 'hi' to choose another shop.
-```
+| Case | Text |
+|---|---|
+| Online orders closed | `{shop} isn't taking online orders right now. Please try again later, or reply 'hi' to choose another shop.` |
+| Before `SLOT_BOOKING_OPENS_AT` | `Online ordering for today opens at 6:00 AM. Please message us again then.` |
+| No bookable slot left today | `Sorry, {shop} has no pickup times left today. Reply 'hi' to choose another shop.` |
 
 **S1: slot list** (list message, button label `See times`)
 
 ```
 Pickup times at {shop} today:
-🟢 Available   🟡 Few left
-{full_line}
+🟢 Available   🟡 Few left   🔴 Full (we'll ask the shop)
 You can also type a time, like 1:15 pm.
 ```
 
-- `{full_line}` is `🔴 Full: 12:30 PM, 12:45 PM` (the full slots inside this page's time range, at most 6 listed, then `and more`). It is left out when no slot is full.
-- **Rows:** up to 8 bookable slots in time order, from ASAP onwards:
-
-  | Row id | Title (max 24) | Description |
-  |---|---|---|
-  | `slot_{HHMM}` | `{start} - {end}` (for example `12:45 PM - 1:00 PM`, 18 characters) | `🟢 Available` or `🟡 Only {k} left` |
-  | `slots_after_{HHMM}` (only if more slots follow) | `Later times` | `After {time}` |
-  | `slots_before_{HHMM}` (only on page 2 or later) | `Earlier times` | `Before {time}` |
-
-- **Full slots are never rows**, so they can't be picked.
-
-**S2: tapped a slot that filled up in the meantime** (text, then S1 again)
+When auto-accept is paused, the second line is replaced by:
 
 ```
-Sorry, {time} just filled up. Nearest free times: {alt1} and {alt2}.
+{shop} is approving every order by hand right now. You'll hear back within 2 minutes.
 ```
 
-With one alternative it reads `Nearest free time: {alt1}.` With none, P0's "no pickup times left" text is sent instead.
+**Rows:** up to 8 consecutive bookable slots from ASAP onwards. Stopped slots (`capacity_override = 0`) are skipped.
 
-**S3: typed a time** (`parse_pickup_time` reads `1:15`, `1:15 pm`, `13:15`, `1 pm`; bare numbers 1 to 7 mean PM, as today)
-- **Exact free slot:** go straight to booking.
-- **Otherwise, buttons:**
+| Row id | Title (at most 24) | Description (at most 72) |
+|---|---|---|
+| `slot_{HHMM}` | `{start} - {end}` (for example `12:45 PM - 1:00 PM`) | `🟢 Available` / `🟡 Only {k} left` / `🔴 Full - we'll ask the shop` |
+| `slots_after_{HHMM}` (if more follow) | `Later times` | `After {time}` |
+| `slots_before_{HHMM}` (page 2 or later) | `Earlier times` | `Before {time}` |
 
-  ```
-  {typed} is not available. The nearest free time is {alt1}.
-  ```
+**S3: typed time** (`parse_pickup_time`; reads `1:15`, `1:15 pm`, `13:15`, `1 pm`; bare 1 to 7 mean PM)
+- **The time is an exact slot start:** book it.
+- **Otherwise:** `{typed} isn't a pickup time. The closest time is {alt}.` with buttons `slot_{HHMM}` "Book {alt}" and `when_choose` "See all times".
+- **Not a time:** `Please tap a time from the list, or type one like 1:15 pm.` then S1.
 
-  | Button id | Title |
-  |---|---|
-  | `slot_{HHMM}` | `Book {alt1}` (for example `Book 1:30 PM`) |
-  | `when_choose` | `See all times` |
-
-- **Not a time:** `Please tap a time from the list, or type one like 1:15 pm.` followed by S1.
-
-**P-link: order placed, pay now** (text)
+**A1: auto-accepted** (text)
 
 ```
-Order #{n} from {shop}
+Order #{n} from {shop} is accepted.
 {lines}
 Items: Rs. {item_total:.2f}
 Payment fee: Rs. {fee:.2f}
-Total: Rs. {checkout_amount:.2f}
+Total: Rs. {total:.2f}
 
-Ready by {ready_time}. Please pick up by {deadline_time}.
-Pay within {window} minutes to keep this time:
+Ready by {ready}. Please pick up by {deadline}.
+Pay within 2 minutes to confirm it:
 {short_url}
+If you don't pay in time, the order is not confirmed and the time is released.
 ```
 
-The fee is shown separately, as the roadmap asks ("show the fee clearly before payment").
-
-**P-fail: payment link could not be created** (text, bug #11)
+**Q1: request because the slot is full** (text; the first sentence is the founder's wording)
 
 ```
-We could not create the payment link, so the order was not placed and nothing was charged. Your cart is still here: reply 'done' to try again.
+This slot's limit is full. We've sent your order to the shop for approval — please wait up to 2 minutes.
+Order #{n} from {shop} for {ready}
+{lines}
+Total if accepted: Rs. {total:.2f}
+You'll only pay after the shop accepts. Reply 'cancel' to withdraw it.
 ```
+
+**Q2: request because auto-accept is paused** (text; same, but with a different first sentence)
+
+```
+{shop} is approving orders by hand right now. We've sent your order for approval — please wait up to 2 minutes.
+```
+
+**Other messages:**
 
 | Id | When | Text |
 |---|---|---|
-| P1 | paid | `Payment received for order #{n}. Waiting for {shop} to confirm it.` |
-| P2 | vendor accepted | `{shop} accepted order #{n}. It will be ready by {ready_time}.` |
-| P3 | vendor rejected | `Sorry, {shop} could not take order #{n}. Your full payment of Rs. {amount:.2f} will be refunded, usually within 5-7 working days.` |
-| P4 | vendor timeout | `{shop} did not confirm order #{n} in time, so it was cancelled. Your full payment of Rs. {amount:.2f} will be refunded, usually within 5-7 working days.` |
-| P5 | late payment | `Your payment for order #{n} arrived after the time ran out, so the order was not placed. Your full payment of Rs. {amount:.2f} will be refunded, usually within 5-7 working days. Reply 'hi' to order again.` |
+| W1 | any message while waiting | `Your order #{n} is waiting for {shop} to accept. You'll hear back within 2 minutes. Reply 'cancel' to withdraw it.` |
+| A2 | vendor accepted a request | `Good news! {shop} accepted order #{n} for {ready}.\nTotal: Rs. {total:.2f}\nPay within 2 minutes to confirm it:\n{short_url}\nIf you don't pay in time, the order is not confirmed.` |
+| V1 | vendor rejected | `Sorry, {shop} couldn't accept your order for {ready}. Nothing was charged.` plus suggestions (below) |
+| V2 | no answer in 2 min | `{shop} didn't reply in 2 minutes, so your order for {ready} was not placed. Nothing was charged.` plus suggestions |
+| E1 | not paid in 2 min | `You didn't pay for order #{n} within 2 minutes, so it was not confirmed and the {ready} pickup time was released. Nothing was charged. Reply 'hi' to order again.` |
+| L1 | payment link couldn't be created | `We couldn't create the payment link, so the order was not placed and nothing was charged. Your cart is still here: reply 'done' to try again.` |
+| P1 | paid | `Payment received. Order #{n} is confirmed for {ready}. We'll message you when it's ready.` |
+| P5 | late payment | `Your payment for order #{n} arrived after the 2 minutes ran out, so the order was not placed. Your full payment of Rs. {amount:.2f} will be refunded, usually within 5-7 working days. Reply 'hi' to order again.` |
 | P6 | paid twice | `We received two payments for order #{n}. The extra Rs. {amount:.2f} will be refunded, usually within 5-7 working days.` |
-| E1 | payment window over | `The payment time for order #{n} ran out, so the {ready_time} pickup time was released. Nothing was charged. Reply 'hi' to order again.` |
-| M1 | reminder (10 min before) | `Reminder: order #{n} from {shop} will be ready at {ready_time}. Please pick up by {deadline_time}.` |
-| R1 | ready | `Your order #{n} is ready! Please pick up by {deadline_time}.\nShow this QR code at the counter:\n{receipt_url}` |
-| N1 | no-show | `Order #{n} was not picked up by {deadline_time}. {no_show_policy_sentence}` (wording follows Q4; default: `Please contact {shop} if this is a mistake.`) |
+| M1 | 10 min before | `Reminder: order #{n} from {shop} will be ready at {ready}. Please pick up by {deadline}.` |
+| R1 | marked ready | `Your order #{n} is ready! Please pick up by {deadline}.\nShow this QR code at the counter:\n{receipt_url}` |
+| N1 | no-show | `Order #{n} was not picked up by {deadline}, so it has been marked as not collected. Orders that are not collected are not refunded.` |
+| C1 | cancel, paid, in time | `Order #{n} is cancelled. Your full payment of Rs. {amount:.2f} will be refunded, usually within 5-7 working days.` |
+| C2 | cancel, unpaid or request | `Order #{n} is cancelled. Nothing was charged.` |
+| C3 | cancel too late | `Sorry, order #{n} can't be cancelled now because {shop} has started preparing it. Cancellations close at {cancel_by}. Please pick it up by {deadline}.` |
+| C4 | vendor or admin cancelled a paid order | `Sorry, {shop} had to cancel order #{n}. Your full payment of Rs. {amount:.2f} will be refunded, usually within 5-7 working days.` |
 
-Unchanged texts (welcome, area/shop/category lists, menu pages, cancel replies) keep their current snapshots, except that the welcome loses the mode question.
+**Suggestions after V1 / V2** (same message, as buttons):
 
-### 4.4 Ids and parsing rules (bug #3)
+| Case | Body suffix | Buttons |
+|---|---|---|
+| 2 free slots | `\nFree times now: {a1}, {a2}.` | `Book {a1}`, `Book {a2}`, `Other shops` |
+| 1 free slot | `\nFree time now: {a1}.` | `Book {a1}`, `Other shops` |
+| None, or auto-accept paused | `\nNo free times at {shop} right now.` | `Other shops` |
 
-- **Row and button ids** are the only way a slot is selected by number: `slot_{HHMM}` (for example `slot_1245`), `when_asap`, `when_choose`, `when_more`.
-- **Typed text** at `awaiting_slot_choice` is parsed **only** as a time, never as a list position.
-- **`HHMM` resolution:** the slot is looked up against today's generated slots for that shop. An id that isn't a real slot today is "not available".
+- `Book {a1}` has id `slot_{HHMM}` and books through the normal path with the kept cart.
+- `Other shops` (id `other_shops`) shows the shop list of the same sub-area again, with the cart cleared, since items belong to one shop.
+
+Unchanged texts (welcome, area, shop and category lists, menu pages) keep their snapshots, except that the welcome loses the mode question.
+
+### 4.4 Ids and parsing (bug #3)
+
+- **Slots** are chosen by `slot_{HHMM}` ids or typed times. A typed number is never a list position.
+- **Other ids:** `when_asap`, `when_choose`, `when_more`, `other_shops`, `slots_after_{HHMM}`, `slots_before_{HHMM}`.
+- **Validation:** an id is checked against today's generated slots for the shop. A stale id gets S1 again.
 
 ---
 
 ## 5. Vendor and admin API
 
-All vendor routes require a staff JWT, and the shop comes from `staff.shop_id`, never from the request. Admin routes require the admin JWT plus TOTP session (existing `deps`).
+All vendor routes require a staff JWT and use `staff.shop_id`; there is no shop id in the path. Admin routes use the existing admin JWT plus TOTP session.
 
-### 5.1 Vendor (`app/api/shop_slots.py`, prefix `/shop`)
+### 5.1 One-tap vendor controls (`app/api/shop_controls.py`, prefix `/shop/controls`)
+
+Each control is a single atomic `UPDATE shops … RETURNING`, so two staff tapping at once can't lose an update. Each one refreshes the dashboard over SSE.
+
+| Method and path | Body | Effect | Returns |
+|---|---|---|---|
+| `GET /shop/controls` | – | – | `{online_open, auto_accept, max_orders_per_slot, prep_lead_minutes, busy_extra_minutes, effective_lead_minutes, next_asap: "12:30"\|null}` |
+| `POST /shop/controls/limit` | `{"delta": 1}` or `{"delta": -1}` | `max_orders_per_slot = LEAST(200, GREATEST(1, max_orders_per_slot + :delta))` | controls |
+| `POST /shop/controls/auto-accept` | `{"enabled": bool}` | sets `auto_accept_enabled` | controls |
+| `POST /shop/controls/online` | `{"open": bool}` | sets `is_accepting_orders` (explicit set, not a toggle, so a double tap is harmless) | controls |
+| `POST /shop/controls/busy` | `{"add": 5}`, `{"add": 10}`, or `{"reset": true}` | `busy_extra_minutes = LEAST(60, busy_extra_minutes + :add)`, or 0 | controls |
+
+`POST /shop/toggle-accepting-orders` is kept for the current dashboard, and removed in Task 13 once the dashboard uses `/online`.
+
+### 5.2 Vendor settings, slots and requests
 
 | Method and path | Body / query | Returns |
 |---|---|---|
-| `GET /shop/slot-settings` | – | `{slot_length_minutes, max_orders_per_slot, prep_lead_minutes, vendor_accept_minutes, opening_hours: [{weekday, opens_at, closes_at}], capacity_rules: [{id, weekday, starts_at, ends_at, max_orders}]}` |
-| `PUT /shop/slot-settings` | same shape (opening hours and rules replaced as a whole) | the saved settings. 422 on overlapping hours, `closes_at <= opens_at`, a slot length not in {10,15,20,30}, or values out of range. |
-| `GET /shop/slots?date=YYYY-MM-DD` (default today; today only for now, any other date → 422) | – | `[{starts_at, ends_at, capacity, booked, held_unpaid, fill: available\|few_left\|full\|paused\|past, item_caps_hit: [names]}]` |
-| `PUT /shop/slots/{HHMM}/capacity` | `{max_orders: int\|null}` (0 = pause, null = back to rules) | the slot row. Today only. A slot that isn't in today's generated slots → 404. |
-| `GET /shop/slots/prep-list?date=` | – | `[{starts_at, ends_at, orders: [{id, order_number, status}], items: [{name, variant, qty}]}]`. Only paid orders (`pending_vendor` and later, not `abandoned`). Replaces `/orders/scheduled/aggregated` (kept until the dashboard switches, then removed in Task 14). |
+| `GET /shop/slot-settings` | – | `{slot_length_minutes, prep_lead_minutes, opening_hours: [{weekday, opens_at, closes_at}], capacity_rules: [{id, weekday, starts_at, ends_at, max_orders}]}` |
+| `PUT /shop/slot-settings` | same shape; hours and rules replaced as a whole | Saved settings. 422 on overlapping hours, `closes_at <= opens_at`, a slot length outside {10,15,20,30}, or out-of-range values. |
+| `GET /shop/slots` | today only | `[{starts_at, ends_at, limit, accepted_paid, accepted_unpaid, requests, fill, over_limit_by}]` |
+| `PUT /shop/slots/{HHMM}/limit` | `{"max_orders": int\|null}` (0 = stop online orders for that slot, null = back to normal) | The slot. 404 if not one of today's slots. |
+| `GET /shop/slots/prep-list` | today | `[{starts_at, ends_at, orders: [{id, order_number, status}], items: [{name, variant, qty}]}]`, paid orders only (`confirmed`, `preparing`, `ready`). |
+| `GET /orders/pending` (existing, extended) | – | Requests now also carry `slot_start`, `expires_in_seconds`, `slot_accepted`, `slot_limit`, `over_limit_if_accepted: bool`. |
+| `POST /orders/{id}/accept` (existing, changed) | – | `pending_vendor → awaiting_payment` (manual, no limit check). Creates the link and sends A2. 409 if the request has expired or was withdrawn. |
+| `POST /orders/{id}/reject` (existing) | – | `pending_vendor → rejected`, then V1 with suggestions. No refund logic. |
+| `POST /orders/{id}/cancel` (existing, changed for v2) | staff | Paid order → `cancelled` plus a 100% refund (`vendor_cancelled`) and C4. Unpaid → `cancelled` and C2. |
 
-Existing order actions (`/orders/{id}/accept|reject|mark-ready|mark-picked-up|mark-abandoned`, `/orders/verify-pickup`, `/orders/{id}/cancel`, `/orders/{id}/reschedule`) keep their URLs but use `transition_order`. Reject now refunds. Reschedule uses `reserve_slot`-style locking on the target slot.
-
-### 5.2 Dashboard (`static/dashboard.html`)
-
-- **Slot timeline:** the day's slots as a row of blocks with a fill bar (`booked/capacity`) and a text label ("6 of 10"). Paused slots are hatched, with a "Paused" label. Clicking a block opens pause/resume and the capacity override.
-- **Prep list:** per slot, item totals, then order numbers.
-- **Settings panel:** opening hours per weekday, slot length, max orders per slot, peak rules, prep lead time and accept time.
-- **Live updates:** SSE `refresh` (unchanged).
-- **Escaping:** all names are escaped (CLAUDE.md).
+The other existing actions (`mark-ready`, `verify-pickup`, `mark-picked-up`, `mark-abandoned`, `reschedule`) keep their URLs and go through `transition_order`. `reschedule` re-checks room on the target slot with the same lock. If the target slot is full, the vendor may still move the order there, but the student may not.
 
 ### 5.3 Admin (`app/api/admin.py`)
 
 | Method and path | Returns |
 |---|---|
-| `GET /admin/slots/heatmap?shop_id=&from=&to=` (max 31 days) | `{weekdays: [0..6], slot_starts: ["08:00",…], cells: [[{utilization: 0..1, orders, capacity, no_shows}]]}`. Utilization = paid orders ÷ capacity, averaged over the dates in range for that weekday and slot start. |
-| `PUT /admin/shops/{id}/slot-settings` | Same body as the vendor PUT (for onboarding). |
+| `GET /admin/slots/heatmap?shop_id=&from=&to=` (max 31 days) | `{weekdays, slot_starts, cells: [[{utilization, paid_orders, limit, requests, rejected, expired, no_shows}]]}`. Utilization = paid orders ÷ limit, averaged per weekday and slot start. |
+| `GET /admin/no-shows?days=30&min=1` | `[{phone_masked, no_shows, last_no_show_at}]`, sorted by count. Phones are masked, as in logs. |
+| `GET` / `PUT /admin/shops/{id}/slot-settings` | Same as the vendor route, for onboarding and peak overrides. |
+| `POST /admin/orders/{id}/cancel` | Paid order → `cancelled` plus a 100% refund (`admin_cancelled`) and C4. |
 
-`static/admin.html` draws the heatmap as a weekday × time grid, with the value printed in each cell and not shown by colour alone.
+### 5.4 Dashboard and admin pages
+
+- **`static/dashboard.html`, controls bar:**
+  - `Limit [−] 10 [+]`
+  - `Auto-accept ON / PAUSED`
+  - `Online orders OPEN / CLOSED`
+  - `Busy +5 / +10 / Normal`, showing "ASAP now: 12:30 PM"
+- **Requests panel:** Accept / Reject with a 2-minute countdown and an "over limit" tag.
+- **Slot timeline:** fill bars with text such as "7 of 10".
+- **Prep list.**
+- **Settings panel:** opening hours, slot length, peak overrides.
+- **Text and escaping:** all text labels are plain words, and every name is escaped.
+- **`static/admin.html`:** the heatmap grid (value printed in each cell) and the no-show table.
 
 ---
 
 ## 6. Background jobs
 
-Replace the single `auto_expire_orders` with small jobs in `app/jobs/`. Each job:
+The single `auto_expire_orders` is replaced by small jobs in `app/jobs/`. Each job:
+1. takes `pg_try_advisory_xact_lock(<job key>)`, or returns if another instance holds it (skipped on SQLite);
+2. selects up to 100 candidate ids;
+3. changes each one with `transition_order` (or a conditional `UPDATE … RETURNING` for non-status fields) and commits per order;
+4. sends the message **after** that commit, and only if the row actually changed.
 
-1. Opens its own session and takes `pg_try_advisory_xact_lock(<job key>)`. If the lock isn't granted, another instance is running it, so return. SQLite skips this.
-2. Selects candidate ids with `LIMIT 100`.
-3. For each id, calls `transition_order(..., expected={...})` (or a conditional `UPDATE … RETURNING` for non-status fields), and commits per order.
-4. Sends the WhatsApp message **after** that commit, and only when the row was actually updated.
-
-Even if the lock were bypassed (two instances, a crash mid-run), the conditional update means each order changes and is messaged at most once. The lock just saves wasted work.
+Even without the lock, each order changes and is messaged at most once.
 
 | Job | Every | Picks | Change | Message |
 |---|---|---|---|---|
-| `expire_unpaid` | 30 s | `awaiting_payment` and `payment_expires_at < now` | → `payment_expired`, then cancel the link (best effort) | E1 |
-| `vendor_timeout` | 30 s | `pending_vendor` and `paid_at + shop.vendor_accept_minutes < now` | → `vendor_expired`, then `start_refund(full)` | P4 |
-| `send_reminders` | 60 s | `status IN (confirmed, preparing, ready)`, `reminder_sent_at IS NULL`, `ready_by - REMINDER_LEAD_MINUTES <= now < pickup_deadline` | `UPDATE … SET reminder_sent_at=now WHERE id=:id AND reminder_sent_at IS NULL RETURNING` | M1 (fixes the reminder spam) |
-| `mark_no_shows` | 60 s | `status IN (confirmed, preparing, ready)` and `pickup_deadline < now` | → `abandoned`, plus a refund per Q4 | N1 |
-| `retry_refunds` | 5 min | `refund_status IN ('pending','failed')` (pending only if older than 2 min), fewer than 5 attempts | `execute_refund` | – |
-| `cleanup` | 12 h | `processed_whatsapp_messages` and `payment_events` older than 2 days, plus the rate-limit cleanup (existing) | delete | – |
-| Legacy (remove in Task 14) | 30 s | old `scheduled` orders (auto-activate) and old `pending_vendor` unpaid orders | existing logic, but through `transition_order` | existing texts |
+| `expire_requests` | 15 s | `pending_vendor` and `request_expires_at < now` | → `vendor_expired`; state back to `awaiting_slot_choice` | V2 + suggestions |
+| `expire_unpaid` | 15 s | `awaiting_payment` and `payment_expires_at < now` | → `payment_expired`; cancel link (best effort) | E1 |
+| `send_reminders` | 60 s | `confirmed`, `preparing` or `ready`; `reminder_sent_at IS NULL`; `ready_by − 10 min <= now < pickup_deadline` | `SET reminder_sent_at = now WHERE … AND reminder_sent_at IS NULL RETURNING` | M1 (fixes the repeat bug) |
+| `mark_no_shows` | 60 s | `confirmed`, `preparing` or `ready`, and `pickup_deadline < now` | → `abandoned` | N1 |
+| `retry_refunds` | 5 min | `refund_status IN ('pending' older than 2 min, 'failed')`, fewer than 5 attempts | `execute_refund` | – |
+| `cleanup` | 12 h | `processed_whatsapp_messages` and `payment_events` older than 2 days; rate-limit cleanup (existing) | delete | – |
+| legacy (until Task 14) | 30 s | old `scheduled` orders and old orders without `pickup_slot_id` | existing logic, through `transition_order` | existing texts |
 
-Job keys are stable integers in `app/jobs/locks.py`, for example `EXPIRE_UNPAID = 72001`.
+The two 2-minute windows are checked every 15 s, so they close within 2 min 15 s at worst. The webhook and vendor actions also check the deadline themselves:
+- an Accept tap after `request_expires_at` gets 409 even if the job hasn't run yet;
+- a payment after `payment_expires_at` is treated as late.
+
+Job lock keys are fixed integers in `app/jobs/locks.py`.
 
 ---
 
@@ -521,115 +620,128 @@ Job keys are stable integers in `app/jobs/locks.py`, for example `EXPIRE_UNPAID 
 
 ### Global Constraints
 
-- Alembic is the only way to change the schema: one migration, `0005_pickup_slots_v2`, plus later revisions only if a task needs one. No raw ALTER in app code.
-- Every order status change goes through `transition_order` (conditional `UPDATE … WHERE status IN … RETURNING`).
-- Money paths (webhook, refund, payment expiry) are idempotent and covered by tests, including duplicate delivery.
-- Every vendor route checks the shop from `staff.shop_id`.
+- Alembic is the only way to change the schema. 0005 is extended while it is undeployed; after that, a new revision.
+- Every order status change goes through `transition_order` (`UPDATE … WHERE status IN … RETURNING`).
+- Payment only happens after acceptance. Refunds exist only for the four cases in section 3.4. Money paths are idempotent and tested with duplicate delivery.
+- Auto-accept never exceeds the limit (database lock, section 2.4). Manual accept may exceed it.
+- Every vendor route uses `staff.shop_id`.
 - WhatsApp sends happen after commit, and only by the request or job that won the conditional update.
-- Mask phone numbers in logs; use `logging`, not `print`.
-- Bot copy is exactly as in section 4.3. Changing it means re-recording snapshots with `BOT_SNAPSHOT_UPDATE=1 pytest tests/bot` and reviewing the snapshot diff in the PR.
-- WhatsApp limits: 3 buttons with titles of 20 characters or less; 10 list rows, row titles of 24 or less, descriptions of 72 or less, body of 1024 or less.
-- Times are IST (`Asia/Kolkata`) for slots. Timestamps are stored as timestamptz in UTC.
+- Use `logging`, mask phones, and escape names in HTML.
+- Bot copy exactly as in section 4.3. Copy changes mean re-recording snapshots (`BOT_SNAPSHOT_UPDATE=1 pytest tests/bot`) and reviewing the diff.
+- WhatsApp limits as in section 4.1.
+- Slot times are IST (`Asia/Kolkata`); timestamps are stored as UTC timestamptz.
 - `ruff check app tests alembic scripts` and `pytest -q` are green after every task. Postgres-only tests run in the CI Postgres job.
-- Do not push to main.
+- Never push to main.
 
 ### Review Focus
 
-1. **Two students tapping the last spot at once:** exactly one order is created and the other gets S2. Test: `test_reserve_last_spot_race_postgres` (Task 3).
-2. **Razorpay delivering `payment_link.paid` twice, or `payment.captured` plus `payment_link.paid` for one payment:** one transition, one P1, no refund. Test: `test_webhook_duplicate_and_double_event_types` (Task 5).
-3. **A payment that lands after the hold expired:** a full refund exactly once, and the order stays expired. Test: `test_late_payment_refunds_once` (Task 5).
-4. **Vendor shrinks capacity or pauses a slot while students are booking:** existing orders are untouched and new bookings are refused. Test: `test_pause_slot_blocks_new_bookings_keeps_existing` (Task 12).
-5. **Clock edges:** booking at closing time, prep lead pushing past the last slot, and a shop with a lunch break. The student sees "no pickup times left", not an error. Test: `test_slots_edges_close_lead_and_break` (Task 2).
+1. **Two students taking the last spot at once:** one is auto-accepted and the other becomes a request (Q1 message). Test: `test_last_spot_race_one_auto_one_request_postgres` (Task 3).
+2. **Vendor taps Accept just as the request expires, or the student withdraws it:** exactly one outcome, one message, and the vendor sees 409 if they lost. Test: `test_accept_vs_expiry_vs_withdraw_one_wins` (Task 6).
+3. **Payment lands after the 2-minute window or twice:** one refund, no order revived, one message. Test: `test_late_and_duplicate_payment_refund_once` (Task 5).
+4. **Vendor taps "+" / "−" or "+5 busy" twice quickly, or two staff at once:** both taps count, and limits stay within bounds. Test: `test_controls_concurrent_taps_postgres` (Task 12).
+5. **Clock edges:** before 6:00 AM, prep lead pushing past closing, a lunch break, a cancel exactly at `cancel_deadline`. The student gets the right message, never an error. Tests: `test_slots_edges_open_close_lead_break` (Task 2) and `test_cancel_at_deadline_boundary` (Task 11).
 
 ---
 
 ### Task 1: `transition_order` and atomic order numbers
 
 **Files:**
-- Create: `app/orders/__init__.py`, `app/orders/transitions.py`, `app/orders/numbers.py`
-- Modify: `app/api/orders.py`, `app/api/razorpay_webhook.py`, `app/main.py`, `app/bot/handlers/checkout.py`, `app/bot/handlers/slot.py` (every `order.status =` and `get_next_order_number` use)
-- Create migration part: `shop_order_counters` (this task adds `alembic/versions/0005_pickup_slots_v2.py` with this table only; Task 2 extends the same revision before it is ever deployed)
-- Test: `tests/test_order_transitions.py`
+- Create: `app/orders/__init__.py`, `app/orders/transitions.py`, `app/orders/numbers.py`, `app/models/order_counter.py`, `alembic/versions/0005_pickup_slots_v2.py` (counter table only)
+- Modify: `app/api/orders.py`, `app/api/razorpay_webhook.py`, `app/main.py`, `app/bot/handlers/checkout.py`, `app/bot/handlers/slot.py`, `app/models/__init__.py`; remove `app/bot/orders.py`
+- Test: `tests/test_order_transitions.py`, `tests/test_order_numbers.py`, `tests/test_order_numbers_postgres.py`
 
 **Interfaces:**
 - Produces:
   - `ALLOWED: dict[OrderStatus, frozenset[OrderStatus]]`
-  - `async def transition_order(db, order_id: uuid.UUID, to: OrderStatus, *, expected: set[OrderStatus], staff_id: uuid.UUID | None = None, action: str | None = None, **fields) -> Order | None`. It doesn't commit; the caller commits. It raises `ValueError` if `to` isn't in `ALLOWED[s]` for some `s` in `expected`.
-  - `async def next_order_number(db, shop_id: uuid.UUID, day: date) -> int`.
+  - `class TransitionNotAllowed(ValueError)`
+  - `async def transition_order(db, order_id, to, *, expected, staff_id=None, action=None, **fields) -> Order | None`. Doesn't commit. Writes an `AuditLog` (`action` defaults to `to.value`). Raises `TransitionNotAllowed` when `to` isn't allowed from some status in `expected`.
+  - `async def next_order_number(db, shop_id, day: date | None = None) -> int` (day defaults to today in IST).
 
-- [ ] **Step 1: Write failing tests**
-  - `test_transition_moves_only_from_expected`: an order in `confirmed`; `transition_order(..., to=ready, expected={confirmed})` returns the order with status `ready`. A second identical call returns `None`.
-  - `test_transition_writes_audit_row`: the action defaults to `to.value`.
-  - `test_transition_rejects_disallowed_edge`: `picked_up → pending_vendor` raises `ValueError`.
-  - `test_next_order_number_increments_per_shop_and_day`: 1, 2 for shop A, 1 for shop B, and 1 again for the next day.
-  - `test_next_order_number_concurrent_postgres` (marked `postgres`, skipped on SQLite like `test_menu_cleanup_postgres.py`): 20 concurrent calls give 20 distinct numbers.
-- [ ] **Step 2:** Run `pytest tests/test_order_transitions.py -v`. Expect FAIL (module missing).
-- [ ] **Step 3:** Implement. On SQLite use `UPDATE … RETURNING` (SQLite 3.35+); on Postgres the same SQLAlchemy `update().returning()`. The counter uses `insert().on_conflict_do_update` per dialect (`sqlalchemy.dialects.postgresql` / `sqlite`).
-- [ ] **Step 4:** Replace every direct status assignment and `get_next_order_number` with the new functions. Behaviour is unchanged, so run `pytest -q`: all existing tests, including the 39 bot replay tests, still pass.
+- [ ] **Step 1: Write the failing tests**
+  - `test_transition_moves_only_from_expected`: a second identical call returns `None`
+  - `test_transition_writes_audit_row`
+  - `test_transition_sets_extra_fields`
+  - `test_transition_rejects_disallowed_edge`
+  - `test_concurrent_accept_and_reject_one_wins`: two HTTP requests with `asyncio.gather`; one 200, one 400
+  - `test_next_order_number_per_shop_and_day`
+  - `test_next_order_number_continues_after_existing_orders`
+  - `test_next_order_number_concurrent_postgres`: 20 parallel calls give 20 distinct numbers
+- [ ] **Step 2:** Run. Expect FAIL (module missing).
+- [ ] **Step 3:** Implement. Replace every direct `order.status = …` and `get_next_order_number` call.
+- [ ] **Step 4:** Run `pytest -q`. All existing tests, including the 39 bot replays, pass unchanged.
 - [ ] **Step 5:** Commit: `feat(orders): conditional transition_order and atomic per-shop order numbers`.
 
-### Task 2: Migration 0005 and the slot engine (pure)
+Behaviour is unchanged for students and vendors. Only concurrent requests now resolve to exactly one winner, and order numbers are unique per shop and day.
+
+### Task 2: Migration 0005 (rest) and the slot engine (pure)
 
 **Files:**
-- Modify: `alembic/versions/0005_pickup_slots_v2.py` (all of section 1)
-- Modify: `app/models/shop.py`, `app/models/order.py`, `app/models/__init__.py`
-- Create: `app/models/opening_hours.py`, `app/models/capacity_rule.py`, `app/models/pickup_slot.py`, `app/models/payment_event.py`, `app/models/processed_message.py`, `app/models/order_counter.py`
-- Create: `app/slots/__init__.py`, `app/slots/engine.py`
-- Modify: `app/core/config.py`, `.env.example` (section 1.8)
+- Modify: `alembic/versions/0005_pickup_slots_v2.py` (section 1), `app/models/shop.py`, `app/models/order.py`, `app/models/__init__.py`, `app/core/config.py`, `.env.example`
+- Create: `app/models/opening_hours.py`, `capacity_rule.py`, `pickup_slot.py`, `payment_event.py`, `processed_message.py`; `app/slots/__init__.py`, `app/slots/engine.py`
 - Test: `tests/test_slot_engine.py`, `tests/test_migrations.py` (extend)
 
-**Interfaces:**
-- Produces (pure, no DB):
-  - `@dataclass(frozen=True) class SlotTime: start: time; end: time`
-  - `def generate_slots(windows: list[tuple[time, time]], slot_length: int) -> list[SlotTime]`
-  - `def effective_capacity(slot: SlotTime, weekday: int, default: int, rules: list[CapacityRule], override: int | None) -> int`
-  - `def earliest_bookable_start(now_ist: datetime, prep_lead: int, slots: list[SlotTime]) -> time | None`
-  - `def fill_level(capacity: int, booked: int, few_left: int) -> Literal["available","few_left","full"]`
-  - `def nearest_free(target: time, free: list[SlotTime], k: int = 2) -> list[SlotTime]`
+**Interfaces (pure):**
+- `SlotTime(start: time, end: time)` (frozen dataclass)
+- `generate_slots(windows: list[tuple[time, time]], slot_length: int) -> list[SlotTime]`
+- `effective_limit(slot, weekday, default, rules, override) -> int`
+- `effective_lead(prep_lead: int, busy_extra: int) -> int`
+- `bookable_from(now_ist: datetime, lead: int, slot_length: int, opens_booking_at: time) -> time | None`
+- `fill_level(limit: int, used: int, few_left: int) -> Literal["available","few_left","full","stopped"]`
+- `closest_slots(target: time, candidates: list[SlotTime], k: int) -> list[SlotTime]`
 
-- [ ] **Step 1: Write failing tests**
-  - `test_generate_slots_15min_drops_partial_tail`: 09:00 to 10:10 gives 4 slots, the last 09:45 to 10:00.
-  - `test_generate_slots_lunch_break`: windows 08:00–09:00 and 12:00–12:30 give 4 + 2 slots, none between them.
-  - `test_effective_capacity_precedence`: override 0 beats the rules; a weekday rule beats an every-day rule; with no rule, the default.
-  - `test_earliest_bookable_rounds_up`: now 12:07, lead 10, gives 12:30 with 15-minute slots (12:17 rounded up to the next boundary is 12:30).
-  - `test_fill_level`: (10,10) full; (10,8) few_left with threshold 2; (10,7) available; (0,0) full.
-  - `test_nearest_free_tie_prefers_earlier`.
-  - `test_slots_edges_close_lead_and_break` (Review Focus 5): now 16:40, shop closes 17:00, lead 10, gives `None`. Now 11:55 with a break until 12:00 gives 12:00.
-  - `test_migration_0005_backfills_hours`: after upgrade, each existing shop has 7 rows of 09:00–17:00. A downgrade to 0004 removes the new tables and columns.
-- [ ] **Step 2:** Run. Expect FAIL.
-- [ ] **Step 3:** Implement the migration (with downgrade), models and `engine.py`.
-- [ ] **Step 4:** Run `pytest -q`, including `test_models_match_migrated_schema.py`. Expect PASS.
-- [ ] **Step 5:** Commit: `feat(slots): migration 0005 and pure slot engine`.
+- [ ] **Step 1: Write the failing tests**
+  - `test_generate_slots_drops_partial_tail`
+  - `test_generate_slots_lunch_break`
+  - `test_effective_limit_precedence`: override 0 beats a weekday rule, which beats an every-day rule, which beats the default
+  - `test_effective_lead_adds_busy`
+  - `test_bookable_from_rounds_up`: 12:07 with lead 10 gives 12:30
+  - `test_fill_level` (all four values)
+  - `test_closest_slots_tie_prefers_earlier`
+  - `test_slots_edges_open_close_lead_break` (Review Focus 5):
+    - 05:59 gives `None`;
+    - 16:40 with lead 10 and closing at 17:00 gives `None`;
+    - 11:55 with a break until 12:00 gives 12:00.
+  - `test_migration_0005_adds_columns_and_backfills_hours`: 7 rows of 09:00–17:00 per shop, `auto_accept_enabled` true, `max_orders_per_slot` 10, `prep_lead_minutes` 10. A downgrade removes all of it.
+- [ ] **Step 2:** Run `pytest tests/test_slot_engine.py tests/test_migrations.py -v`. Expect FAIL.
+- [ ] **Step 3:** Implement the migration (with downgrade), models, settings and engine.
+- [ ] **Step 4:** Run `pytest -q` (including `test_models_match_migrated_schema.py`). Expect PASS.
+- [ ] **Step 5:** Commit: `feat(slots): migration 0005 tables and pure slot engine`.
 
-### Task 3: Slot availability and `reserve_slot` with row locking
+### Task 3: Slot views and `book_order` (atomic auto-accept)
 
 **Files:**
-- Create: `app/slots/availability.py`, `app/slots/reserve.py`
-- Test: `tests/test_slot_reserve.py`, `tests/test_slot_reserve_postgres.py`
+- Create: `app/slots/availability.py`, `app/slots/booking.py`
+- Test: `tests/test_slot_booking.py`, `tests/test_slot_booking_postgres.py`
 
 **Interfaces:**
-- Consumes: Task 1 `next_order_number`, Task 2 engine.
+- Consumes: Task 1 `next_order_number`; Task 2 engine.
 - Produces:
-  - `HOLDING: frozenset[OrderStatus]` (section 2.3)
-  - `@dataclass class SlotView: slot: SlotTime; capacity: int; booked: int; fill: str; bookable_for_cart: bool`
-  - `async def slots_for_today(db, shop: Shop, cart: dict[uuid.UUID, int] | None, now_ist: datetime) -> list[SlotView]`. It includes past slots marked `past`.
-  - `async def shop_has_bookable_slot(db, shop: Shop, now_ist: datetime) -> bool`
-  - `class SlotFull(Exception)`
-  - `async def reserve_slot(db, *, shop: Shop, slot: SlotTime, day: date, phone: str, cart: dict[uuid.UUID, int], now_utc: datetime) -> Order`. It inserts the order in `awaiting_payment` with prices from `menu_items`, `ready_by`, `pickup_deadline`, `payment_expires_at`, and the legacy `scheduled_*` mirror fields. It flushes but doesn't commit. Raises `SlotFull`.
+  - `HOLDING: frozenset[OrderStatus]`
+  - `SlotView(slot, limit, used, fill, room_for_cart: bool)`
+  - `async def slots_for_today(db, shop, cart: dict[uuid.UUID, int] | None, now_ist) -> list[SlotView]` (bookable slots only)
+  - `async def shop_has_slots_today(db, shop, now_ist) -> bool`
+  - `class ShopClosed(Exception)`
+  - `@dataclass BookingResult(order: Order, auto_accepted: bool)`
+  - `async def book_order(db, *, shop, slot: SlotTime, day: date, phone: str, cart: dict[uuid.UUID, int], now_utc) -> BookingResult`. It flushes but doesn't commit. Raises `ShopClosed` when online orders are closed or the slot is stopped.
 
-- [ ] **Step 1: Write failing tests**
-  - `test_booked_counts_holding_statuses_only`: expired, rejected and cancelled orders don't count.
-  - `test_item_cap_makes_slot_full_for_cart_only`.
-  - `test_reserve_creates_order_with_db_prices` (fixes #5): a cart claims 1.00 and the DB says 80.00, so `price_at_order_time` is 80.00.
-  - `test_reserve_raises_slot_full_at_capacity`.
-  - `test_reserve_last_spot_race_postgres` (Review Focus 1, marked `postgres`): capacity 1, two sessions call `reserve_slot` through `asyncio.gather`, each commits. Exactly one order exists and the other call raised `SlotFull`.
-  - `test_different_slots_do_not_block_postgres`: two bookings for different slots both succeed concurrently.
+- [ ] **Step 1: Write the failing tests**
+  - `test_used_counts_holding_only`: `pending_vendor`, expired, rejected and cancelled don't count
+  - `test_auto_accept_when_room`: `awaiting_payment`, `accept_mode=auto`, `payment_expires_at = now + 2 min`
+  - `test_request_when_full`: `pending_vendor`, `request_expires_at = now + 2 min`
+  - `test_request_when_auto_accept_paused_even_with_room`
+  - `test_item_cap_turns_into_request`
+  - `test_online_closed_raises_shop_closed`
+  - `test_stopped_slot_raises_shop_closed`
+  - `test_prices_from_db_not_cart` (fixes #5)
+  - `test_manual_accept_over_limit_then_next_is_request`: after a manual accept puts the slot at limit + 1, the next booking is a request
+  - `test_last_spot_race_one_auto_one_request_postgres` (Review Focus 1)
+  - `test_different_slots_do_not_block_postgres`
 - [ ] **Step 2:** Run. Expect FAIL.
-- [ ] **Step 3:** Implement as in section 2.4. Use `.with_for_update()` on the `pickup_slots` select. Lock item rows in a fixed order (only one lock is taken; item caps are counted under the same slot lock).
-- [ ] **Step 4:** Run on SQLite locally, and the Postgres test via `TEST_POSTGRES_URL` as in CI. Expect PASS.
-- [ ] **Step 5:** Commit: `feat(slots): availability view and reserve_slot with slot row lock`.
+- [ ] **Step 3:** Implement section 2.4 with `.with_for_update()` on the `pickup_slots` row.
+- [ ] **Step 4:** Run (SQLite, then Postgres via `TEST_POSTGRES_URL`). Expect PASS.
+- [ ] **Step 5:** Commit: `feat(slots): slot views and book_order with atomic auto-accept`.
 
-### Task 4: Payment link with expiry, and refund primitives
+### Task 4: Payment link expiry and refund primitives
 
 **Files:**
 - Modify: `app/services/payment.py`
@@ -637,235 +749,227 @@ Job keys are stable integers in `app/jobs/locks.py`, for example `EXPIRE_UNPAID 
 - Test: `tests/test_refunds.py`
 
 **Interfaces:**
-- Produces:
-  - `create_razorpay_payment_link(..., expire_by: datetime | None = None)`. It sends `expire_by` as a unix timestamp. First check the current Razorpay minimum and note it in the docstring.
-  - `async def find_existing_refund(payment_id: str, order_id: uuid.UUID) -> str | None` (Razorpay `GET /payments/{id}/refunds`; mock returns None).
-  - `async def start_refund(db, order_id: uuid.UUID, amount: Decimal, reason: str) -> bool` (conditional claim plus commit; returns whether this call won).
-  - `async def execute_refund(db, order_id: uuid.UUID) -> None`.
+- `create_razorpay_payment_link(..., expire_by: datetime | None = None)`. Check Razorpay's minimum `expire_by` and record it in the docstring.
+- `async def find_existing_refund(payment_id: str, order_id) -> str | None`
+- `async def start_refund(db, order_id, amount: Decimal, reason: str) -> bool`
+- `async def execute_refund(db, order_id) -> None`
 
-- [ ] **Step 1: Write failing tests**
-  - `test_start_refund_only_once`: two calls give True then False, and the Razorpay mock is called once.
-  - `test_execute_refund_failure_marks_failed_then_retry_succeeds`.
-  - `test_execute_refund_reuses_existing_razorpay_refund`: `find_existing_refund` returns `rfnd_x`, so no new refund is created and the status is processed.
-  - `test_refund_amount_never_exceeds_checkout`: an IntegrityError from the CHECK is surfaced, not swallowed.
-- [ ] **Step 2:** Run. Expect FAIL.
-- [ ] **Step 3:** Implement. Refunds use `razorpay_payment_id`. Fall back to resolving through the link only for old orders without one.
-- [ ] **Step 4:** Run. Expect PASS.
-- [ ] **Step 5:** Commit: `feat(payment): link expiry and idempotent refunds`.
+- [ ] **Step 1: Write the failing tests**
+  - `test_start_refund_only_once`: one Razorpay call
+  - `test_execute_refund_failure_then_retry`
+  - `test_execute_refund_reuses_existing_refund`
+  - `test_refund_reason_must_be_one_of_four_cases`: any other reason raises `ValueError`
+- [ ] **Step 2 to 5:** Run (FAIL), implement, run (PASS), commit: `feat(payment): link expiry and idempotent refunds`.
 
-### Task 5: Pay-first webhook
+### Task 5: Payment webhook for accepted orders
 
 **Files:**
-- Modify: `app/api/razorpay_webhook.py`
-- Modify: `app/bot/messages.py` (P1, P5, P6)
+- Modify: `app/api/razorpay_webhook.py`, `app/bot/messages.py` (P1, P5, P6)
 - Test: `tests/test_razorpay_webhook.py` (extend)
 
-**Interfaces:**
-- Consumes: Task 1 `transition_order`, Task 4 `start_refund`/`execute_refund`.
+- [ ] **Step 1: Write the failing tests** (signed payloads with `X-Razorpay-Event-Id`)
+  - `test_paid_confirms_awaiting_payment`: `paid_at` and `razorpay_payment_id` stored, one P1
+  - `test_duplicate_event_ignored`
+  - `test_late_and_duplicate_payment_refund_once` (Review Focus 3): expired order paid → P5 and one refund; a second, different payment on a confirmed order → P6 and one refund
+  - `test_paid_event_for_request_is_refunded`: a payment for a `pending_vendor` order can't come from our link, but if it does it is treated as late
+  - The existing 6 tests still pass, including the old scheduled path
+- [ ] **Step 2 to 5:** Run (FAIL), implement section 3.3, run (PASS), commit: `feat(payment): webhook dedup, confirm on pay, late and duplicate refunds`.
 
-- [ ] **Step 1: Write failing tests** (send signed payloads with an `X-Razorpay-Event-Id` header)
-  - `test_paid_moves_awaiting_payment_to_pending_vendor`: stores `razorpay_payment_id` and `paid_at`, and sends P1 once.
-  - `test_webhook_duplicate_and_double_event_types` (Review Focus 2): the same event id twice, then `payment.captured` with the same payment id. One transition, one P1, refund_status `none`.
-  - `test_late_payment_refunds_once` (Review Focus 3): the order is `payment_expired`, a paid event arrives, and it is delivered twice. The order stays `payment_expired`, `refund_reason=late_payment`, there is one refund call and one P5.
-  - `test_second_different_payment_is_refunded`: P6.
-  - Keep the existing 6 tests. The old `scheduled_awaiting_payment → scheduled` path stays for old orders.
-- [ ] **Step 2:** Run. Expect FAIL.
-- [ ] **Step 3:** Implement section 3.3. Run the refund after the commit, in the request (`execute_refund`), so the student hears quickly. The job retries failures.
-- [ ] **Step 4:** Run. Expect PASS.
-- [ ] **Step 5:** Commit: `feat(payment): pay-first webhook with event dedup and late-payment refunds`.
-
-### Task 6: Vendor accept and reject for paid orders
+### Task 6: Vendor request actions
 
 **Files:**
-- Modify: `app/api/orders.py` (accept, reject, mark-ready, mark-picked-up, mark-abandoned, cancel, reschedule)
-- Modify: `app/bot/messages.py` (P2, P3, R1)
-- Test: `tests/test_vendor_order_actions.py`
+- Modify: `app/api/orders.py` (pending list fields, accept, reject, vendor cancel), `app/bot/messages.py` (A2, V1, C4, suggestion buttons)
+- Create: `app/slots/suggest.py`: `async def suggestions(db, shop, near: SlotTime, cart, now_ist, k=2) -> list[SlotTime]`
+- Create: `app/bot/notify.py`: `async def notify_request_outcome(db, order, outcome: Literal["accepted","rejected","expired"], short_url: str | None) -> None` (sends A2 / V1 / V2 and moves the conversation state as section 4.2 says; used by the API and the jobs)
+- Test: `tests/test_vendor_requests.py`
 
-- [ ] **Step 1: Write failing tests**
-  - `test_accept_paid_order_confirms_and_sends_p2`.
-  - `test_accept_unpaid_v2_order_is_409`.
-  - `test_reject_paid_order_refunds_full_once`: reject twice gives 200 then 400, and one refund.
-  - `test_concurrent_accept_and_reject_one_wins`: two requests through `asyncio.gather`; one 200, one 400, and the final status matches the winner.
-  - `test_mark_ready_sends_r1_with_deadline`.
-  - `test_reschedule_respects_capacity_with_lock`.
-  - `test_vendor_routes_check_shop_ownership`: staff from another shop gets 403 on every changed route.
-- [ ] **Step 2:** Run. Expect FAIL.
-- [ ] **Step 3:** Implement with `transition_order`. Old unpaid `pending_vendor` orders (no `paid_at`, created before the deploy) keep the old accept path (create link → `awaiting_payment`), so in-flight orders finish.
-- [ ] **Step 4:** Run `pytest -q`. Expect PASS.
-- [ ] **Step 5:** Commit: `feat(orders): vendor actions for pay-first orders with full refund on reject`.
+- [ ] **Step 1: Write the failing tests**
+  - `test_pending_lists_requests_with_countdown_and_over_limit_flag`
+  - `test_accept_request_creates_link_and_sends_a2`: `accept_mode=manual`, `payment_expires_at = now + 2 min`
+  - `test_accept_over_limit_allowed`
+  - `test_accept_after_expiry_is_409_even_before_job_runs`
+  - `test_reject_sends_v1_with_suggestions_and_no_refund_call`: the refund mock is never called
+  - `test_reject_with_auto_accept_paused_offers_other_shops_only`
+  - `test_accept_vs_expiry_vs_withdraw_one_wins` (Review Focus 2)
+  - `test_vendor_cancel_paid_order_refunds_full_and_sends_c4`
+  - `test_routes_check_shop_ownership`
+- [ ] **Step 2 to 5:** Run (FAIL), implement, run `pytest -q` (PASS), commit: `feat(orders): vendor accept/reject for requests, no refunds on reject`.
 
 ### Task 7: Jobs with advisory locks
 
 **Files:**
-- Create: `app/jobs/__init__.py`, `app/jobs/locks.py`, `app/jobs/orders.py`, `app/jobs/cleanup.py`
-- Modify: `app/main.py` (scheduler registers the new jobs; `auto_expire_orders` is reduced to the legacy branch)
-- Modify: `app/bot/messages.py` (E1, P4, M1, N1)
+- Create: `app/jobs/__init__.py`, `locks.py`, `orders.py`, `cleanup.py`
+- Modify: `app/main.py` (register jobs; `auto_expire_orders` keeps only the legacy branch), `app/bot/messages.py` (E1, M1, N1)
 - Test: `tests/test_jobs.py`, `tests/test_jobs_postgres.py`
 
 **Interfaces:**
-- Produces: `async def expire_unpaid(now_utc)`, `vendor_timeout(now_utc)`, `send_reminders(now_utc)`, `mark_no_shows(now_utc)`, `retry_refunds(now_utc)`, `cleanup(now_utc)`. Each returns the number of orders changed, takes `now_utc` for tests, and opens its own session from `AsyncSessionLocal`.
-- `async def with_job_lock(db, key: int) -> bool` (Postgres `pg_try_advisory_xact_lock`; always True on SQLite).
+- `expire_requests(now_utc)`, `expire_unpaid(now_utc)`, `send_reminders(now_utc)`, `mark_no_shows(now_utc)`, `retry_refunds(now_utc)`, `cleanup(now_utc)`. Each returns `int` (rows changed).
+- `with_job_lock(db, key) -> bool`
 
-- [ ] **Step 1: Write failing tests**
-  - `test_expire_unpaid_frees_slot_and_messages_once`: running the job twice gives 1 then 0, one E1, and the slot's booked count drops by 1.
-  - `test_vendor_timeout_refunds_full`.
-  - `test_reminder_sent_once` (the reminder-spam bug): running 3 times sends one M1, and `reminder_sent_at` is set.
-  - `test_no_show_after_deadline_only`: deadline minus 1 min gives no change; plus 1 min gives `abandoned` and N1.
-  - `test_retry_refunds_stops_after_5_attempts`.
-  - `test_job_lock_skips_second_runner_postgres`: two concurrent `expire_unpaid` runs, one returns 0 without touching rows.
-  - `test_message_not_sent_when_commit_fails`: patch commit to raise, and no message is sent.
-- [ ] **Step 2:** Run. Expect FAIL.
-- [ ] **Step 3:** Implement section 6.
-- [ ] **Step 4:** Run. Expect PASS.
-- [ ] **Step 5:** Commit: `feat(jobs): split order jobs, advisory locks, send after commit`.
+- [ ] **Step 1: Write the failing tests**
+  - `test_expire_requests_sends_v2_once_and_restores_cart_state`
+  - `test_expire_unpaid_frees_spot_and_sends_e1_once`
+  - `test_reminder_sent_once`: 3 runs give one M1
+  - `test_no_show_after_deadline_only`
+  - `test_retry_refunds_max_5`
+  - `test_job_lock_second_runner_skips_postgres`
+  - `test_no_message_when_commit_fails`
+- [ ] **Step 2 to 5:** Run (FAIL), implement section 6, run (PASS), commit: `feat(jobs): request and payment expiry, reminders, no-shows with locks`.
 
-### Task 8: Bot test campus gets opening hours (no behaviour change)
+### Task 8: Bot test campus gets slot settings (no behaviour change)
 
-**Files:**
-- Modify: `tests/bot/campus.py` (opening hours, slot length 15, max 3 orders per slot for "Alpha Cafe" so capacity tests are short)
-- Test: `tests/bot/*` (unchanged snapshots must still pass)
+- [ ] Modify `tests/bot/campus.py`:
+  - opening hours 09:00–17:00;
+  - `max_orders_per_slot = 3` for Alpha Cafe, so capacity cases are short;
+  - one shop with `auto_accept_enabled = false`.
+- [ ] Run `pytest tests/bot`: all existing snapshots still pass.
+- [ ] Commit: `test(bot): seed slot settings`.
 
-- [ ] **Step 1:** Add the seed rows.
-- [ ] **Step 2:** Run `pytest tests/bot`. Expect 39 passed (the old flow ignores the new tables).
-- [ ] **Step 3:** Commit: `test(bot): seed opening hours and slot settings`.
-
-### Task 9: Bot checkout with ASAP / Choose a time / pay
+### Task 9: Bot checkout with auto-accept or request
 
 **Files:**
-- Create: `app/bot/handlers/pickup.py` (`awaiting_pickup_choice`), `app/bot/handlers/slot_choice.py` (`awaiting_slot_choice`)
-- Modify: `app/bot/handlers/checkout.py` ("done" → P0; the exact-phone re-query is removed, fixing #2), `app/bot/dispatcher.py` (step table), `app/bot/messages.py` (P0, S1, S2, S3, P-link, P-fail), `app/bot/slots.py` (keep `parse_time_to_minutes`; add `parse_pickup_time(text) -> time | None`)
-- Modify: `app/bot/handlers/shop.py` (scheduled-availability gate replaced by `shop_has_bookable_slot`, fixing #6)
-- Delete: `app/bot/handlers/slot.py`, the mode step (`app/bot/handlers/mode.py`); welcome goes straight to areas
-- Test: `tests/bot/test_pickup_slots.py`, `tests/bot/test_whatsapp_limits.py`; re-record affected snapshots
+- Create: `app/bot/handlers/pickup.py` (`awaiting_pickup_choice`), `slot_choice.py` (`awaiting_slot_choice`), `vendor_wait.py` (`awaiting_vendor_decision`)
+- Modify:
+  - `app/bot/handlers/checkout.py`: "done" sends P0; the exact-phone re-query is removed (#2)
+  - `app/bot/handlers/shop.py`: `shop_has_slots_today` (#6)
+  - `app/bot/dispatcher.py`: step table; the mode step is removed and the welcome goes straight to areas
+  - `app/bot/messages.py`: P0 and its exceptions, S1, S3, A1, Q1, Q2, W1, L1
+  - `app/bot/slots.py`: add `parse_pickup_time`
+- Delete: `app/bot/handlers/mode.py`, `app/bot/handlers/slot.py`
+- Test: `tests/bot/test_pickup_slots.py`, `tests/bot/test_whatsapp_limits.py`; re-recorded snapshots
 
 **Interfaces:**
-- Consumes: Task 3 `slots_for_today`, `reserve_slot`, `SlotFull`; Task 4 link creation; Task 1 `transition_order` (link failure → `cancelled`).
-- Produces:
-  - `def pickup_choice(shop_name: str, lines: list[str], item_total: Decimal, asap: SlotTime | None) -> Reply`
-  - `def slot_list(shop_name: str, views: list[SlotView], page_start: time | None) -> Reply`
-  - `def payment_message(order: Order, shop_name: str, fee: Decimal, short_url: str) -> str`
+- Consumes: Task 3 `slots_for_today`, `book_order`, `ShopClosed`; Task 4 link; Task 1 `transition_order`.
 
-- [ ] **Step 1: Write failing replay tests** (frozen time 12:07 IST; Alpha Cafe open 09:00 to 17:00, 15-minute slots, lead 10, cap 3)
-  - `test_done_offers_asap_choose_more`: the exact P0 payload; the ASAP title is `ASAP, ready 12:30`.
-  - `test_asap_books_and_sends_payment_link`: the order is `awaiting_payment` with slot 12:30–12:45, `ready_by` 12:30 IST, `pickup_deadline` 13:05, prices from the DB, and the P-link text matches section 4.3.
-  - `test_choose_time_lists_8_rows_plus_later`: 9 rows; ids `slot_1230`…`slot_1415`, `slots_after_1415`; descriptions 🟢/🟡; `{full_line}` lists full slots.
-  - `test_full_slot_is_not_a_row` (3 orders already in 12:45).
-  - `test_tapping_slot_that_just_filled_shows_s2`.
-  - `test_typed_time_exact_and_nearest` (fixes #3). Setup: 13:15 is full (3 orders), 13:00 and 13:30 are free.
-    - "1:15 pm", "13:15" and "1:15" all mean 1:15 PM, never row 1. Each gets S3: `1:15 PM is not available. The nearest free time is 1:00 PM.` (tie with 1:30 PM goes to the earlier one), with buttons `Book 1:00 PM` / `See all times`.
-    - "1:30 pm" is an exact free slot and books straight away.
-  - `test_typed_garbage_reprompts_with_list`.
-  - `test_no_slots_left_today_message` (fixes #4): at 16:55, the "no pickup times left" text, and the cart is kept.
-  - `test_link_failure_cancels_order_and_keeps_cart` (fixes #11): the order is `cancelled` with `payment_link_failed`, the spot is free, the P-fail text is sent, and "done" works again.
-  - `test_cart_prices_not_trusted` (fixes #5).
-  - `test_every_outgoing_payload_within_whatsapp_limits`: replays all bot tests' outboxes and asserts the section 4.1 limits.
+- [ ] **Step 1: Write the failing replay tests** (frozen 12:07 IST; Alpha Cafe 09:00–17:00, 15-minute slots, lead 10, limit 3)
+  - `test_done_offers_asap_choose_more`: the exact P0 payload, with the button `ASAP, ready 12:30`
+  - `test_asap_with_room_auto_accepts_and_sends_a1`: `awaiting_payment` for 12:30–12:45; A1 text exact; `pickup_deadline` 13:05; `cancel_deadline` 12:20
+  - `test_asap_when_all_full_sends_q1_request`
+  - `test_choose_time_lists_rows_with_fill`: 8 slot rows and `Later times`; 🟢/🟡/🔴 descriptions; full rows selectable
+  - `test_pick_full_slot_sends_q1_and_waits`, then `test_message_while_waiting_gets_w1`
+  - `test_auto_accept_paused_sends_q2`
+  - `test_typed_time_exact_and_closest` (#3):
+    - with 13:15 an existing slot, "1:15 pm", "13:15" and "1:15" all book 1:15 PM, never row 1;
+    - "1:20" gives S3 with "Book 1:15 PM".
+  - `test_before_6am_and_closed_and_no_slots_messages` (#4)
+  - `test_link_failure_cancels_and_keeps_cart` (#11): the L1 text
+  - `test_every_outgoing_payload_within_whatsapp_limits`
 - [ ] **Step 2:** Run. Expect FAIL.
-- [ ] **Step 3:** Implement. Re-record changed snapshots with `BOT_SNAPSHOT_UPDATE=1 pytest tests/bot`, then **read the diff**: only the welcome (mode question gone) and the checkout/slot snapshots may change. Delete the snapshots of removed scheduled-flow tests together with those tests.
+- [ ] **Step 3:** Implement. Re-record snapshots and read the diff: only the welcome and checkout snapshots may change. Remove the old scheduled-flow tests and their snapshots in this commit.
 - [ ] **Step 4:** Run `pytest -q`. Expect PASS.
-- [ ] **Step 5:** Commit: `feat(bot): unified pickup slots at checkout (ASAP or choose a time, pay first)`.
+- [ ] **Step 5:** Commit: `feat(bot): pickup slots at checkout with auto-accept or vendor request`.
 
-### Task 10: Bot "already paid" messages and status notices end to end
-
-**Files:**
-- Test: `tests/bot/test_order_lifecycle.py` (bot, then webhook, then vendor, then jobs, all with the fake sender)
-
-- [ ] **Step 1: Write the replay test** `test_full_lifecycle_messages`: ASAP, pay (webhook) P1, accept P2, reminder M1 at 12:20, ready R1, QR scan, then the existing pickup texts. A second test covers reject → P3, and a third covers no-show → N1.
-- [ ] **Step 2:** Run. It should pass if Tasks 5 to 9 are right. Any failure is a bug in those tasks: fix it there.
-- [ ] **Step 3:** Commit: `test(bot): pay-first lifecycle replay`.
-
-### Task 11: Remaining bot bug fixes
+### Task 10: Lifecycle replays
 
 **Files:**
-- Modify: `app/bot/dispatcher.py` (#1: commit an `updated_at` touch on every handled message, including invalid input; #12: unknown or removed step leads to the welcome restart; #13: dedup via `processed_whatsapp_messages`)
-- Modify: `app/api/webhook.py` (#13: replace the in-memory set)
-- Create: `app/core/phone.py` with `normalize_phone(raw: str) -> str` (digits only, adds `91` for 10-digit numbers). It is used for state lookup, order `phone_number` and cancel (#2, #10).
-- Modify: `app/bot/handlers/topping.py` (#7: unrecognised reply re-sends the topping list), `app/bot/catalog.py` (#8: `ORDER BY current_price, variant`), `app/bot/handlers/menu.py` and `variant.py` (#8: more than 3 variants are sent as a list message; #9: label is `name` or `name (variant)`, never "(None)"), `app/bot/handlers/cancel.py` (#10: normalised phone, and the conversation state is reset after a successful cancel)
-- Test: `tests/bot/test_bug_fixes.py`, plus re-recorded snapshots
+- Test: `tests/bot/test_order_lifecycle.py` (bot, webhook, vendor API and jobs with the fake sender)
 
-- [ ] **Step 1: Write failing tests**, one per bug:
+- [ ] **Step 1: Write the replay tests**
+  - `test_auto_path`: A1, pay, P1, M1 at 12:20, R1, QR, existing pickup texts
+  - `test_request_accepted_path`: Q1, accept, A2, pay, P1
+  - `test_request_rejected_then_book_suggestion`: V1, tap `Book 12:45 PM`, A1
+  - `test_request_timeout`: V2
+  - `test_unpaid`: E1
+  - `test_no_show`: N1
+- [ ] **Step 2:** Run. Failures point at Tasks 5 to 9: fix them there.
+- [ ] **Step 3:** Commit: `test(bot): accept-first lifecycle replays`.
+
+### Task 11: Student cancel policy and the remaining bot fixes
+
+**Files:**
+- Modify:
+  - `app/bot/handlers/cancel.py`: section 3.5; normalised phone; state reset (#10)
+  - `app/bot/dispatcher.py`: `updated_at` touch on every handled message (#1); unknown step restarts (#12); dedup in the DB (#13)
+  - `app/api/webhook.py`: #13
+  - `app/bot/handlers/topping.py` (#7); `app/bot/catalog.py` (#8: `ORDER BY current_price, variant`); `app/bot/handlers/menu.py` and `variant.py` (#8: more than 3 variants are sent as a list; #9: label without "(None)")
+  - `app/bot/messages.py`: C1, C2, C3
+- Create: `app/core/phone.py` with `normalize_phone(raw: str) -> str` (#2, #10)
+- Test: `tests/bot/test_cancel_policy.py`, `tests/bot/test_bug_fixes.py`
+
+- [ ] **Step 1: Write the failing tests**
+  - `test_cancel_request_or_unpaid_c2`
+  - `test_cancel_paid_before_deadline_full_refund_c1`
+  - `test_cancel_at_deadline_boundary` (Review Focus 5): exactly at `cancel_deadline` is refused with C3; one second before is allowed
+  - `test_cancel_preparing_refused_c3`
   - `test_invalid_input_refreshes_staleness_window`
-  - `test_unknown_step_restarts_with_welcome`
-  - `test_duplicate_message_id_processed_once_across_restart`: clear module state, and the DB row still blocks it
-  - `test_state_and_orders_use_normalized_phone`: payloads from `919…` and `+919…` reach the same state and orders
+  - `test_unknown_step_restarts`
+  - `test_duplicate_message_id_processed_once_across_restart`
+  - `test_state_and_orders_use_normalized_phone`
   - `test_unrecognised_topping_reply_reprompts`
-  - `test_variants_sorted_by_price_and_list_when_more_than_3`
+  - `test_variants_sorted_and_list_when_more_than_3`
   - `test_topping_prompt_without_variant_has_no_none`
-  - `test_cancel_resets_conversation`
-- [ ] **Step 2:** Run. Expect FAIL.
-- [ ] **Step 3:** Implement. Add a data migration in the same task (`0006_normalize_phones`) only if production rows hold mixed formats. Check first with a read-only count query, run by you.
-- [ ] **Step 4:** Run `pytest -q`. Expect PASS.
-- [ ] **Step 5:** Commit: `fix(bot): staleness touch, unknown steps, durable dedup, phone normalisation, topping/variant fixes`.
+- [ ] **Step 2 to 5:** Run (FAIL), implement, run (PASS), commit: `fix(bot): cancel policy, staleness, dedup, phone normalisation, topping/variant fixes`.
 
-### Task 12: Vendor slot API
+### Task 12: Vendor controls, settings and slot API
 
 **Files:**
-- Create: `app/api/shop_slots.py`, `app/schemas/slots.py`
-- Modify: `app/main.py` (include router)
-- Test: `tests/test_shop_slots_api.py`
+- Create: `app/api/shop_controls.py`, `app/api/shop_slots.py`, `app/schemas/slots.py`
+- Modify: `app/main.py`
+- Test: `tests/test_shop_controls.py`, `tests/test_shop_controls_postgres.py`, `tests/test_shop_slots_api.py`
 
-**Interfaces:**
-- Consumes: Task 3 `slots_for_today`; Task 2 models.
-- Produces: the routes in section 5.1.
+- [ ] **Step 1: Write the failing tests**
+  - `test_limit_plus_minus_bounds`: 1 and 200 are respected
+  - `test_controls_concurrent_taps_postgres` (Review Focus 4): 2 concurrent +1 taps give +2
+  - `test_busy_add_and_reset_moves_next_asap`: 12:07 with lead 10 gives ASAP 12:30; after +10 it gives 12:30 (12:27 rounds up); after +5 more (lead 25, 12:32) it gives 12:45
+  - `test_auto_accept_pause_makes_next_booking_a_request`
+  - `test_online_closed_blocks_booking`
+  - `test_settings_roundtrip_and_validation`
+  - `test_slot_limit_override_and_stop`
+  - `test_slots_timeline_counts`
+  - `test_prep_list_paid_only`
+  - `test_every_route_uses_staff_shop`
+- [ ] **Step 2 to 5:** Run (FAIL), implement sections 5.1 and 5.2, run (PASS), commit: `feat(shop): one-tap controls, slot settings and slot timeline API`.
 
-- [ ] **Step 1: Write failing tests**
-  - `test_get_and_put_settings_roundtrip`
-  - `test_put_settings_rejects_overlaps_and_bad_lengths`: 422 with a field-level message
-  - `test_slots_timeline_counts_paid_and_held_separately`
-  - `test_pause_slot_blocks_new_bookings_keeps_existing` (Review Focus 4)
-  - `test_prep_list_counts_items_per_slot_paid_only`
-  - `test_every_route_uses_staff_shop`: staff A cannot read or change shop B (there is no shop id in the path to tamper with; tokens of other shops get their own data only)
-- [ ] **Step 2:** Run. Expect FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run. Expect PASS.
-- [ ] **Step 5:** Commit: `feat(shop): slot settings, timeline, pause and prep list API`.
+### Task 13: Vendor dashboard
 
-### Task 13: Vendor dashboard UI
+- [ ] Write a failing escaping test in `tests/test_xss_escaping.py` for slot, request and prep-list names.
+- [ ] Build the controls bar, requests panel with countdown, timeline, prep list and settings in `static/dashboard.html` (section 5.4). Move from `toggle-accepting-orders` and `/orders/scheduled/aggregated` to the new routes, then remove both old routes.
+- [ ] Check by hand at 375 px and desktop width with the seeded campus.
+- [ ] Run `pytest -q`, then commit: `feat(dashboard): controls, requests, slot timeline and prep list`.
 
-**Files:**
-- Modify: `static/dashboard.html`
-- Test: `tests/test_xss_escaping.py` (extend: slot and item names with `<script>` are escaped in the timeline and prep list)
-
-- [ ] **Step 1:** Write the failing escaping test.
-- [ ] **Step 2:** Build the timeline, prep list and settings panel against the Task 12 API, using text labels with fill bars and no emoji icons. Switch the prep view from `/orders/scheduled/aggregated` to `/shop/slots/prep-list`.
-- [ ] **Step 3:** Check manually in the browser at 375 px and desktop widths with the seeded campus.
-- [ ] **Step 4:** Run `pytest -q`. Expect PASS. Commit: `feat(dashboard): slot timeline, prep list and slot settings`.
-
-### Task 14: Admin heatmap and legacy cleanup
+### Task 14: Admin heatmap, no-shows and legacy removal
 
 **Files:**
-- Modify: `app/api/admin.py`, `static/admin.html`
-- Modify: `app/main.py` (remove the legacy job branch), `app/api/orders.py` (remove `/orders/scheduled/aggregated` and the second `SLOTS_GRID`), `app/bot/slots.py` (remove `SLOTS_GRID`, `get_open_slots_for_cart`, `is_shop_has_scheduled_availability`, `compute_checkout_slots`, `offered_slots`, `pick_slot` once nothing imports them)
-- Test: `tests/test_admin_heatmap.py`
+- Modify: `app/api/admin.py`, `static/admin.html`; remove the legacy job branch from `app/main.py`, the old grid and functions from `app/bot/slots.py`, and the old 90% / 50% cancel rule. Narrow `ALLOWED` to v2 edges.
+- Test: `tests/test_admin_slots.py`
 
-- [ ] **Step 1: Write failing tests**
-  - `test_heatmap_utilization_by_weekday_and_slot`: 2 Mondays, cap 10, 5 and 7 paid orders at 12:30 give 0.6.
-  - `test_heatmap_requires_admin`
-  - `test_heatmap_range_max_31_days`: 422 when over 31 days.
+- [ ] **Step 1: Write the failing tests**
+  - `test_heatmap_utilization`: 2 Mondays, limit 10, 5 and 7 paid orders give 0.6
+  - `test_heatmap_admin_only_and_max_31_days`
+  - `test_no_shows_masked_and_counted`
+  - `test_admin_cancel_paid_refunds_full`
 - [ ] **Step 2:** Run. Expect FAIL.
-- [ ] **Step 3:** Implement. Remove the legacy code **only after** a production check (run by you) shows no orders left in `scheduled`, `scheduled_awaiting_payment`, or unpaid `pending_vendor`.
-- [ ] **Step 4:** Run `pytest -q` and `ruff`. Expect PASS. Commit: `feat(admin): slot utilization heatmap; remove legacy scheduled flow`.
+- [ ] **Step 3:** Implement. Remove legacy code **only after** a production query, run by you, shows no orders left in `scheduled`, `scheduled_awaiting_payment`, or without `pickup_slot_id` and not finished.
+- [ ] **Step 4:** Run `pytest -q` and `ruff`.
+- [ ] **Step 5:** Commit: `feat(admin): slot heatmap and no-show list; remove legacy scheduled flow`.
 
 **Deploy notes:**
-- **Migration:** 0005 only adds tables and columns (safe to run before the code).
-- **Order of merging:** Tasks 1 to 7 can ship before the bot switches (Task 9), because they keep the old flows working. Task 9 is the switch-over.
-- **When to deploy Task 9:** outside meal hours. Old in-flight orders are covered by the legacy branches until Task 14.
+- **Migration:** 0005 only adds tables and columns.
+- **Order of release:** Tasks 1 to 8 keep the old flow working. Task 9 is the switch-over: deploy it outside meal hours. Old orders finish through the legacy branches until Task 14.
 
 ---
 
-## 8. Open questions (business decisions for you)
+## 8. Founder decisions (recorded) and open questions
 
-1. **Q1 Vendor confirmation.** After a student pays, must the vendor still tap "Accept"? Or should paid orders be accepted automatically when the slot has room, with the vendor only able to reject? Auto-accept means fewer refunds from vendors who are too busy to tap. The plan assumes **the vendor taps Accept within 5 minutes**, per shop.
-2. **Q2 How long to hold a slot while the student pays.** The plan uses **5 minutes**, up from 3. Longer means fewer lost orders but more slots held by people who never pay.
-3. **Q3 Payment arrives after the hold ran out.** The plan **refunds in full and does not place the order**, because that slot may have gone to someone else. The alternative: place the order anyway if the slot still has room. That's nicer for the student but adds a rare, hard-to-test path.
-4. **Q4 No-shows** (not picked up 20 minutes after the slot ends). Options:
-   - (a) no refund; the vendor keeps the money (plan default);
-   - (b) partial refund;
-   - (c) after 3 no-shows in 30 days, the student must pay before the vendor sees the order, or is blocked for a week.
+**Decided:**
 
-   Which one, and what should the WhatsApp message say?
-5. **Q5 Student cancels a paid order.** Today it's a 90% refund before preparation and 50% after. The roadmap says the 10% fee is too high when Razorpay charges about 2%. Keep, or change, for example full refund until the vendor accepts and 90% after?
-6. **Q6 Default capacity.** What should a new shop start with: **10 orders per 15-minute slot**? And what default lead time: **10 minutes** for prep?
-7. **Q7 Peak hours.** Do you want ready-made peak presets (for example 12:30 to 14:00 at half capacity), or will vendors set them themselves?
-8. **Q8 Emoji in the slot list.** CLAUDE.md says "no emoji as icons". The plan uses 🟢 🟡 🔴 as you asked, but always with words ("🟢 Available"). OK to note this as an exception in CLAUDE.md?
-9. **Q9 Shop closed for the day or all slots full.** Should the bot offer "notify me if a spot opens"? Not in this plan; it would be a later step.
-10. **Q10 Pre-ordering before opening.** If a shop opens at 9:00, can students order at 8:00 for 9:15? The plan says **yes**: today's slots are bookable any time before they start. Should there be an earliest time to start taking orders?
+| Topic | Decision |
+|---|---|
+| Order flow | Accept first, then pay. Auto-accept when the slot has room and auto-accept is ON; otherwise a request the vendor answers within 2 minutes. Pay within 2 minutes of acceptance. |
+| Q1 Vendor confirmation | Only for requests (slot full or auto-accept paused). There is no auto-pause rule: unanswered requests simply expire after 2 minutes. |
+| Q2 Pay window | 2 minutes. |
+| Q3 Late payment | Full refund, no order. |
+| Q4 No-show | No refund, clear message (N1), counted per phone, no blocking yet. |
+| Q5 Student cancel | 100% refund before `slot start − prep lead`. After that, not allowed (C3). |
+| Q6 Defaults | 10 orders per 15-minute slot, 10-minute prep lead. |
+| Q7 Peak presets | None. Vendor or admin set peak overrides. |
+| Q8 Emoji | 🟢 🟡 🔴 with words in the slot list; exception noted in CLAUDE.md. |
+| Q9 "Notify me when a spot opens" | Later, not in this plan. |
+| Q10 Booking opens | Today's slots bookable from 6:00 AM IST (`SLOT_BOOKING_OPENS_AT`). |
+
+**Still open (small, can be answered while Tasks 2 to 8 are built):**
+
+1. **Busy minutes reset.** Should "+5 / +10 min busy" reset to normal by itself (for example after 60 minutes, or at closing), or stay until the vendor taps "Normal"? The plan keeps it **until the vendor taps "Normal"**, and resets it overnight with the daily cleanup job.
+2. **Cancel deadline when busy.** The cancel deadline is fixed when the order is placed, using the lead time at that moment (including busy minutes). If the vendor taps "+10 busy" later, existing orders keep their original deadline. Is that fair?
+3. **Suggestions while auto-accept is paused.** After a reject or timeout, the plan offers only "Other shops", because any time at the same shop would be another request. Do you want to offer the same shop's times anyway, as new requests?
+4. **Student withdrawing a request.** "cancel" while waiting withdraws the request. Should the vendor's dashboard show withdrawn requests for a moment ("withdrawn by student"), or remove them at once? The plan removes them at once.
