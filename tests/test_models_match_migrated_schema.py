@@ -1,7 +1,7 @@
 """
 The models' unique constraints and indexes must equal what the database has after the
 migrations: the captured production schema (tests/prod_baseline_schema.py) with 0002's
-index changes applied (0003 adds no indexes or unique constraints).
+and 0005's index and unique-constraint changes applied (0003 and 0004 add none).
 
 This is the offline counterpart of `alembic check` for these objects. Example it catches:
 `unique=True, index=True` on a column makes SQLAlchemy declare ONE unique index, while
@@ -16,7 +16,9 @@ from sqlalchemy import Column, UniqueConstraint
 from app.models import Base
 from tests import prod_baseline_schema as prod
 
-RECONCILE = pathlib.Path(__file__).resolve().parent.parent / "alembic" / "versions" / "0002_reconcile.py"
+VERSIONS = pathlib.Path(__file__).resolve().parent.parent / "alembic" / "versions"
+RECONCILE = VERSIONS / "0002_reconcile.py"
+PICKUP_SLOTS = VERSIONS / "0005_pickup_slots_v2.py"
 
 # Tables that exist in the database but have no model
 NON_MODEL_TABLES = {"alembic_version"}
@@ -24,12 +26,19 @@ NON_MODEL_TABLES = {"alembic_version"}
 DROPPED_TABLES = {"food_courts"}
 
 
-@pytest.fixture(scope="module")
-def reconcile():
-    spec = importlib.util.spec_from_file_location("reconcile_0002_for_models", RECONCILE)
+def _load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.fixture(scope="module")
+def reconcile():
+    return _load(RECONCILE, "reconcile_0002_for_models")
+
+
+PICKUP = _load(PICKUP_SLOTS, "pickup_slots_0005_for_models")
 
 
 def _elements(index) -> tuple:
@@ -54,10 +63,13 @@ def model_indexes() -> dict:
 
 
 def expected_unique_constraints() -> dict:
-    return {
+    expected = {
         name: value for name, value in prod.UNIQUE_CONSTRAINTS.items()
         if value[0] not in NON_MODEL_TABLES | DROPPED_TABLES
     }
+    for name, table, columns in PICKUP.NEW_UNIQUE_CONSTRAINTS:
+        expected[name] = (table, tuple(columns))
+    return expected
 
 
 def expected_indexes(reconcile) -> dict:
@@ -70,6 +82,10 @@ def expected_indexes(reconcile) -> dict:
     for name, table, columns in reconcile.NEW_INDEXES:
         expected[name] = (table, False, tuple(columns))
     for name, table, columns, _where in reconcile.NEW_UNIQUE_INDEXES:
+        expected[name] = (table, True, tuple(columns))
+    for name, table, columns in PICKUP.NEW_INDEXES:
+        expected[name] = (table, False, tuple(columns))
+    for name, table, columns, _where in PICKUP.NEW_UNIQUE_INDEXES:
         expected[name] = (table, True, tuple(columns))
     return expected
 

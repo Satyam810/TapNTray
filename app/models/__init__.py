@@ -16,6 +16,11 @@ from app.models.item_slot_override import ItemSlotOverride
 from app.models.zero_price_deactivation import ZeroPriceDeactivation
 from app.models.menu_cleanup_log import MenuCleanupLog
 from app.models.order_counter import ShopOrderCounter
+from app.models.opening_hours import ShopOpeningHours
+from app.models.capacity_rule import ShopCapacityRule
+from app.models.pickup_slot import PickupSlot
+from app.models.payment_event import PaymentEvent
+from app.models.processed_message import ProcessedWhatsAppMessage
 
 __all__ = [
     "Base",
@@ -36,4 +41,9 @@ __all__ = [
     "ZeroPriceDeactivation",
     "MenuCleanupLog",
     "ShopOrderCounter",
+    "ShopOpeningHours",
+    "ShopCapacityRule",
+    "PickupSlot",
+    "PaymentEvent",
+    "ProcessedWhatsAppMessage",
 ]

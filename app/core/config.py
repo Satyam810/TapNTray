@@ -23,6 +23,13 @@ class Settings(BaseSettings):
     ORDER_PICKUP_TIMEOUT_MINUTES: int = 30
     MENU_PAGINATION_PAGE_SIZE: int = 15
     SESSION_STALENESS_TIMEOUT_MINUTES: int = 15
+
+    # ── Pickup slots v2 (docs/plans/pickup-slots-v2.md) ─────────
+    PICKUP_GRACE_MINUTES: int = 20  # after slot end, before an order counts as not collected
+    REMINDER_LEAD_MINUTES: int = 10
+    SLOT_FEW_LEFT_THRESHOLD: int = 2  # "few left" at this many free spots or fewer
+    SLOT_LIST_PAGE_SIZE: int = 8  # slot rows per WhatsApp list (plus up to 2 navigation rows)
+    SLOT_BOOKING_OPENS_AT: str = "06:00"  # IST time from which today's slots can be booked
     ADMIN_LOGIN_RATE_LIMIT_MAX_ATTEMPTS: int = 5
     ADMIN_LOGIN_RATE_LIMIT_WINDOW_MINUTES: int = 15
 

@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from sqlalchemy import String, DateTime, ForeignKey, Enum, Numeric, Integer, Boolean, CheckConstraint, Index
+from sqlalchemy import String, DateTime, ForeignKey, Enum, Numeric, Integer, Boolean, CheckConstraint, Index, Text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text, func
@@ -36,6 +36,16 @@ class Order(Base):
             postgresql_where=text("razorpay_payment_link_id IS NOT NULL"),
             sqlite_where=text("razorpay_payment_link_id IS NOT NULL"),
         ),
+        Index(
+            "uq_orders_razorpay_payment_id", "razorpay_payment_id", unique=True,
+            postgresql_where=text("razorpay_payment_id IS NOT NULL"),
+            sqlite_where=text("razorpay_payment_id IS NOT NULL"),
+        ),
+        Index("ix_orders_pickup_slot_status", "pickup_slot_id", "status"),
+        CheckConstraint(
+            "refund_status IN ('none', 'pending', 'processed', 'failed')", name="ck_orders_refund_status"
+        ),
+        CheckConstraint("accept_mode IS NULL OR accept_mode IN ('auto', 'manual')", name="ck_orders_accept_mode"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -83,6 +93,25 @@ class Order(Base):
     scheduled_slot_end: Mapped[str | None] = mapped_column(String(10), nullable=True)
     reminder_sent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
     refund_amount: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+
+    # Pickup slots v2 (docs/plans/pickup-slots-v2.md). Times are UTC instants; slot maths is IST.
+    pickup_slot_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("pickup_slots.id"), nullable=True
+    )
+    ready_by: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    pickup_deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cancel_deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    accept_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    request_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    payment_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    razorpay_payment_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    refund_status: Mapped[str] = mapped_column(String(20), nullable=False, default="none", server_default=text("'none'"))
+    razorpay_refund_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    refund_reason: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    reminder_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cancel_reason: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
     # Relationships
     shop: Mapped["Shop"] = relationship(back_populates="orders")

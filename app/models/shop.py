@@ -2,7 +2,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from typing import Optional, TYPE_CHECKING
-from sqlalchemy import String, DateTime, ForeignKey, Boolean
+from sqlalchemy import String, DateTime, ForeignKey, Boolean, CheckConstraint, Integer
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text, func
@@ -17,6 +17,12 @@ if TYPE_CHECKING:
 
 class Shop(Base):
     __tablename__ = "shops"
+    __table_args__ = (
+        CheckConstraint("slot_length_minutes IN (10, 15, 20, 30)", name="ck_shops_slot_length_minutes"),
+        CheckConstraint("max_orders_per_slot BETWEEN 1 AND 200", name="ck_shops_max_orders_per_slot"),
+        CheckConstraint("prep_lead_minutes BETWEEN 0 AND 120", name="ck_shops_prep_lead_minutes"),
+        CheckConstraint("busy_extra_minutes BETWEEN 0 AND 60", name="ck_shops_busy_extra_minutes"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True),
@@ -45,6 +51,16 @@ class Shop(Base):
         default=True,
         server_default=text("true")
     )
+    # Pickup slots v2 (docs/plans/pickup-slots-v2.md). is_accepting_orders is the
+    # "online orders OPEN / CLOSED" switch.
+    slot_length_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=15, server_default=text("15"))
+    max_orders_per_slot: Mapped[int] = mapped_column(Integer, nullable=False, default=10, server_default=text("10"))
+    auto_accept_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
+    prep_lead_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=10, server_default=text("10"))
+    # Vendor's "+5 / +10 min busy" taps, added to prep_lead_minutes until reset
+    busy_extra_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

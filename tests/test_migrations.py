@@ -81,6 +81,22 @@ def test_offline_upgrade_renders_expected_statements(alembic_cfg, offline_postgr
         "CREATE TABLE menu_cleanup_log",
         "-- 0004 menu data cleanup is skipped in offline (--sql) mode",
         "CREATE TABLE shop_order_counters",
+        "CREATE TABLE shop_opening_hours",
+        "CREATE TABLE shop_capacity_rules",
+        "CREATE TABLE pickup_slots",
+        "CREATE TABLE payment_events",
+        "CREATE TABLE processed_whatsapp_messages",
+        "ALTER TABLE shops ADD COLUMN slot_length_minutes",
+        "ALTER TABLE shops ADD COLUMN max_orders_per_slot",
+        "ALTER TABLE shops ADD COLUMN auto_accept_enabled",
+        "ALTER TABLE shops ADD COLUMN prep_lead_minutes",
+        "ALTER TABLE shops ADD COLUMN busy_extra_minutes",
+        "ALTER TABLE orders ADD COLUMN pickup_slot_id",
+        "ALTER TABLE orders ADD COLUMN refund_status",
+        "INSERT INTO shop_opening_hours",
+        "CREATE UNIQUE INDEX uq_orders_razorpay_payment_id ON orders (razorpay_payment_id) "
+        "WHERE razorpay_payment_id IS NOT NULL",
+        "CREATE INDEX ix_orders_pickup_slot_status ON orders (pickup_slot_id, status)",
         "CONSTRAINT ck_shop_order_counters_last_number_pos CHECK (last_number > 0)",
         "PRIMARY KEY (shop_id, day)",
     ):
@@ -91,8 +107,19 @@ def test_offline_upgrade_renders_expected_statements(alembic_cfg, offline_postgr
 def test_offline_downgrade_of_0005_drops_only_its_table(alembic_cfg, offline_postgres):
     sql = render_sql(alembic_cfg, "downgrade", "0005_pickup_slots_v2:0004_menu_cleanup")
 
-    assert "DROP TABLE shop_order_counters" in sql
+    for expected in (
+        "DROP TABLE shop_order_counters",
+        "DROP TABLE pickup_slots",
+        "DROP TABLE shop_opening_hours",
+        "DROP TABLE shop_capacity_rules",
+        "DROP TABLE payment_events",
+        "DROP TABLE processed_whatsapp_messages",
+        "ALTER TABLE orders DROP COLUMN pickup_slot_id",
+        "ALTER TABLE shops DROP COLUMN slot_length_minutes",
+    ):
+        assert expected in sql, expected
     assert "DROP TABLE orders" not in sql
+    assert "DROP TABLE shops" not in sql
 
 
 def test_offline_downgrade_renders(alembic_cfg, offline_postgres):
