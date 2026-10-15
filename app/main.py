@@ -7,10 +7,10 @@ from datetime import datetime, timezone, timedelta
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy import select, text
 
-from app.core.config import settings
+from app.core.config import settings, validate_production_secrets
 from app.core.database import AsyncSessionLocal
 from app.models import Order, OrderStatus, AuditLog
-from app.services.whatsapp import send_whatsapp_message
+from app.services.whatsapp import send_order_whatsapp
 from app.services.payment import cancel_razorpay_payment_link
 from app.core.events import manager
 from app.core.rate_limiter import cleanup_old_rate_limit_attempts
@@ -62,12 +62,11 @@ async def auto_expire_orders():
                 )
                 db.add(audit)
                 
-                student_phone = order.phone_number or "+19876543210"
                 msg = f"Your order #{order.order_number} has expired as the shop did not accept it within 2 minutes."
-                await send_whatsapp_message(student_phone, msg)
+                await send_order_whatsapp(order, msg)
                 
             if expired_vendor_orders:
-                print(f"Auto-expired {len(expired_vendor_orders)} pending vendor orders.")
+                logger.info(f"Auto-expired {len(expired_vendor_orders)} pending vendor orders.")
  
             # 2. Payment Window Expiry Check
             stmt_payment = select(Order).where(
@@ -91,14 +90,13 @@ async def auto_expire_orders():
                     try:
                         await cancel_razorpay_payment_link(order.razorpay_payment_link_id)
                     except Exception as e:
-                        print(f"Failed to cancel payment link {order.razorpay_payment_link_id} for order {order.id}: {e}")
+                        logger.warning(f"Failed to cancel payment link {order.razorpay_payment_link_id} for order {order.id}: {e}")
                 
-                student_phone = order.phone_number or "+19876543210"
                 msg = f"Your payment window for order #{order.order_number} has closed. Please re-order if you still wish to purchase."
-                await send_whatsapp_message(student_phone, msg)
+                await send_order_whatsapp(order, msg)
                 
             if expired_payment_orders:
-                print(f"Auto-expired {len(expired_payment_orders)} unpaid orders.")
+                logger.info(f"Auto-expired {len(expired_payment_orders)} unpaid orders.")
  
             # 3. Pickup Timeout Expiry Check (Abandoned)
             stmt_pickup = select(Order).where(
@@ -120,12 +118,11 @@ async def auto_expire_orders():
                 # Notify live dashboard of changes (removes order from Ready list)
                 manager.notify(order.shop_id, "refresh")
                 
-                student_phone = order.phone_number or "+19876543210"
                 msg = f"Your order #{order.order_number} was not collected within the pickup window and has been marked as unclaimed. Please contact the shop if this is a mistake."
-                await send_whatsapp_message(student_phone, msg)
+                await send_order_whatsapp(order, msg)
                 
             if abandoned_orders:
-                print(f"Auto-marked {len(abandoned_orders)} ready orders as abandoned.")
+                logger.info(f"Auto-marked {len(abandoned_orders)} ready orders as abandoned.")
 
             # 4. Scheduled Orders Auto-Activation (~20 min before slot start)
             ist = timezone(timedelta(hours=5, minutes=30))
@@ -156,10 +153,10 @@ async def auto_expire_orders():
                         manager.notify(order.shop_id, "refresh")
                         auto_activated_count += 1
                 except Exception as e:
-                    print(f"Error checking auto-activation for order {order.id}: {e}")
+                    logger.error(f"Error checking auto-activation for order {order.id}: {e}")
 
             if auto_activated_count > 0:
-                print(f"Auto-activated {auto_activated_count} scheduled orders into confirmed preparing state.")
+                logger.info(f"Auto-activated {auto_activated_count} scheduled orders into confirmed preparing state.")
 
             # 5. Scheduled Student Reminder (~10 min before slot start)
             stmt_remind = select(Order).where(
@@ -178,18 +175,17 @@ async def auto_expire_orders():
 
                     if now_ist >= (slot_start_dt - timedelta(minutes=10)):
                         order.reminder_sent = True
-                        student_phone = order.phone_number or "+19876543210"
                         order_ref = order.order_number or str(order.id)[-6:].upper()
                         msg = f"Reminder: Your scheduled order #{order_ref} for slot {order.scheduled_slot_start}-{order.scheduled_slot_end} will be ready soon!"
-                        await send_whatsapp_message(student_phone, msg)
+                        await send_order_whatsapp(order, msg)
                 except Exception as e:
-                    print(f"Error checking reminder for order {order.id}: {e}")
+                    logger.error(f"Error checking reminder for order {order.id}: {e}")
 
             if expired_vendor_orders or expired_payment_orders or abandoned_orders or auto_activated_count > 0:
                 await db.commit()
                 
         except Exception as e:
-            print(f"Error in auto_expiry job: {e}")
+            logger.error(f"Error in auto_expiry job: {e}", exc_info=True)
             await db.rollback()
 
 async def periodic_rate_limit_cleanup():
@@ -282,6 +278,9 @@ async def ensure_database_schema():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Refuse to boot in production with placeholder or default secrets
+    validate_production_secrets(settings)
+
     # Ensure database schema is synchronized on startup
     await ensure_database_schema()
 

@@ -12,8 +12,8 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import verify_password, get_password_hash, create_access_token
-from app.core.rate_limiter import check_and_record_rate_limit, check_admin_login_anomaly_alert
+from app.core.security import verify_password_async, get_password_hash_async, create_access_token
+from app.core.rate_limiter import enforce_and_record_login_attempt, clear_login_attempt, check_admin_login_anomaly_alert
 from app.models import Shop, SubArea, Staff, Order, OrderStatus, OrderItem, AuditLog, AdminUser, MenuItem
 from app.api.deps import get_current_super_admin
 from app.schemas.admin import (
@@ -35,7 +35,7 @@ logger = logging.getLogger("app.api.admin")
 router = APIRouter(prefix="/admin", tags=["Admin"])
 IST = ZoneInfo("Asia/Kolkata")
 
-def verify_totp_or_recovery_code(admin: AdminUser, code: str) -> bool:
+async def verify_totp_or_recovery_code(admin: AdminUser, code: str) -> bool:
     """
     Validates a 6-digit TOTP code against admin.totp_secret using pyotp (with 1-window drift tolerance),
     or checks against single-use emergency recovery code hashes stored in recovery_codes_hash.
@@ -54,7 +54,7 @@ def verify_totp_or_recovery_code(admin: AdminUser, code: str) -> bool:
             hashes = json.loads(admin.recovery_codes_hash)
             matched_index = None
             for idx, h in enumerate(hashes):
-                if verify_password(code_clean, h):
+                if await verify_password_async(code_clean, h):
                     matched_index = idx
                     break
             if matched_index is not None:
@@ -68,6 +68,9 @@ def verify_totp_or_recovery_code(admin: AdminUser, code: str) -> bool:
 
     return False
 
+def client_ip_of(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
 # ── Auth & Security ───────────────────────────────────────
 
 @router.post("/login", response_model=AdminTokenResponse)
@@ -79,37 +82,26 @@ async def admin_login(
     """
     Super Admin login returning JWT with admin role claims.
     Requires Super Admin Password AND valid 6-digit TOTP 2FA code (or emergency recovery code).
-    Includes persistent DB-backed 5-attempt lockout protection per IP address.
+    Includes persistent DB-backed lockout protection per IP address and per username.
     """
-    client_ip = request.client.host if request.client else "unknown"
-    await check_and_record_rate_limit(
+    client_ip = client_ip_of(request)
+    attempts = await enforce_and_record_login_attempt(
         db=db,
-        identifier=client_ip,
+        client_ip=client_ip,
+        username=payload.username,
         endpoint="/admin/login",
         action_name="admin login",
         max_attempts=settings.ADMIN_LOGIN_RATE_LIMIT_MAX_ATTEMPTS,
-        window_minutes=settings.ADMIN_LOGIN_RATE_LIMIT_WINDOW_MINUTES,
-        is_failed_attempt=False
+        window_minutes=settings.ADMIN_LOGIN_RATE_LIMIT_WINDOW_MINUTES
     )
 
     stmt = select(AdminUser).where(AdminUser.username == payload.username)
     admin = (await db.execute(stmt)).scalar_one_or_none()
 
-    is_password_valid = admin and verify_password(payload.password, admin.password_hash)
-    is_totp_valid = admin and verify_totp_or_recovery_code(admin, payload.totp_code) if is_password_valid else False
+    is_password_valid = bool(admin) and await verify_password_async(payload.password, admin.password_hash)
+    is_totp_valid = is_password_valid and await verify_totp_or_recovery_code(admin, payload.totp_code)
 
-    if not admin or not is_password_valid or not is_totp_valid:
-        # Record failed attempt in DB
-        await check_and_record_rate_limit(
-            db=db,
-            identifier=client_ip,
-            endpoint="/admin/login",
-            action_name="admin login",
-            max_attempts=5,
-            window_minutes=15,
-            is_failed_attempt=True
-        )
-        
+    if not is_password_valid or not is_totp_valid:
         # Check anomaly alerting threshold (3+ failed logins in 1h)
         await check_admin_login_anomaly_alert(db, client_ip, payload.username)
 
@@ -122,21 +114,16 @@ async def admin_login(
         db.add(failed_audit)
         await db.commit()
 
-        detail_msg = "Invalid credentials or TOTP 2FA code!"
-        if not is_password_valid:
-            detail_msg = "Incorrect admin username or password!"
-        elif not is_totp_valid:
-            detail_msg = "Invalid or expired 6-digit TOTP 2FA code!"
-
+        # One generic message: never reveal whether the password or the TOTP code was wrong
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=detail_msg
+            detail="Invalid credentials"
         )
 
-    # Save any consumed recovery code state
-    await db.commit()
+    # Successful login: drop this attempt so only failures count toward the lockout
+    await clear_login_attempt(db, attempts)
 
-    # Log successful admin login
+    # Log successful admin login (also saves any consumed recovery code state)
     success_audit = AuditLog(
         order_id=None,
         staff_id=None,
@@ -162,37 +149,36 @@ async def verify_admin_pin(
     admin: AdminUser = Depends(get_current_super_admin)
 ):
     """
-    Validates Master Security PIN and TOTP code for sensitive operations.
-    Includes persistent DB-backed lockout protection per IP.
+    Validates Master Security PIN and TOTP code for sensitive operations. Both are required.
+    Includes persistent DB-backed lockout protection per IP address and per admin username.
     """
-    client_ip = request.client.host if request.client else "unknown"
-    await check_and_record_rate_limit(
+    if not payload.totp_code or not payload.totp_code.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="TOTP code is required."
+        )
+
+    attempts = await enforce_and_record_login_attempt(
         db=db,
-        identifier=client_ip,
+        client_ip=client_ip_of(request),
+        username=admin.username,
         endpoint="/admin/verify-pin",
         action_name="Master PIN",
         max_attempts=5,
-        window_minutes=15,
-        is_failed_attempt=False
+        window_minutes=15
     )
 
-    is_pin_valid = verify_password(payload.master_pin, admin.master_pin_hash)
-    is_totp_valid = verify_totp_or_recovery_code(admin, payload.totp_code) if payload.totp_code else True
+    is_pin_valid = await verify_password_async(payload.master_pin, admin.master_pin_hash)
+    is_totp_valid = is_pin_valid and await verify_totp_or_recovery_code(admin, payload.totp_code)
 
     if not is_pin_valid or not is_totp_valid:
-        await check_and_record_rate_limit(
-            db=db,
-            identifier=client_ip,
-            endpoint="/admin/verify-pin",
-            action_name="Master PIN",
-            max_attempts=5,
-            window_minutes=15,
-            is_failed_attempt=True
-        )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Invalid Master Security PIN or TOTP code!"
         )
+
+    # Persist any consumed recovery code, and drop this attempt so only failures count
+    await clear_login_attempt(db, attempts)
 
     return {"status": "ok", "valid": True}
 
@@ -207,10 +193,10 @@ async def create_admin_account(
     Requires Master Security PIN + TOTP validation from the authenticated admin.
     """
     # 1. Validate authorizing admin's Master PIN + TOTP code
-    if not verify_password(payload.auth_master_pin, admin.master_pin_hash):
+    if not await verify_password_async(payload.auth_master_pin, admin.master_pin_hash):
         raise HTTPException(status_code=403, detail="Invalid Master Security PIN!")
 
-    if not verify_totp_or_recovery_code(admin, payload.auth_totp_code):
+    if not await verify_totp_or_recovery_code(admin, payload.auth_totp_code):
         raise HTTPException(status_code=403, detail="Invalid 6-digit TOTP code!")
 
     # 2. Check if username exists
@@ -222,12 +208,12 @@ async def create_admin_account(
     new_totp_secret = pyotp.random_base32()
     import secrets
     raw_recovery_codes = [secrets.token_hex(4).upper() for _ in range(3)]
-    hashed_recovery_codes = [get_password_hash(c) for c in raw_recovery_codes]
+    hashed_recovery_codes = [await get_password_hash_async(c) for c in raw_recovery_codes]
 
     new_admin = AdminUser(
         username=payload.username,
-        password_hash=get_password_hash(payload.password),
-        master_pin_hash=get_password_hash(payload.master_pin),
+        password_hash=await get_password_hash_async(payload.password),
+        master_pin_hash=await get_password_hash_async(payload.master_pin),
         totp_secret=new_totp_secret,
         recovery_codes_hash=json.dumps(hashed_recovery_codes),
         admin_phone=payload.admin_phone,
@@ -484,7 +470,7 @@ async def create_admin_staff(
 
     new_staff = Staff(
         username=payload.username,
-        password_hash=get_password_hash(payload.password),
+        password_hash=await get_password_hash_async(payload.password),
         shop_id=payload.shop_id
     )
     db.add(new_staff)
@@ -516,17 +502,17 @@ async def reset_staff_password(
     """
     Reset vendor staff password (requires Master Security PIN + TOTP 2FA validation).
     """
-    if not verify_password(payload.master_pin, admin.master_pin_hash):
+    if not await verify_password_async(payload.master_pin, admin.master_pin_hash):
         raise HTTPException(status_code=403, detail="Invalid Master Security PIN!")
 
-    if not verify_totp_or_recovery_code(admin, payload.totp_code):
+    if not await verify_totp_or_recovery_code(admin, payload.totp_code):
         raise HTTPException(status_code=403, detail="Invalid 6-digit TOTP code!")
 
     staff = await db.get(Staff, staff_id)
     if not staff:
         raise HTTPException(status_code=404, detail="Staff account not found")
 
-    staff.password_hash = get_password_hash(payload.new_password)
+    staff.password_hash = await get_password_hash_async(payload.new_password)
 
     audit = AuditLog(
         order_id=None,

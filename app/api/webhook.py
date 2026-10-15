@@ -17,13 +17,15 @@ from sqlalchemy import select, func, cast, String
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import flag_modified
 
-from app.core.config import settings
+from app.core.config import settings, is_placeholder_value
+from app.core.logging_utils import mask_phone
 from app.core.database import get_db, AsyncSessionLocal
 from app.core.events import manager
 from app.models import Area, SubArea, Shop, Category, MenuItem, Order, OrderStatus, OrderItem, ConversationState, AuditLog, ItemSlotOverride
 from app.services.payment import calculate_checkout_amount, create_razorpay_payment_link
 from app.services.whatsapp import (
     send_whatsapp_message,
+    send_order_whatsapp,
     send_whatsapp_interactive_buttons,
     send_whatsapp_interactive_list
 )
@@ -554,8 +556,32 @@ async def whatsapp_queue_worker():
             logger.error(f"Error processing webhook from queue: {e}")
             await asyncio.sleep(1)
 
+def verify_whatsapp_signature(body: bytes, signature_header: str | None) -> bool:
+    """
+    Checks Meta's X-Hub-Signature-256 header: "sha256=" + HMAC-SHA256(app secret, raw body).
+    """
+    if not signature_header or not signature_header.startswith("sha256="):
+        return False
+    expected = "sha256=" + hmac.new(
+        settings.WHATSAPP_APP_SECRET.encode("utf-8"),
+        body,
+        hashlib.sha256
+    ).hexdigest()
+    return hmac.compare_digest(expected.encode("utf-8"), signature_header.encode("utf-8"))
+
 @router.post("/whatsapp")
 async def whatsapp_webhook(request: Request):
+    body_bytes = await request.body()
+
+    if settings.ENV == "development" and is_placeholder_value(settings.WHATSAPP_APP_SECRET):
+        logger.warning("WHATSAPP_APP_SECRET is not set (development): skipping WhatsApp webhook signature check.")
+    elif not verify_whatsapp_signature(body_bytes, request.headers.get("X-Hub-Signature-256")):
+        logger.warning("Rejected WhatsApp webhook with missing or invalid X-Hub-Signature-256.")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid signature"
+        )
+
     try:
         payload = await request.json()
     except Exception:
@@ -1435,7 +1461,7 @@ async def process_whatsapp_payload_background(payload: dict):
 
             return {"status": "ok"}
         except Exception as err:
-            logger.error(f"Error handling WhatsApp webhook for {phone_number}: {err}", exc_info=True)
+            logger.error(f"Error handling WhatsApp webhook for {mask_phone(phone_number)}: {err}", exc_info=True)
             try:
                 err_msg = (
                     "Sorry, an unexpected error occurred while processing your selection. "
@@ -1443,7 +1469,7 @@ async def process_whatsapp_payload_background(payload: dict):
                 )
                 await send_whatsapp_message(phone_number, err_msg)
             except Exception as inner_err:
-                logger.error(f"Failed to send error fallback to {phone_number}: {inner_err}")
+                logger.error(f"Failed to send error fallback to {mask_phone(phone_number)}: {inner_err}")
 
 @router.post("/razorpay")
 async def razorpay_webhook(
@@ -1547,13 +1573,12 @@ async def razorpay_webhook(
     # Notify live vendor dashboard
     manager.notify(order.shop_id, "refresh")
     
-    student_phone = order.phone_number or "+19876543210"
     order_ref = order.order_number or str(order.id)[-6:].upper()
     if is_scheduled:
         slot_fmt = f"{format_slot_time_ampm(order.scheduled_slot_start)} - {format_slot_time_ampm(order.scheduled_slot_end)}"
         msg = f"Your payment has been successfully verified! Your scheduled order #{order_ref} for {slot_fmt} is confirmed."
     else:
         msg = f"Your payment has been successfully verified! Your order #{order_ref} is now confirmed and being prepared."
-    await send_whatsapp_message(student_phone, msg)
+    await send_order_whatsapp(order, msg)
     
     return {"status": "ok", "message": "Payment verified and order status updated"}

@@ -1,12 +1,15 @@
 import uuid
 import base64
+import html
 import json
 import logging
+import secrets
 import qrcode
 import qrcode.image.svg
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Optional
+from fastapi import APIRouter, Body, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -14,9 +17,10 @@ from sqlalchemy.orm import selectinload
 from app.core.config import settings
 from app.core.database import get_db
 from app.models import Order, OrderStatus, AuditLog, Staff, OrderItem
-from app.api.deps import get_current_staff
+from app.api.deps import get_current_staff, get_optional_staff
+from app.api.webhook import SLOTS_GRID, get_open_slots_for_cart
 from app.schemas.order import OrderResponse
-from app.services.whatsapp import send_whatsapp_message
+from app.services.whatsapp import send_order_whatsapp
 from app.services.payment import calculate_checkout_amount, create_razorpay_payment_link, create_razorpay_refund
 from app.core.events import manager
 from fastapi.responses import HTMLResponse, StreamingResponse
@@ -37,6 +41,32 @@ def verify_order_ownership(order: Order, staff: Staff) -> None:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Forbidden: You do not have permission to manage orders for this shop."
         )
+
+def pickup_token_matches(order: Order, candidate) -> bool:
+    """Constant-time pickup token check; False when either side is missing or not a string."""
+    if not isinstance(candidate, str) or not candidate or not order.pickup_token:
+        return False
+    return secrets.compare_digest(candidate.encode("utf-8"), order.pickup_token.encode("utf-8"))
+
+def authorize_staff_or_pickup_token(order: Order, staff: Optional[Staff], pickup_token: Optional[str]) -> None:
+    """
+    Allows the action for staff of the order's own shop, or for a caller holding the
+    order's pickup token (the student). Raises 403 otherwise.
+    """
+    if staff is not None:
+        try:
+            verify_order_ownership(order, staff)
+            return
+        except HTTPException:
+            pass
+
+    if pickup_token_matches(order, pickup_token):
+        return
+
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Forbidden: You do not have permission to change this order."
+    )
 
 @router.get("/pending", response_model=list[OrderResponse])
 async def get_pending_orders(
@@ -175,7 +205,7 @@ async def accept_order(
     checkout_amount = calculate_checkout_amount(item_total)
     
     # Generate Razorpay Payment Link (with linked account routing if applicable)
-    phone_number = order.phone_number or "+19876543210"
+    phone_number = order.phone_number
     try:
         link_id, short_url = await create_razorpay_payment_link(
             order_id=order.id,
@@ -229,7 +259,7 @@ async def accept_order(
         f"Total: Rs. {item_total:.2f} + Payment Processing Fee = Rs. {checkout_amount:.2f}\n"
         f"Pay: {short_url} (expires in {settings.PAYMENT_WINDOW_MINUTES} mins)"
     )
-    await send_whatsapp_message(phone_number, msg)
+    await send_order_whatsapp(order, msg)
     
     return order
 
@@ -287,9 +317,8 @@ async def reject_order(
     order = (await db.execute(stmt)).scalar_one()
     
     # Notify student
-    student_phone = order.phone_number or "+19876543210"
     msg = f"Sorry, your order #{order.order_number} has been rejected by the vendor."
-    await send_whatsapp_message(student_phone, msg)
+    await send_order_whatsapp(order, msg)
     
     return order
 
@@ -347,13 +376,12 @@ async def mark_order_ready(
     order = (await db.execute(stmt)).scalar_one()
     
     # Notify student
-    student_phone = order.phone_number or "+19876543210"
     receipt_url = f"https://tapntray.onrender.com/orders/receipt/{order.id}"
     msg = (
         f"Your order #{order.order_number} is ready!\n"
         f"Show this QR code to collect your food:\n{receipt_url}"
     )
-    await send_whatsapp_message(student_phone, msg)
+    await send_order_whatsapp(order, msg)
     
     return order
 
@@ -411,13 +439,12 @@ async def mark_order_picked_up(
     order = (await db.execute(stmt)).scalar_one()
     
     # Notify student with TWO separate sequential WhatsApp messages
-    student_phone = order.phone_number or "+19876543210"
     
     msg1 = f"Your order #{order.order_number} has been successfully picked up. Thanks for using TapNTray!"
     msg2 = "Enjoy your meal! 🍽️ Hope to see you again soon."
     
-    await send_whatsapp_message(student_phone, msg1)
-    await send_whatsapp_message(student_phone, msg2)
+    await send_order_whatsapp(order, msg1)
+    await send_order_whatsapp(order, msg2)
     
     return order
 
@@ -475,13 +502,11 @@ async def mark_order_abandoned(
     order = (await db.execute(stmt)).scalar_one()
     
     # Notify student
-    student_phone = order.phone_number or "+19876543210"
     msg = f"Your order #{order.order_number} was not collected within the pickup window and has been marked as unclaimed. Please contact the shop if this is a mistake."
-    await send_whatsapp_message(student_phone, msg)
+    await send_order_whatsapp(order, msg)
     
     return order
 
-@router.post("/{order_id}/dev-mark-paid", response_model=OrderResponse)
 async def dev_mark_order_paid(
     order_id: uuid.UUID,
     staff: Staff = Depends(get_current_staff),
@@ -543,6 +568,15 @@ async def dev_mark_order_paid(
     
     return order
 
+# Demo-only shortcut; the route does not exist outside ENV=development.
+if settings.ENV == "development":
+    router.add_api_route(
+        "/{order_id}/dev-mark-paid",
+        dev_mark_order_paid,
+        methods=["POST"],
+        response_model=OrderResponse,
+    )
+
 # ── PUBLIC RECEIPT & QR VERIFICATION ENDPOINTS ───────────────────
 
 class VerifyPickupPayload(BaseModel):
@@ -563,6 +597,9 @@ async def get_receipt(order_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
     if not order:
         return HTMLResponse("<h1>Order not found</h1>", status_code=404)
         
+    def esc(value) -> str:
+        return html.escape(str(value), quote=True)
+
     items_html = ""
     subtotal = Decimal("0.0")
     for item in order.order_items:
@@ -570,8 +607,8 @@ async def get_receipt(order_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
         subtotal += item_total
         items_html += f"""
         <div class="item-row">
-            <span class="item-name">{item.menu_item.name} <span class="item-qty">x {item.qty}</span></span>
-            <span class="item-price">₹{item_total:.2f}</span>
+            <span class="item-name">{esc(item.menu_item.name)} <span class="item-qty">x {esc(item.qty)}</span></span>
+            <span class="item-price">₹{esc(f"{item_total:.2f}")}</span>
         </div>
         """
         
@@ -587,7 +624,7 @@ async def get_receipt(order_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
             qr_container_html = f'<div class="qr-container"><img src="{data_uri}" alt="Pickup QR Code" style="width: 200px; height: 200px; display: block;" /></div>'
         except Exception as err:
             logger.error(f"Failed to generate QR SVG: {err}")
-            qr_container_html = f'<div class="qr-container"><p style="color:#090b11; font-weight:600; font-size:0.9rem;">Token: {order.pickup_token[:8]}</p></div>'
+            qr_container_html = f'<div class="qr-container"><p style="color:#090b11; font-weight:600; font-size:0.9rem;">Token: {esc(order.pickup_token[:8])}</p></div>'
         
     html_content = f"""
     <!DOCTYPE html>
@@ -733,8 +770,8 @@ async def get_receipt(order_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
             
             {qr_container_html}
             
-            <div class="order-number">Order #{order.order_number or "N/A"}</div>
-            <div class="shop-name">{order.shop.name}</div>
+            <div class="order-number">Order #{esc(order.order_number or "N/A")}</div>
+            <div class="shop-name">{esc(order.shop.name)}</div>
             
             <div class="divider"></div>
             
@@ -746,11 +783,11 @@ async def get_receipt(order_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
             
             <div class="total-row">
                 <span>Total Amount</span>
-                <span>₹{subtotal:.2f}</span>
+                <span>₹{esc(f"{subtotal:.2f}")}</span>
             </div>
             
-            <div class="status-badge {order.status.value.replace('_', '-')}">
-                {order.status.value.replace('_', ' ')}
+            <div class="status-badge {esc(order.status.value.replace('_', '-'))}">
+                {esc(order.status.value.replace('_', ' '))}
             </div>
         </div>
     </body>
@@ -795,7 +832,7 @@ async def verify_pickup_order(
             detail=f"Cannot verify pickup. Order is currently {order.status.value}."
         )
         
-    if not order.pickup_token or order.pickup_token != payload.token:
+    if not pickup_token_matches(order, payload.token):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid pickup token! Security verification failed."
@@ -816,12 +853,11 @@ async def verify_pickup_order(
     manager.notify(order.shop_id, "refresh")
     
     # Send closing messages via WhatsApp
-    student_phone = order.phone_number or "+19876543210"
     msg1 = f"Your order #{order.order_number} has been successfully picked up. Thanks for using TapNTray!"
     msg2 = "Enjoy your meal! 🍽️ Hope to see you again soon."
     
-    await send_whatsapp_message(student_phone, msg1)
-    await send_whatsapp_message(student_phone, msg2)
+    await send_order_whatsapp(order, msg1)
+    await send_order_whatsapp(order, msg2)
     
     return {
         "status": "success",
@@ -942,10 +978,9 @@ async def calculate_and_process_order_cancellation(db: AsyncSession, order: Orde
     order.status = OrderStatus.cancelled
 
     refund_id = None
-    raw_refund_resp = None
     if refund_amt > Decimal("0.00") and order.razorpay_payment_link_id:
         try:
-            refund_id, raw_refund_resp = await create_razorpay_refund(
+            refund_id, _raw_refund_resp = await create_razorpay_refund(
                 payment_id_or_link=order.razorpay_payment_link_id,
                 amount=refund_amt,
                 notes={"order_id": str(order.id), "cancellation_type": cancellation_type}
@@ -963,28 +998,32 @@ async def calculate_and_process_order_cancellation(db: AsyncSession, order: Orde
 
     manager.notify(order.shop_id, "refresh")
 
-    student_phone = order.phone_number or "+19876543210"
     order_ref = order.order_number or str(order.id)[-6:].upper()
     if cancellation_type == "pre_prep":
         msg = f"Your order #{order_ref} has been cancelled. An automatic 90% refund of Rs. {refund_amt:.2f} has been initiated."
     else:
         msg = f"Your order #{order_ref} was cancelled after preparation began. An automatic refund of Rs. {refund_amt:.2f} has been processed for eligible items."
 
-    await send_whatsapp_message(student_phone, msg)
+    await send_order_whatsapp(order, msg)
 
     return {
         "status": "cancelled",
         "cancellation_type": cancellation_type,
         "refund_amount": float(refund_amt),
-        "refund_id": refund_id,
-        "raw_razorpay_response": raw_refund_resp
+        "refund_id": refund_id
     }
 
 
 @router.post("/{order_id}/cancel")
-async def cancel_order(order_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+async def cancel_order(
+    order_id: uuid.UUID,
+    payload: Optional[dict] = Body(None),
+    staff: Optional[Staff] = Depends(get_optional_staff),
+    db: AsyncSession = Depends(get_db)
+):
     """
     Cancels an order and automatically processes pre-prep (90%) or post-prep (50% eligible items) refund.
+    Allowed for staff of the order's shop, or with the order's pickup token: {"pickup_token": "..."}.
     """
     stmt = (
         select(Order)
@@ -995,19 +1034,50 @@ async def cancel_order(order_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
 
+    authorize_staff_or_pickup_token(order, staff, (payload or {}).get("pickup_token"))
+
     res = await calculate_and_process_order_cancellation(db, order)
     return res
+
+
+async def validate_reschedule_slot(db: AsyncSession, order: Order, new_slot_start, new_slot_end) -> None:
+    """
+    Rejects (400) a slot that is not on SLOTS_GRID, already past, or without capacity
+    for this order's items on the order's scheduled date.
+    """
+    if (new_slot_start, new_slot_end) not in SLOTS_GRID:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unknown pickup slot.")
+
+    if new_slot_start == order.scheduled_slot_start:
+        # Same slot: the order's own items are already counted there, so capacity is unchanged.
+        return
+
+    ist = timezone(timedelta(hours=5, minutes=30))
+    if order.scheduled_date is not None:
+        target_date = order.scheduled_date.date() if hasattr(order.scheduled_date, "date") else order.scheduled_date
+    else:
+        target_date = datetime.now(ist).date()
+
+    cart_items = {
+        str(i): {"menu_item_id": str(item.menu_item_id), "qty": item.qty}
+        for i, item in enumerate(order.order_items or [])
+    }
+    open_slots = await get_open_slots_for_cart(db, order.shop_id, cart_items, target_date=target_date)
+    if (new_slot_start, new_slot_end) not in open_slots:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="That pickup slot is full or no longer available.")
 
 
 @router.post("/{order_id}/reschedule")
 async def reschedule_order(
     order_id: uuid.UUID,
     payload: dict,
+    staff: Optional[Staff] = Depends(get_optional_staff),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Reschedules a scheduled order to a new open slot before prep starts.
-    Requires payload: {"new_slot_start": "13:00", "new_slot_end": "13:30"}
+    Requires payload: {"new_slot_start": "13:00", "new_slot_end": "13:30"}, plus "pickup_token"
+    when the caller is not staff of the order's shop.
     """
     stmt = (
         select(Order)
@@ -1017,6 +1087,8 @@ async def reschedule_order(
     order = (await db.execute(stmt)).scalar_one_or_none()
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+
+    authorize_staff_or_pickup_token(order, staff, payload.get("pickup_token"))
 
     if order.status not in (OrderStatus.scheduled, OrderStatus.scheduled_awaiting_payment, OrderStatus.confirmed):
         raise HTTPException(
@@ -1028,6 +1100,8 @@ async def reschedule_order(
     new_slot_end = payload.get("new_slot_end")
     if not new_slot_start or not new_slot_end:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Missing new_slot_start or new_slot_end")
+
+    await validate_reschedule_slot(db, order, new_slot_start, new_slot_end)
 
     order.scheduled_slot_start = new_slot_start
     order.scheduled_slot_end = new_slot_end
@@ -1042,10 +1116,9 @@ async def reschedule_order(
 
     manager.notify(order.shop_id, "refresh")
 
-    student_phone = order.phone_number or "+19876543210"
     order_ref = order.order_number or str(order.id)[-6:].upper()
     msg = f"Your order #{order_ref} has been successfully rescheduled to {new_slot_start} - {new_slot_end}!"
-    await send_whatsapp_message(student_phone, msg)
+    await send_order_whatsapp(order, msg)
 
     return {
         "status": "rescheduled",

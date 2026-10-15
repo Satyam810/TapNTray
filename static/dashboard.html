@@ -587,7 +587,7 @@ function renderOrderCard(order, type) {
 
   const itemsSummary = items.map(i => `
     <span class="item-summary-tag">
-      <span class="item-qty">${i.qty}×</span> ${escHtml(i.menu_item.name)}
+      <span class="item-qty">${escHtml(i.qty)}×</span> ${escHtml(i.menu_item.name)}
     </span>
   `).join(', ');
 
@@ -617,8 +617,8 @@ function renderOrderCard(order, type) {
   return `
     <div class="order-card" id="order-${order.id}">
       <div class="order-header">
-        <span class="order-ref">${ref}</span>
-        <span class="order-time">${time}</span>
+        <span class="order-ref">${escHtml(ref)}</span>
+        <span class="order-time">${escHtml(time)}</span>
       </div>
       <div class="order-items-summary">${itemsSummary || '<span class="text-muted">No items</span>'}</div>
       <div class="order-footer">
@@ -629,10 +629,14 @@ function renderOrderCard(order, type) {
   `;
 }
 
-function escHtml(str) {
-  const d = document.createElement('div');
-  d.textContent = str;
-  return d.innerHTML;
+// Escapes a value for safe use in HTML text AND in quoted attributes.
+function escHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 async function refreshOrders() {
@@ -922,15 +926,15 @@ async function loadPreOrders() {
       const itemLines = Object.entries(slot.item_aggregates).map(([item, qty]) => `
         <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 0.9rem;">
           <span style="font-weight: 600; color: var(--text-primary);">${escHtml(item)}</span>
-          <span style="font-weight: 700; color: var(--accent);">${qty}×</span>
+          <span style="font-weight: 700; color: var(--accent);">${escHtml(qty)}×</span>
         </div>
       `).join('');
 
       return `
         <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
-            <span style="font-weight: 800; font-size: 1rem; color: var(--accent);">${formatSlotLabel(slot.slot_start, slot.slot_end)}</span>
-            <span class="badge badge-green">${slot.total_orders} order${slot.total_orders > 1 ? 's' : ''}</span>
+            <span style="font-weight: 800; font-size: 1rem; color: var(--accent);">${escHtml(formatSlotLabel(slot.slot_start, slot.slot_end))}</span>
+            <span class="badge badge-green">${escHtml(slot.total_orders)} order${slot.total_orders > 1 ? 's' : ''}</span>
           </div>
           <div style="margin-bottom: 12px;">
             <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 6px;">Kitchen Prep Aggregates:</div>
@@ -1129,13 +1133,13 @@ async function loadAuditLog() {
       const amountText = (log.amount !== undefined && log.amount !== null) ? `Rs. ${log.amount.toFixed(2)}` : 'N/A';
       const itemsText = log.items_summary || 'N/A';
       return `
-        <tr class="audit-row" data-ref="${log.order_ref.toLowerCase()}" data-action="${log.action}">
-          <td data-label="Time">${formatDateTime(log.created_at)}</td>
-          <td data-label="Order" style="font-family:monospace;color:var(--accent);">#${log.order_ref}</td>
-          <td data-label="Action"><span class="audit-action ${actionClass}">${actionText}</span></td>
-          <td data-label="Amount" style="font-weight:700;color:#fff;">${amountText}</td>
-          <td data-label="Items" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${itemsText}">${itemsText}</td>
-          <td data-label="Staff">${log.staff_username || '<span style="color:var(--text-muted)">system</span>'}</td>
+        <tr class="audit-row" data-ref="${escHtml(log.order_ref.toLowerCase())}" data-action="${escHtml(log.action)}">
+          <td data-label="Time">${escHtml(formatDateTime(log.created_at))}</td>
+          <td data-label="Order" style="font-family:monospace;color:var(--accent);">#${escHtml(log.order_ref)}</td>
+          <td data-label="Action"><span class="audit-action ${escHtml(actionClass)}">${escHtml(actionText)}</span></td>
+          <td data-label="Amount" style="font-weight:700;color:#fff;">${escHtml(amountText)}</td>
+          <td data-label="Items" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escHtml(itemsText)}">${escHtml(itemsText)}</td>
+          <td data-label="Staff">${log.staff_username ? escHtml(log.staff_username) : '<span style="color:var(--text-muted)">system</span>'}</td>
         </tr>
       `;
     }).join('');
@@ -1199,10 +1203,10 @@ function renderMenuTable(items) {
     const prepText = item.prep_time_minutes ? `${item.prep_time_minutes} mins` : 'N/A';
     
     return `
-      <tr class="menu-row" data-id="${item.id}" data-name="${item.name.toLowerCase()}">
+      <tr class="menu-row" data-id="${escHtml(item.id)}" data-name="${escHtml(item.name.toLowerCase())}">
         <td data-label="Name" style="font-weight:600; color:#fff;">${escHtml(item.name)}</td>
         <td data-label="Price" style="font-weight:700; color:var(--text-primary);">₹${parseFloat(item.current_price).toFixed(2)}</td>
-        <td data-label="Prep Time">${prepText}</td>
+        <td data-label="Prep Time">${escHtml(prepText)}</td>
         <td data-label="Status">
           <span class="badge ${statusClass}" style="cursor: pointer; user-select: none;" onclick="toggleItemStatus('${item.id}', ${!item.is_active})">
             ${statusLabel}

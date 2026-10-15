@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     WHATSAPP_BUSINESS_ACCOUNT_ID: str = "placeholder"
     WHATSAPP_ACCESS_TOKEN: str = "placeholder"
     WHATSAPP_WEBHOOK_VERIFY_TOKEN: str = "placeholder"
+    # Meta App Secret, used to verify X-Hub-Signature-256 on incoming WhatsApp webhooks
+    WHATSAPP_APP_SECRET: str = "placeholder"
+
+    # Phone number that receives admin security alerts (repeated failed logins). Empty = no alert.
+    ADMIN_ALERT_PHONE: str = ""
 
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
@@ -50,5 +55,55 @@ class Settings(BaseSettings):
             else:
                 v = base
         return v
+
+
+# Secrets that must be real values before the app may start with ENV=production
+REQUIRED_PRODUCTION_SECRETS = (
+    "JWT_SECRET",
+    "RAZORPAY_KEY_SECRET",
+    "RAZORPAY_WEBHOOK_SECRET",
+    "WHATSAPP_ACCESS_TOKEN",
+    "WHATSAPP_APP_SECRET",
+    "WHATSAPP_WEBHOOK_VERIFY_TOKEN",
+)
+MIN_PRODUCTION_JWT_SECRET_LENGTH = 32
+_PLACEHOLDER_MARKERS = ("placeholder", "changeme", "change_me", "changeitlater", "your_", "xxxx")
+
+
+def is_placeholder_value(value: str | None) -> bool:
+    """True for empty values and obvious placeholders such as 'placeholder' or 'rzp_secret_placeholder'."""
+    if value is None or not str(value).strip():
+        return True
+    lowered = str(value).strip().lower()
+    return any(marker in lowered for marker in _PLACEHOLDER_MARKERS)
+
+
+class InsecureConfigurationError(RuntimeError):
+    pass
+
+
+def validate_production_secrets(cfg: Settings) -> None:
+    """
+    Refuses to run in production with missing, placeholder or default secrets.
+    Error messages name the setting only, never its value.
+    """
+    if cfg.ENV != "production":
+        return
+
+    problems = []
+    for name in REQUIRED_PRODUCTION_SECRETS:
+        value = getattr(cfg, name)
+        default = Settings.model_fields[name].default
+        if is_placeholder_value(value) or value == default:
+            problems.append(f"{name} is missing or still a placeholder/default")
+
+    if len(cfg.JWT_SECRET or "") < MIN_PRODUCTION_JWT_SECRET_LENGTH:
+        problems.append(f"JWT_SECRET must be at least {MIN_PRODUCTION_JWT_SECRET_LENGTH} characters")
+
+    if problems:
+        raise InsecureConfigurationError(
+            "Refusing to start with ENV=production: " + "; ".join(problems)
+        )
+
 
 settings = Settings()

@@ -793,7 +793,7 @@ async function loadAdminShops() {
           </p>
 
           <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 12px 0; border-top: 1px solid var(--card-border); border-bottom: 1px solid var(--card-border);">
-            <span style="color: var(--text-muted);">Orders: <strong style="color: #fff;">${s.total_orders_count}</strong></span>
+            <span style="color: var(--text-muted);">Orders: <strong style="color: #fff;">${escHtml(s.total_orders_count)}</strong></span>
             <span style="color: var(--accent-emerald); font-weight: 800;">₹${parseFloat(s.total_revenue).toFixed(2)}</span>
           </div>
 
@@ -802,7 +802,7 @@ async function loadAdminShops() {
               ${s.razorpay_account_id ? 'Razorpay Linked' : 'No Razorpay ID'}
             </span>
             <span style="font-size: 0.72rem; font-family: monospace; color: var(--text-dim);">
-              ${s.id.substring(0, 8)}...
+              ${escHtml(s.id.substring(0, 8))}...
             </span>
           </div>
         </div>
@@ -857,7 +857,7 @@ async function loadAdminStaff() {
         <td style="padding: 16px 24px; font-weight: 700; color: #fff;">
           <div style="display: flex; align-items: center; gap: 12px;">
             <div style="width: 34px; height: 34px; border-radius: 50%; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.4); display: flex; align-items: center; justify-content: center; font-size: 0.82rem; font-weight: 800; color: var(--accent-indigo);">
-              ${s.username.substring(0, 2).toUpperCase()}
+              ${escHtml(s.username.substring(0, 2).toUpperCase())}
             </div>
             <span>${escHtml(s.username)}</span>
           </div>
@@ -865,7 +865,7 @@ async function loadAdminStaff() {
         <td style="padding: 16px 24px; color: #cbd5e1;">${escHtml(s.shop_name)}</td>
         <td style="padding: 16px 24px; color: var(--text-muted); font-size: 0.85rem;">${new Date(s.created_at).toLocaleDateString()}</td>
         <td style="padding: 16px 24px; text-align: right;">
-          <button class="btn-danger" style="padding: 8px 14px; font-size: 0.82rem;" onclick="promptResetStaffPassword('${s.id}', '${escHtml(s.username)}')">
+          <button class="btn-danger" style="padding: 8px 14px; font-size: 0.82rem;" data-staff-id="${escHtml(s.id)}" data-username="${escHtml(s.username)}" onclick="promptResetStaffPassword(this.dataset.staffId, this.dataset.username)">
             Reset Password (2FA)
           </button>
         </td>
@@ -1095,7 +1095,7 @@ async function loadAdminAuditLogs() {
       <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--card-border); font-size: 0.9rem; flex-wrap: wrap; gap: 10px;">
         <div>
           <span class="status-pill ${l.action.includes('failed') ? 'pill-rose' : l.action.includes('circuit') ? 'pill-amber' : 'pill-blue'}" style="margin-right: 10px; font-size: 0.7rem;">
-            ${l.action.split(':')[0]}
+            ${escHtml(l.action.split(':')[0])}
           </span>
           <span style="color: #fff; font-weight: 600;">${escHtml(l.action)}</span>
           <span style="color: var(--text-muted); font-size: 0.8rem; margin-left: 8px;">by ${escHtml(l.staff_username)}</span>
@@ -1114,13 +1114,13 @@ async function loadFoodCourtsDropdown() {
     const foodCourts = await resp.json();
     
     const fcSelect = document.getElementById('shop-food-court-select');
-    fcSelect.innerHTML = foodCourts.map(fc => `<option value="${fc.id}">${escHtml(fc.name)}</option>`).join('');
+    fcSelect.innerHTML = foodCourts.map(fc => `<option value="${escHtml(fc.id)}">${escHtml(fc.name)}</option>`).join('');
 
     const shopsResp = await adminApiFetch('/shops');
     if (shopsResp.ok) {
       const shops = await shopsResp.json();
       const shopSelect = document.getElementById('staff-shop-select');
-      shopSelect.innerHTML = shops.map(s => `<option value="${s.id}">${escHtml(s.name)} (${escHtml(s.sub_area_name || 'Campus Outlet')})</option>`).join('');
+      shopSelect.innerHTML = shops.map(s => `<option value="${escHtml(s.id)}">${escHtml(s.name)} (${escHtml(s.sub_area_name || 'Campus Outlet')})</option>`).join('');
     }
   } catch (_) {}
 }
@@ -1197,10 +1197,14 @@ document.getElementById('confirm-pin-btn').addEventListener('click', () => {
   if (currentPinAction) currentPinAction(pin);
 });
 
-function escHtml(str) {
-  const d = document.createElement('div');
-  d.textContent = str;
-  return d.innerHTML;
+// Escapes a value for safe use in HTML text AND in quoted attributes.
+function escHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 (function init() {

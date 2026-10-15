@@ -12,7 +12,7 @@ os.environ.update({
     "DB_SSL": "false",
     "DB_ECHO": "false",
     "ENV": "development",
-    "JWT_SECRET": "test-jwt-secret",
+    "JWT_SECRET": "test-jwt-secret-for-pytest-only-0123456789",
     "RAZORPAY_KEY_ID": "rzp_test_placeholder",
     "RAZORPAY_KEY_SECRET": "rzp_secret_placeholder",
     "RAZORPAY_WEBHOOK_SECRET": "rzp_webhook_placeholder",
@@ -20,6 +20,8 @@ os.environ.update({
     "WHATSAPP_BUSINESS_ACCOUNT_ID": "placeholder",
     "WHATSAPP_ACCESS_TOKEN": "placeholder",
     "WHATSAPP_WEBHOOK_VERIFY_TOKEN": "placeholder",
+    "WHATSAPP_APP_SECRET": "placeholder",
+    "ADMIN_ALERT_PHONE": "",
 })
 
 import pytest  # noqa: E402
@@ -49,7 +51,11 @@ async def db_session(db_engine):
 
 
 @pytest.fixture
-async def client(db_engine):
+async def make_client(db_engine):
+    """
+    Factory for HTTP clients bound to the test DB. `ip` sets the client address the app sees,
+    which the login rate limiter keys on.
+    """
     session_factory = async_sessionmaker(db_engine, expire_on_commit=False)
 
     async def override_get_db():
@@ -57,8 +63,29 @@ async def client(db_engine):
             yield session
 
     app.dependency_overrides[get_db] = override_get_db
-    # ASGITransport does not run the lifespan, so the scheduler, WhatsApp worker
-    # and startup schema sync stay off during tests.
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        yield ac
+    opened = []
+
+    async def _make(ip: str = "127.0.0.1") -> AsyncClient:
+        # ASGITransport does not run the lifespan, so the scheduler, WhatsApp worker
+        # and startup schema sync stay off during tests.
+        ac = AsyncClient(transport=ASGITransport(app=app, client=(ip, 50000)), base_url="http://test")
+        opened.append(ac)
+        return ac
+
+    yield _make
+    for ac in opened:
+        await ac.aclose()
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+async def client(make_client):
+    return await make_client()
+
+
+@pytest.fixture
+def factory(db_session):
+    """Builds and commits test rows. See tests/factories.py."""
+    from tests.factories import Factory
+
+    return Factory(db_session)

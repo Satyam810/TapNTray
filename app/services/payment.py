@@ -33,7 +33,7 @@ async def create_razorpay_payment_link(
     order_id: uuid.UUID,
     item_total: Decimal,
     checkout_amount: Decimal,
-    phone_number: str,
+    phone_number: str | None,
     razorpay_account_id: str | None = None
 ) -> tuple[str, str]:
     """
@@ -55,9 +55,6 @@ async def create_razorpay_payment_link(
         "accept_partial": False,
         "reference_id": str(order_id),
         "description": f"Payment for Order #{str(order_id)[-6:].upper()}",
-        "customer": {
-            "contact": phone_number
-        },
         "notify": {
             "sms": False,
             "email": False
@@ -68,6 +65,9 @@ async def create_razorpay_payment_link(
         }
     }
     
+    if phone_number:
+        payload["customer"] = {"contact": phone_number}
+
     # Injects Route transfer array if Linked Account details are onboarding complete
     if razorpay_account_id:
         transfer_amount_paise = int(round(item_total * Decimal("100")))

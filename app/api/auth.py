@@ -4,8 +4,8 @@ from sqlalchemy import select
 
 from app.core.database import get_db
 from app.models import Staff
-from app.core.security import verify_password, create_access_token
-from app.core.rate_limiter import check_and_record_rate_limit
+from app.core.security import verify_password_async, create_access_token
+from app.core.rate_limiter import enforce_and_record_login_attempt, clear_login_attempt
 from app.schemas.auth import LoginRequest, TokenResponse
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -15,42 +15,36 @@ async def login(payload: LoginRequest, request: Request, db: AsyncSession = Depe
     """
     Endpoint that validates username and password, then returns a JWT
     containing staff_id and shop_id claims expiring in 24 hours.
-    Includes persistent DB-backed lockout protection per IP address.
+    Includes persistent DB-backed lockout protection per IP address and per username.
     """
     client_ip = request.client.host if request.client else "unknown"
-    await check_and_record_rate_limit(
+    attempts = await enforce_and_record_login_attempt(
         db=db,
-        identifier=client_ip,
+        client_ip=client_ip,
+        username=payload.username,
         endpoint="/auth/login",
         action_name="staff login",
         max_attempts=5,
-        window_minutes=15,
-        is_failed_attempt=False
+        window_minutes=15
     )
 
     # Query staff by username
     stmt = select(Staff).where(Staff.username == payload.username)
     staff = (await db.execute(stmt)).scalar_one_or_none()
-    
-    if not staff or not verify_password(payload.password, staff.password_hash):
-        await check_and_record_rate_limit(
-            db=db,
-            identifier=client_ip,
-            endpoint="/auth/login",
-            action_name="staff login",
-            max_attempts=5,
-            window_minutes=15,
-            is_failed_attempt=True
-        )
+
+    if not staff or not await verify_password_async(payload.password, staff.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password"
         )
-        
+
+    # Successful login: drop this attempt so only failures count toward the lockout
+    await clear_login_attempt(db, attempts)
+
     token_data = {
         "staff_id": str(staff.id),
         "shop_id": str(staff.shop_id)
     }
-    
+
     token = create_access_token(token_data)
     return TokenResponse(access_token=token, token_type="bearer")
