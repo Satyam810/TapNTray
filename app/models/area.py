@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 import uuid
 from datetime import datetime
-from sqlalchemy import String, DateTime, Boolean
+from sqlalchemy import String, DateTime, Boolean, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text, func
@@ -12,6 +12,9 @@ if TYPE_CHECKING:
 
 class Area(Base):
     __tablename__ = "areas"
+    __table_args__ = (
+        UniqueConstraint("name", name="areas_name_key"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True),
@@ -19,7 +22,7 @@ class Area(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()")
     )
-    name: Mapped[str] = mapped_column(String, unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String, nullable=False)
     is_active: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,

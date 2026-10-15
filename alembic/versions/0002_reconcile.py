@@ -281,6 +281,24 @@ NEW_INDEXES = (
     ("ix_audit_log_created_at", "audit_log", ["created_at"]),
 )
 
+# (name, table, columns or expressions, partial-index condition)
+NEW_UNIQUE_INDEXES = (
+    ("uq_categories_shop_lower_name", "categories", ["shop_id", "lower(name)"], None),
+    ("uq_orders_pickup_token", "orders", ["pickup_token"], "pickup_token IS NOT NULL"),
+    ("uq_orders_razorpay_payment_link_id", "orders", ["razorpay_payment_link_id"],
+     "razorpay_payment_link_id IS NOT NULL"),
+)
+
+# (name, table, columns): baseline indexes replaced by the unique ones above
+DROPPED_INDEXES = (
+    ("ix_orders_pickup_token", "orders", ["pickup_token"]),
+)
+
+
+def _index_elements(columns):
+    """Plain column names stay strings; expressions such as lower(name) become SQL text."""
+    return [sa.text(c) if "(" in c else c for c in columns]
+
 
 def upgrade() -> None:
     """Upgrade schema."""
@@ -314,26 +332,25 @@ def upgrade() -> None:
     op.add_column("staff", sa.Column("is_active", sa.Boolean(), server_default=sa.text("true"), nullable=False))
 
     # 6. Unique and lookup indexes (tables are tiny: plain CREATE INDEX inside the transaction)
-    op.create_index("uq_categories_shop_lower_name", "categories", ["shop_id", sa.text("lower(name)")], unique=True)
     for name, table, columns in NEW_INDEXES:
         op.create_index(name, table, columns)
-    op.drop_index("ix_orders_pickup_token", table_name="orders")
-    op.create_index("uq_orders_pickup_token", "orders", ["pickup_token"], unique=True,
-                    postgresql_where=sa.text("pickup_token IS NOT NULL"))
-    op.create_index("uq_orders_razorpay_payment_link_id", "orders", ["razorpay_payment_link_id"], unique=True,
-                    postgresql_where=sa.text("razorpay_payment_link_id IS NOT NULL"))
+    for name, table, _columns in DROPPED_INDEXES:
+        op.drop_index(name, table_name=table)
+    for name, table, columns, where in NEW_UNIQUE_INDEXES:
+        op.create_index(name, table, _index_elements(columns), unique=True,
+                        postgresql_where=sa.text(where) if where else None)
 
 
 def downgrade() -> None:
     """Downgrade schema back to exactly 0001_baseline. Rows are kept."""
     op.execute("SET LOCAL lock_timeout = '5s'")
 
-    op.drop_index("uq_orders_razorpay_payment_link_id", table_name="orders")
-    op.drop_index("uq_orders_pickup_token", table_name="orders")
-    op.create_index("ix_orders_pickup_token", "orders", ["pickup_token"])
+    for name, table, _columns, _where in reversed(NEW_UNIQUE_INDEXES):
+        op.drop_index(name, table_name=table)
+    for name, table, columns in DROPPED_INDEXES:
+        op.create_index(name, table, columns)
     for name, table, _columns in reversed(NEW_INDEXES):
         op.drop_index(name, table_name=table)
-    op.drop_index("uq_categories_shop_lower_name", table_name="categories")
 
     op.drop_column("staff", "is_active")
 
