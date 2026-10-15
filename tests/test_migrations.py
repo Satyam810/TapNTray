@@ -41,15 +41,18 @@ def render_sql(cfg, *args, **kwargs) -> str:
 def test_chain_is_linear_with_expected_revisions(alembic_cfg):
     script = ScriptDirectory.from_config(alembic_cfg)
 
-    assert script.get_heads() == ["0004_menu_cleanup"]
+    assert script.get_heads() == ["0005_pickup_slots_v2"]
     revisions = [rev.revision for rev in script.walk_revisions("base", "heads")]
-    assert revisions == ["0004_menu_cleanup", "0003_deactivate_zero_price", "0002_reconcile", "0001_baseline"]
+    assert revisions == [
+        "0005_pickup_slots_v2", "0004_menu_cleanup", "0003_deactivate_zero_price", "0002_reconcile", "0001_baseline",
+    ]
 
 
 def test_old_migrations_are_gone():
     names = sorted(p.name for p in (ROOT / "alembic" / "versions").glob("*.py"))
     assert names == [
         "0001_baseline.py", "0002_reconcile.py", "0003_deactivate_zero_price_items.py", "0004_menu_cleanup.py",
+        "0005_pickup_slots_v2.py",
     ]
 
 
@@ -77,9 +80,19 @@ def test_offline_upgrade_renders_expected_statements(alembic_cfg, offline_postgr
         "ALTER TABLE menu_items ADD COLUMN display_name VARCHAR(24)",
         "CREATE TABLE menu_cleanup_log",
         "-- 0004 menu data cleanup is skipped in offline (--sql) mode",
+        "CREATE TABLE shop_order_counters",
+        "CONSTRAINT ck_shop_order_counters_last_number_pos CHECK (last_number > 0)",
+        "PRIMARY KEY (shop_id, day)",
     ):
         assert expected in sql, expected
     assert "CONCURRENTLY" not in sql
+
+
+def test_offline_downgrade_of_0005_drops_only_its_table(alembic_cfg, offline_postgres):
+    sql = render_sql(alembic_cfg, "downgrade", "0005_pickup_slots_v2:0004_menu_cleanup")
+
+    assert "DROP TABLE shop_order_counters" in sql
+    assert "DROP TABLE orders" not in sql
 
 
 def test_offline_downgrade_renders(alembic_cfg, offline_postgres):

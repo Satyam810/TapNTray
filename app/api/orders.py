@@ -21,8 +21,11 @@ from app.api.deps import get_current_staff, get_optional_staff
 from app.bot.slots import SLOTS_GRID, get_open_slots_for_cart
 from app.schemas.order import OrderResponse
 from app.services.whatsapp import send_order_whatsapp
-from app.services.payment import calculate_checkout_amount, create_razorpay_payment_link, create_razorpay_refund
+from app.services.payment import (
+    calculate_checkout_amount, cancel_razorpay_payment_link, create_razorpay_payment_link, create_razorpay_refund,
+)
 from app.core.events import manager
+from app.orders.transitions import ALLOWED, transition_order
 from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel
 import asyncio
@@ -30,6 +33,20 @@ import asyncio
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/orders", tags=["Orders"])
+
+
+async def move_order_or_400(db: AsyncSession, order: Order, to: OrderStatus, *, expected: set[OrderStatus],
+                            detail: str, staff_id: uuid.UUID | None = None, action: str | None = None,
+                            **fields) -> Order:
+    """
+    transition_order for an endpoint: if another request changed the order after we read it,
+    answer 400 with `detail` ("{status}" = the status it has now), like the up-front status check.
+    """
+    moved = await transition_order(db, order.id, to, expected=expected, staff_id=staff_id, action=action, **fields)
+    if moved is None:
+        current = await db.scalar(select(Order.status).where(Order.id == order.id))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail.format(status=current.value))
+    return moved
 
 def verify_order_ownership(order: Order, staff: Staff) -> None:
     """
@@ -221,17 +238,19 @@ async def accept_order(
             detail="Payment service temporarily unavailable, please try accepting again"
         )
     
-    order.razorpay_payment_link_id = link_id
-    order.checkout_amount = checkout_amount
-    order.status = OrderStatus.awaiting_payment
-    
-    # Write audit log
-    audit = AuditLog(
-        order_id=order.id,
-        staff_id=staff.id,
-        action="accepted"
-    )
-    db.add(audit)
+    try:
+        await move_order_or_400(
+            db, order, OrderStatus.awaiting_payment, expected={OrderStatus.pending_vendor},
+            detail="Cannot accept order. Current status is {status}.", staff_id=staff.id, action="accepted",
+            razorpay_payment_link_id=link_id, checkout_amount=checkout_amount,
+        )
+    except HTTPException:
+        # Lost the race (e.g. rejected meanwhile): the link we just made must not stay payable.
+        try:
+            await cancel_razorpay_payment_link(link_id)
+        except Exception as e:
+            logger.warning(f"Failed to cancel unused payment link {link_id} for order {order.id}: {e}")
+        raise
     await db.commit()
     
     # Notify live dashboard of changes
@@ -294,15 +313,10 @@ async def reject_order(
             detail=f"Cannot reject order. Current status is {order.status.value}."
         )
         
-    order.status = OrderStatus.rejected
-    
-    # Write audit log
-    audit = AuditLog(
-        order_id=order.id,
-        staff_id=staff.id,
-        action="rejected"
+    await move_order_or_400(
+        db, order, OrderStatus.rejected, expected={OrderStatus.pending_vendor},
+        detail="Cannot reject order. Current status is {status}.", staff_id=staff.id, action="rejected",
     )
-    db.add(audit)
     await db.commit()
     
     # Notify live dashboard of changes
@@ -353,15 +367,10 @@ async def mark_order_ready(
             detail=f"Cannot mark order as ready. Current status is {order.status.value}."
         )
         
-    order.status = OrderStatus.ready
-    
-    # Write audit log
-    audit = AuditLog(
-        order_id=order.id,
-        staff_id=staff.id,
-        action="marked_ready"
+    await move_order_or_400(
+        db, order, OrderStatus.ready, expected={OrderStatus.confirmed},
+        detail="Cannot mark order as ready. Current status is {status}.", staff_id=staff.id, action="marked_ready",
     )
-    db.add(audit)
     await db.commit()
     
     # Notify live dashboard of changes
@@ -416,15 +425,10 @@ async def mark_order_picked_up(
             detail=f"Cannot mark order as picked up. Current status is {order.status.value}."
         )
         
-    order.status = OrderStatus.picked_up
-    
-    # Write audit log
-    audit = AuditLog(
-        order_id=order.id,
-        staff_id=staff.id,
-        action="picked_up"
+    await move_order_or_400(
+        db, order, OrderStatus.picked_up, expected={OrderStatus.ready},
+        detail="Cannot mark order as picked up. Current status is {status}.", staff_id=staff.id, action="picked_up",
     )
-    db.add(audit)
     await db.commit()
     
     # Notify live dashboard of changes
@@ -479,15 +483,10 @@ async def mark_order_abandoned(
             detail=f"Cannot mark order as abandoned. Current status is {order.status.value}."
         )
         
-    order.status = OrderStatus.abandoned
-    
-    # Write audit log with staff.id
-    audit = AuditLog(
-        order_id=order.id,
-        staff_id=staff.id,
-        action="abandoned"
+    await move_order_or_400(
+        db, order, OrderStatus.abandoned, expected={OrderStatus.ready},
+        detail="Cannot mark order as abandoned. Current status is {status}.", staff_id=staff.id, action="abandoned",
     )
-    db.add(audit)
     await db.commit()
     
     # Notify live dashboard of changes
@@ -544,15 +543,10 @@ async def dev_mark_order_paid(
             detail=f"Cannot mark order as paid. Current status is {order.status.value}."
         )
         
-    order.status = OrderStatus.confirmed
-    
-    # Write audit log
-    audit = AuditLog(
-        order_id=order.id,
-        staff_id=staff.id,
-        action="confirmed"
+    await move_order_or_400(
+        db, order, OrderStatus.confirmed, expected={OrderStatus.awaiting_payment},
+        detail="Cannot mark order as paid. Current status is {status}.", staff_id=staff.id, action="confirmed",
     )
-    db.add(audit)
     await db.commit()
     
     # Notify live dashboard of changes
@@ -838,15 +832,10 @@ async def verify_pickup_order(
             detail="Invalid pickup token! Security verification failed."
         )
         
-    order.status = OrderStatus.picked_up
-    
-    # Write audit log
-    audit = AuditLog(
-        order_id=order.id,
-        staff_id=staff.id,
-        action="picked_up"
+    await move_order_or_400(
+        db, order, OrderStatus.picked_up, expected={OrderStatus.ready},
+        detail="Cannot verify pickup. Order is currently {status}.", staff_id=staff.id, action="picked_up",
     )
-    db.add(audit)
     await db.commit()
     
     # Notify live dashboard of changes
@@ -974,8 +963,16 @@ async def calculate_and_process_order_cancellation(db: AsyncSession, order: Orde
                 item_refund_total += Decimal("0.50") * line_total
         refund_amt = round(item_refund_total, 2)
 
-    order.refund_amount = refund_amt
-    order.status = OrderStatus.cancelled
+    # Claim the cancellation first, from the status the refund was worked out for: a second
+    # cancel (double tap, bot + dashboard) or a status change in between gets no refund here.
+    if OrderStatus.cancelled not in ALLOWED[order.status]:
+        return {"refund_amount": Decimal("0.00"), "cancellation_type": "already_cancelled"}
+    moved = await transition_order(
+        db, order.id, OrderStatus.cancelled, expected={order.status},
+        action=f"cancelled_{cancellation_type}_refund_{refund_amt}", refund_amount=refund_amt,
+    )
+    if moved is None:
+        return {"refund_amount": Decimal("0.00"), "cancellation_type": "already_cancelled"}
 
     refund_id = None
     if refund_amt > Decimal("0.00") and order.razorpay_payment_link_id:
@@ -988,12 +985,6 @@ async def calculate_and_process_order_cancellation(db: AsyncSession, order: Orde
         except Exception as err:
             logger.error(f"Failed to process Razorpay refund for order {order.id}: {err}")
 
-    audit = AuditLog(
-        order_id=order.id,
-        staff_id=None,
-        action=f"cancelled_{cancellation_type}_refund_{refund_amt}"
-    )
-    db.add(audit)
     await db.commit()
 
     manager.notify(order.shop_id, "refresh")

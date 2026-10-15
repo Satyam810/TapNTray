@@ -11,10 +11,10 @@ from sqlalchemy import select
 
 from app.bot import messages
 from app.bot.context import Reply, Turn, text, update_state
-from app.bot.orders import get_next_order_number
 from app.bot.slots import compute_checkout_slots
 from app.core.events import manager
 from app.models import AuditLog, ConversationState, Order, OrderItem, OrderStatus
+from app.orders.numbers import next_order_number
 
 
 async def handle_done(turn: Turn, cart: dict) -> Reply:
@@ -43,7 +43,7 @@ async def _offer_slots(turn: Turn, cart: dict, active_items: dict) -> Reply:
 
 async def _place_instant_order(turn: Turn, active_items: dict) -> Reply:
     db, state = turn.db, turn.state
-    next_num = await get_next_order_number(db, state.selected_shop_id)
+    next_num = await next_order_number(db, state.selected_shop_id)
     new_order = Order(
         student_reg_no="PLACEHOLDER_REG_NO",
         phone_number=turn.phone_number,

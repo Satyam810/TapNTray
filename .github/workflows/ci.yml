@@ -117,3 +117,8 @@ jobs:
         env:
           TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/tapntray
         run: pytest -q tests/test_menu_cleanup_postgres.py
+
+      - name: Order numbers under real concurrency on Postgres
+        env:
+          TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/tapntray
+        run: pytest -q tests/test_order_numbers_postgres.py

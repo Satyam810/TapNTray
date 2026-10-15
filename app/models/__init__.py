@@ -15,6 +15,7 @@ from app.models.rate_limit import RateLimitAttempt
 from app.models.item_slot_override import ItemSlotOverride
 from app.models.zero_price_deactivation import ZeroPriceDeactivation
 from app.models.menu_cleanup_log import MenuCleanupLog
+from app.models.order_counter import ShopOrderCounter
 
 __all__ = [
     "Base",
@@ -34,4 +35,5 @@ __all__ = [
     "ItemSlotOverride",
     "ZeroPriceDeactivation",
     "MenuCleanupLog",
+    "ShopOrderCounter",
 ]

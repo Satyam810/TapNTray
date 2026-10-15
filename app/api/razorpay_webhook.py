@@ -13,7 +13,8 @@ from app.bot import messages
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.events import manager
-from app.models import AuditLog, Order, OrderItem, OrderStatus
+from app.models import Order, OrderItem, OrderStatus
+from app.orders.transitions import transition_order
 from app.services.whatsapp import send_order_whatsapp
 
 logger = logging.getLogger("app.api.razorpay_webhook")
@@ -110,14 +111,14 @@ async def razorpay_webhook(
         return {"status": "ok", "detail": f"Order status is {order.status.value}, ignored"}
 
     is_scheduled = (order.status == OrderStatus.scheduled_awaiting_payment)
-    order.status = OrderStatus.scheduled if is_scheduled else OrderStatus.confirmed
-
-    audit = AuditLog(
-        order_id=order.id,
-        staff_id=None,
-        action="payment_confirmed"
+    moved = await transition_order(
+        db, order.id, OrderStatus.scheduled if is_scheduled else OrderStatus.confirmed,
+        expected={order.status}, action="payment_confirmed",
     )
-    db.add(audit)
+    if moved is None:
+        # A duplicate delivery (or the expiry job) changed it first: handled once already.
+        current = await db.scalar(select(Order.status).where(Order.id == order.id))
+        return {"status": "ok", "detail": f"Order status is {current.value}, ignored"}
     await db.commit()
 
     # Notify live vendor dashboard

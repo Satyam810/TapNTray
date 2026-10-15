@@ -22,7 +22,7 @@ Together, duplicate webhooks, concurrent taps and two app instances cannot doubl
 
 **Spec:** this document. Sections 1 to 6 are the design, section 7 is the task list, and section 8 records the founder's decisions and the few questions still open.
 
-**Status:** plan. Task 1 is being implemented next; Tasks 2 to 14 are planned only.
+**Status:** Task 1 is implemented on `phase-2-bot`. Tasks 2 to 14 are planned only.
 
 ---
 
@@ -643,7 +643,7 @@ Job lock keys are fixed integers in `app/jobs/locks.py`.
 
 ---
 
-### Task 1: `transition_order` and atomic order numbers
+### Task 1: `transition_order` and atomic order numbers (done)
 
 **Files:**
 - Create: `app/orders/__init__.py`, `app/orders/transitions.py`, `app/orders/numbers.py`, `app/models/order_counter.py`, `alembic/versions/0005_pickup_slots_v2.py` (counter table only)
@@ -657,7 +657,7 @@ Job lock keys are fixed integers in `app/jobs/locks.py`.
   - `async def transition_order(db, order_id, to, *, expected, staff_id=None, action=None, **fields) -> Order | None`. Doesn't commit. Writes an `AuditLog` (`action` defaults to `to.value`). Raises `TransitionNotAllowed` when `to` isn't allowed from some status in `expected`.
   - `async def next_order_number(db, shop_id, day: date | None = None) -> int` (day defaults to today in IST).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `test_transition_moves_only_from_expected`: a second identical call returns `None`
   - `test_transition_writes_audit_row`
   - `test_transition_sets_extra_fields`
@@ -666,10 +666,10 @@ Job lock keys are fixed integers in `app/jobs/locks.py`.
   - `test_next_order_number_per_shop_and_day`
   - `test_next_order_number_continues_after_existing_orders`
   - `test_next_order_number_concurrent_postgres`: 20 parallel calls give 20 distinct numbers
-- [ ] **Step 2:** Run. Expect FAIL (module missing).
-- [ ] **Step 3:** Implement. Replace every direct `order.status = …` and `get_next_order_number` call.
-- [ ] **Step 4:** Run `pytest -q`. All existing tests, including the 39 bot replays, pass unchanged.
-- [ ] **Step 5:** Commit: `feat(orders): conditional transition_order and atomic per-shop order numbers`.
+- [x] **Step 2:** Run. Expect FAIL (module missing).
+- [x] **Step 3:** Implement. Replace every direct `order.status = …` and `get_next_order_number` call.
+- [x] **Step 4:** Run `pytest -q`. All existing tests, including the 39 bot replays, pass unchanged.
+- [x] **Step 5:** Commit: `feat(orders): conditional transition_order and atomic per-shop order numbers`.
 
 Behaviour is unchanged for students and vendors. Only concurrent requests now resolve to exactly one winner, and order numbers are unique per shop and day.
 

@@ -8,9 +8,9 @@ from decimal import Decimal
 
 from app.bot import messages
 from app.bot.context import Reply, Turn, text
-from app.bot.orders import get_next_order_number
 from app.bot.slots import offered_slots, pick_slot
 from app.models import AuditLog, Order, OrderItem, OrderStatus
+from app.orders.numbers import next_order_number
 from app.services.payment import calculate_checkout_amount, create_razorpay_payment_link
 
 logger = logging.getLogger("app.bot.handlers.slot")
@@ -40,7 +40,7 @@ async def handle(turn: Turn) -> Reply:
         except (ValueError, TypeError):
             pass
 
-    next_num = await get_next_order_number(db, shop_id_val)
+    next_num = await next_order_number(db, shop_id_val)
     new_order = Order(
         student_reg_no="PLACEHOLDER_REG_NO",
         phone_number=turn.phone_number,

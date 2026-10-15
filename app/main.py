@@ -9,7 +9,8 @@ from sqlalchemy import select
 
 from app.core.config import settings, validate_database_target, validate_production_secrets
 from app.core.database import AsyncSessionLocal
-from app.models import Order, OrderStatus, AuditLog
+from app.models import Order, OrderStatus
+from app.orders.transitions import transition_order
 from app.services.whatsapp import send_order_whatsapp
 from app.services.payment import cancel_razorpay_payment_link
 from app.core.events import manager
@@ -55,13 +56,9 @@ async def auto_expire_orders():
             expired_vendor_orders = res_vendor.scalars().all()
             
             for order in expired_vendor_orders:
-                order.status = OrderStatus.vendor_expired
-                audit = AuditLog(
-                    order_id=order.id,
-                    staff_id=None,
-                    action="auto_expired"
-                )
-                db.add(audit)
+                if await transition_order(db, order.id, OrderStatus.vendor_expired,
+                                          expected={OrderStatus.pending_vendor}, action="auto_expired") is None:
+                    continue
                 
                 msg = f"Your order #{order.order_number} has expired as the shop did not accept it within 2 minutes."
                 await send_order_whatsapp(order, msg)
@@ -78,13 +75,9 @@ async def auto_expire_orders():
             expired_payment_orders = res_payment.scalars().all()
             
             for order in expired_payment_orders:
-                order.status = OrderStatus.payment_expired
-                audit = AuditLog(
-                    order_id=order.id,
-                    staff_id=None,
-                    action="payment_expired"
-                )
-                db.add(audit)
+                if await transition_order(db, order.id, OrderStatus.payment_expired,
+                                          expected={order.status}, action="payment_expired") is None:
+                    continue
                 
                 # Attempt to cancel Razorpay payment link
                 if order.razorpay_payment_link_id:
@@ -108,13 +101,9 @@ async def auto_expire_orders():
             abandoned_orders = res_pickup.scalars().all()
             
             for order in abandoned_orders:
-                order.status = OrderStatus.abandoned
-                audit = AuditLog(
-                    order_id=order.id,
-                    staff_id=None,
-                    action="abandoned"
-                )
-                db.add(audit)
+                if await transition_order(db, order.id, OrderStatus.abandoned,
+                                          expected={OrderStatus.ready}, action="abandoned") is None:
+                    continue
                 
                 # Notify live dashboard of changes (removes order from Ready list)
                 manager.notify(order.shop_id, "refresh")
@@ -144,13 +133,9 @@ async def auto_expire_orders():
                     slot_start_dt = datetime.combine(sched_date, datetime.min.time().replace(hour=h, minute=m), tzinfo=ist)
                     
                     if now_ist >= (slot_start_dt - timedelta(minutes=20)):
-                        order.status = OrderStatus.confirmed
-                        audit = AuditLog(
-                            order_id=order.id,
-                            staff_id=None,
-                            action="auto_activated_prep"
-                        )
-                        db.add(audit)
+                        if await transition_order(db, order.id, OrderStatus.confirmed,
+                                                  expected={OrderStatus.scheduled}, action="auto_activated_prep") is None:
+                            continue
                         manager.notify(order.shop_id, "refresh")
                         auto_activated_count += 1
                 except Exception as e:
