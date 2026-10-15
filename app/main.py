@@ -24,6 +24,7 @@ from app.api.razorpay_webhook import router as razorpay_webhook_router
 from app.api.auth import router as auth_router
 from app.api.orders import router as orders_router
 from app.api.shop import router as shop_router
+from app.api.shop_controls import router as shop_controls_router
 from app.api.audit_log import router as audit_log_router
 from app.api.menu import router as menu_router
 from app.api.admin import router as admin_router
@@ -260,6 +261,7 @@ app.include_router(razorpay_webhook_router)
 app.include_router(auth_router)
 app.include_router(orders_router)
 app.include_router(shop_router)
+app.include_router(shop_controls_router)
 app.include_router(audit_log_router)
 app.include_router(menu_router)
 app.include_router(admin_router)

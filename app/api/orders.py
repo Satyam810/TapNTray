@@ -23,7 +23,9 @@ from app.schemas.order import OrderResponse
 from app.services.whatsapp import send_order_whatsapp
 from app.services.payment import calculate_checkout_amount, create_razorpay_refund
 from app.core.events import manager
-from app.orders.payment_links import issue_payment_link
+from app.orders.vendor_actions import (
+    NotARequest, RequestExpired, accept_request, after_vendor_cancel, cancel_by_vendor, decline_request,
+)
 from app.orders.transitions import ALLOWED, transition_order
 from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel
@@ -222,15 +224,16 @@ async def accept_order(
     
     # Accept first, then create the payment link (accept-first model): the link can only be
     # made for an accepted order, and if Razorpay fails the whole accept is rolled back.
-    now = datetime.now(timezone.utc)
-    await move_order_or_400(
-        db, order, OrderStatus.awaiting_payment, expected={OrderStatus.pending_vendor},
-        detail="Cannot accept order. Current status is {status}.", staff_id=staff.id, action="accepted",
-        accept_mode="manual", accepted_at=now,
-        payment_expires_at=now + timedelta(minutes=settings.PAYMENT_WINDOW_MINUTES),
-    )
+    # No slot-limit check: accepting a request over the limit is the vendor's decision.
     try:
-        short_url = await issue_payment_link(db, order.id, now_utc=now)
+        short_url = await accept_request(db, order.id, staff_id=staff.id, now_utc=datetime.now(timezone.utc))
+    except NotARequest:
+        current = await db.scalar(select(Order.status).where(Order.id == order.id))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail=f"Cannot accept order. Current status is {current.value}.")
+    except RequestExpired:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                            detail="This request has expired: the student was told the shop didn't reply in time.")
     except Exception as e:
         logger.error(f"Failed to create Razorpay link for order {order.id}: {e}")
         await db.rollback()
@@ -300,10 +303,12 @@ async def reject_order(
             detail=f"Cannot reject order. Current status is {order.status.value}."
         )
         
-    await move_order_or_400(
-        db, order, OrderStatus.rejected, expected={OrderStatus.pending_vendor},
-        detail="Cannot reject order. Current status is {status}.", staff_id=staff.id, action="rejected",
-    )
+    # Nothing has been charged for a request, so there is nothing to refund.
+    msg = await decline_request(db, order.id, timed_out=False, staff_id=staff.id, now_utc=datetime.now(timezone.utc))
+    if msg is None:
+        current = await db.scalar(select(Order.status).where(Order.id == order.id))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail=f"Cannot reject order. Current status is {current.value}.")
     await db.commit()
     
     # Notify live dashboard of changes
@@ -317,8 +322,6 @@ async def reject_order(
     )
     order = (await db.execute(stmt)).scalar_one()
     
-    # Notify student
-    msg = f"Sorry, your order #{order.order_number} has been rejected by the vendor."
     await send_order_whatsapp(order, msg)
     
     return order
@@ -1013,6 +1016,19 @@ async def cancel_order(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
 
     authorize_staff_or_pickup_token(order, staff, (payload or {}).get("pickup_token"))
+
+    if staff is not None and order.pickup_slot_id is not None:
+        # Accept-first order cancelled by its shop: a paid order is refunded in full.
+        result = await cancel_by_vendor(db, order.id, staff_id=staff.id, now_utc=datetime.now(timezone.utc))
+        if result is None:
+            current = await db.scalar(select(Order.status).where(Order.id == order.id))
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                                detail=f"Cannot cancel order. Current status is {current.value}.")
+        await db.commit()
+        manager.notify(order.shop_id, "refresh")
+        await after_vendor_cancel(db, result)
+        return {"status": "cancelled", "refund_status": result.refund_status,
+                "refund_id": result.razorpay_refund_id}
 
     res = await calculate_and_process_order_cancellation(db, order)
     return res

@@ -4,13 +4,14 @@ Every text the bot sends to students. Handlers never build user-facing strings t
 Wording here is pinned by the replay snapshots in tests/bot/snapshots/; a copy change means
 re-recording them (BOT_SNAPSHOT_UPDATE=1 pytest tests/bot) and reviewing the diff.
 """
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List
 
 from app.bot.cart import safe_float_price
 from app.bot.slots import format_slot_time_ampm
 from app.core.config import settings
 from app.models import MenuItem
+from app.slots.engine import IST
 
 PAGE_SIZE = settings.MENU_PAGINATION_PAGE_SIZE
 
@@ -328,3 +329,46 @@ def extra_payment_refund(order_ref, amount, refund_id: str | None) -> str:
 def refund_started(order_ref, amount, refund_id: str) -> str:
     return (f"The refund of Rs. {amount:.2f} for order #{order_ref} has now started (refund ID {refund_id}). "
             "It usually reaches your account in 5-7 working days.")
+
+
+# ── accept-first order notices (simple wording; final copy in Task 9) ──
+
+def clock(dt_utc: datetime) -> str:
+    """A UTC instant as an IST wall-clock time, e.g. 12:30 PM (naive values from SQLite are UTC)."""
+    if dt_utc.tzinfo is None:
+        dt_utc = dt_utc.replace(tzinfo=timezone.utc)
+    return format_slot_time_ampm(dt_utc.astimezone(IST).strftime("%H:%M"))
+
+
+def request_declined(shop_name: str, ready_time: str, free_times: list[str], timed_out: bool, minutes: int) -> str:
+    if timed_out:
+        first = (f"{shop_name} didn't reply in {minutes} minutes, so your order for {ready_time} was not placed. "
+                 "Nothing was charged.")
+    else:
+        first = f"Sorry, {shop_name} couldn't accept your order for {ready_time}. Nothing was charged."
+    if free_times:
+        return f"{first}\nFree times now: {', '.join(free_times)}. Reply 'hi' to order again."
+    return f"{first}\nNo free times at {shop_name} right now. Reply 'hi' to choose another shop."
+
+
+def order_cancelled_unpaid(order_ref) -> str:
+    return f"Order #{order_ref} is cancelled. Nothing was charged."
+
+
+def paid_order_cancelled_by_shop(order_ref, shop_name: str, amount, refund_id: str | None) -> str:
+    refund = _refund_started_line(amount, refund_id) if refund_id else _refund_pending_line(amount)
+    return f"Sorry, {shop_name} had to cancel order #{order_ref}. {refund}"
+
+
+def payment_window_closed(order_ref, ready_time: str, minutes: int) -> str:
+    return (f"You didn't pay for order #{order_ref} within {minutes} minutes, so it was not confirmed and the "
+            f"{ready_time} pickup time was released. Nothing was charged. Reply 'hi' to order again.")
+
+
+def pickup_reminder(order_ref, shop_name: str, ready_time: str, deadline_time: str) -> str:
+    return f"Reminder: order #{order_ref} from {shop_name} will be ready at {ready_time}. Please pick up by {deadline_time}."
+
+
+def not_collected(order_ref, deadline_time: str) -> str:
+    return (f"Order #{order_ref} was not picked up by {deadline_time}, so it has been marked as not collected. "
+            "Orders that are not collected are not refunded.")
