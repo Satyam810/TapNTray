@@ -22,7 +22,7 @@ Together, duplicate webhooks, concurrent taps and two app instances cannot doubl
 
 **Spec:** this document. Sections 1 to 6 are the design, section 7 is the task list, and section 8 records the founder's decisions and the few questions still open.
 
-**Status:** Task 1 is implemented on `phase-2-bot`. Tasks 2 to 14 are planned only.
+**Status:** Tasks 1 to 3 are implemented on `phase-2-bot`. Tasks 4 to 14 are planned only.
 
 ---
 
@@ -673,7 +673,7 @@ Job lock keys are fixed integers in `app/jobs/locks.py`.
 
 Behaviour is unchanged for students and vendors. Only concurrent requests now resolve to exactly one winner, and order numbers are unique per shop and day.
 
-### Task 2: Migration 0005 (rest) and the slot engine (pure)
+### Task 2: Migration 0005 (rest) and the slot engine (pure) (done)
 
 **Files:**
 - Modify: `alembic/versions/0005_pickup_slots_v2.py` (section 1), `app/models/shop.py`, `app/models/order.py`, `app/models/__init__.py`, `app/core/config.py`, `.env.example`
@@ -685,11 +685,13 @@ Behaviour is unchanged for students and vendors. Only concurrent requests now re
 - `generate_slots(windows: list[tuple[time, time]], slot_length: int) -> list[SlotTime]`
 - `effective_limit(slot, weekday, default, rules, override) -> int`
 - `effective_lead(prep_lead: int, busy_extra: int) -> int`
-- `bookable_from(now_ist: datetime, lead: int, slot_length: int, opens_booking_at: time) -> time | None`
-- `fill_level(limit: int, used: int, few_left: int) -> Literal["available","few_left","full","stopped"]`
+- `bookable_slots(slots: list[SlotTime], now_ist: datetime, lead: int, booking_opens_at: time) -> list[SlotTime]`: slots starting at or after now + lead, from `SLOT_BOOKING_OPENS_AT`, today only (as built; replaces the planned `bookable_from`)
+- `windows_for_day(rows, weekday)`: a shop with no opening-hours rows at all gets 09:00–17:00 (so shops created later still have slots)
+- `ist_now(now_utc)`, `slot_datetime_utc(day, time)`: all slot maths in IST (bug #4)
+- `fill_level(limit: int, used: int, few_left: int, stopped: bool = False) -> Literal["available","few_left","full","stopped"]`
 - `closest_slots(target: time, candidates: list[SlotTime], k: int) -> list[SlotTime]`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `test_generate_slots_drops_partial_tail`
   - `test_generate_slots_lunch_break`
   - `test_effective_limit_precedence`: override 0 beats a weekday rule, which beats an every-day rule, which beats the default
@@ -702,12 +704,12 @@ Behaviour is unchanged for students and vendors. Only concurrent requests now re
     - 16:40 with lead 10 and closing at 17:00 gives `None`;
     - 11:55 with a break until 12:00 gives 12:00.
   - `test_migration_0005_adds_columns_and_backfills_hours`: 7 rows of 09:00–17:00 per shop, `auto_accept_enabled` true, `max_orders_per_slot` 10, `prep_lead_minutes` 10. A downgrade removes all of it.
-- [ ] **Step 2:** Run `pytest tests/test_slot_engine.py tests/test_migrations.py -v`. Expect FAIL.
-- [ ] **Step 3:** Implement the migration (with downgrade), models, settings and engine.
-- [ ] **Step 4:** Run `pytest -q` (including `test_models_match_migrated_schema.py`). Expect PASS.
-- [ ] **Step 5:** Commit: `feat(slots): migration 0005 tables and pure slot engine`.
+- [x] **Step 2:** Run `pytest tests/test_slot_engine.py tests/test_migrations.py -v`. Expect FAIL.
+- [x] **Step 3:** Implement the migration (with downgrade), models, settings and engine.
+- [x] **Step 4:** Run `pytest -q` (including `test_models_match_migrated_schema.py`). Expect PASS.
+- [x] **Step 5:** Commit: `feat(slots): migration 0005 tables and pure slot engine`.
 
-### Task 3: Slot views and `book_order` (atomic auto-accept)
+### Task 3: Slot views and `book_order` (atomic auto-accept) (done)
 
 **Files:**
 - Create: `app/slots/availability.py`, `app/slots/booking.py`
@@ -718,13 +720,14 @@ Behaviour is unchanged for students and vendors. Only concurrent requests now re
 - Produces:
   - `HOLDING: frozenset[OrderStatus]`
   - `SlotView(slot, limit, used, fill, room_for_cart: bool)`
-  - `async def slots_for_today(db, shop, cart: dict[uuid.UUID, int] | None, now_ist) -> list[SlotView]` (bookable slots only)
-  - `async def shop_has_slots_today(db, shop, now_ist) -> bool`
-  - `class ShopClosed(Exception)`
+  - `async def slots_for_today(db, shop, cart: dict[uuid.UUID, int] | None, now_utc) -> list[SlotView]` (bookable slots; vendor-stopped ones included with fill `stopped`)
+  - `async def shop_has_slots_today(db, shop, now_utc) -> bool`
+  - `def asap(views) -> SlotView | None` (first slot with room for the cart, else the first open slot as a request)
+  - `class NotBookable(Exception)` with `.reason` in `online_closed`, `slot_stopped`, `not_bookable`, `bad_cart` (as built; replaces the planned `ShopClosed`). Raised before anything is written.
   - `@dataclass BookingResult(order: Order, auto_accepted: bool)`
-  - `async def book_order(db, *, shop, slot: SlotTime, day: date, phone: str, cart: dict[uuid.UUID, int], now_utc) -> BookingResult`. It flushes but doesn't commit. Raises `ShopClosed` when online orders are closed or the slot is stopped.
+  - `async def book_order(db, *, shop_id, slot: SlotTime, phone: str, cart: dict[uuid.UUID, int], now_utc) -> BookingResult`. Today's IST slot only; flushes but doesn't commit. The pay window uses `PAYMENT_WINDOW_MINUTES`, which stays 3 until Task 9 sets it to 2 together with the bot copy.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `test_used_counts_holding_only`: `pending_vendor`, expired, rejected and cancelled don't count
   - `test_auto_accept_when_room`: `awaiting_payment`, `accept_mode=auto`, `payment_expires_at = now + 2 min`
   - `test_request_when_full`: `pending_vendor`, `request_expires_at = now + 2 min`
@@ -736,10 +739,10 @@ Behaviour is unchanged for students and vendors. Only concurrent requests now re
   - `test_manual_accept_over_limit_then_next_is_request`: after a manual accept puts the slot at limit + 1, the next booking is a request
   - `test_last_spot_race_one_auto_one_request_postgres` (Review Focus 1)
   - `test_different_slots_do_not_block_postgres`
-- [ ] **Step 2:** Run. Expect FAIL.
-- [ ] **Step 3:** Implement section 2.4 with `.with_for_update()` on the `pickup_slots` row.
-- [ ] **Step 4:** Run (SQLite, then Postgres via `TEST_POSTGRES_URL`). Expect PASS.
-- [ ] **Step 5:** Commit: `feat(slots): slot views and book_order with atomic auto-accept`.
+- [x] **Step 2:** Run. Expect FAIL.
+- [x] **Step 3:** Implement section 2.4 with `.with_for_update()` on the `pickup_slots` row.
+- [x] **Step 4:** Run (SQLite, then Postgres via `TEST_POSTGRES_URL`). Expect PASS.
+- [x] **Step 5:** Commit: `feat(slots): slot views and book_order with atomic auto-accept`.
 
 ### Task 4: Payment link expiry and refund primitives
 
