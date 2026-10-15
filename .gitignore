@@ -50,6 +50,7 @@ venv.bak/
 data/*.xlsx
 data/*.csv
 data/*.txt
+data/reports/
 !data/.gitkeep
 
 # One-off scripts (use tests/ instead)

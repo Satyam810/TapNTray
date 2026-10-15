@@ -8,8 +8,9 @@ This moves an existing database (dev branch, then production) from the old Alemb
 | `0001_baseline` | Creates today's production schema on an **empty** database. Existing databases never run it; they are stamped to it. |
 | `0002_reconcile` | Pre-flight check, then: drops `food_courts`, the unused `order_status` enum type and `orders.is_advance_scheduled`; makes `reminder_sent` and `refund_eligible_after_prep` NOT NULL; adds CHECK constraints; switches 4 foreign keys from ON DELETE CASCADE to RESTRICT; adds `staff.is_active`; adds unique and lookup indexes. |
 | `0003_deactivate_zero_price` | Deactivates active menu items priced at 0 and records them in `zero_price_deactivations` (about 191 on the dev branch). |
+| `0004_menu_cleanup` | Adds `menu_items.display_name` and applies the approved safe menu cleanup, keyed by row id: deactivates the redundant copy of 3 duplicated categories and same-category duplicates, changes ALL CAPS names to normal case, fills short display names. Its pre-flight aborts if any expected row differs; every change is logged in `menu_cleanup_log` for an exact downgrade. |
 
-All three run in one transaction with `lock_timeout = 5s`. The tables are small (largest: 3,559 menu items), so locks last milliseconds.
+All four run in one transaction with `lock_timeout = 5s`. The tables are small (largest: 3,559 menu items), so locks last milliseconds.
 
 ## Where to run it
 
@@ -59,7 +60,7 @@ General rules:
    venv\Scripts\alembic upgrade head
    ```
    If the pre-flight check fails, nothing changed. Read the listed problems, fix the data or the migration, and start again from step 1 on a fresh child branch.
-6. Prove the result matches the models. Both must succeed, and `alembic current` must print `0003_deactivate_zero_price (head)`:
+6. Prove the result matches the models. Both must succeed, and `alembic current` must print `0004_menu_cleanup (head)`:
    ```powershell
    venv\Scripts\alembic check
    venv\Scripts\alembic current
@@ -72,6 +73,7 @@ General rules:
    ```
 8. Rehearse the rollback, then go forward again:
    ```powershell
+   venv\Scripts\alembic downgrade 0003_deactivate_zero_price   # undoes the menu cleanup exactly
    venv\Scripts\alembic downgrade 0002_reconcile   # re-activates exactly the recorded items
    venv\Scripts\alembic downgrade 0001_baseline    # back to today's schema
    venv\Scripts\alembic upgrade head
@@ -121,10 +123,11 @@ From here until B4 finishes, **do not restart the old Render service**. Its star
 ### B3. Upgrade production (laptop, same window)
 ```powershell
 venv\Scripts\alembic upgrade head
-venv\Scripts\alembic current      # 0003_deactivate_zero_price (head)
+venv\Scripts\alembic current      # 0004_menu_cleanup (head)
 venv\Scripts\alembic check        # No new upgrade operations detected.
 ```
-- Keep the output. The `0003: deactivated ...` lines list every item that was hidden.
+- Keep the output. The `0003: deactivated ...` lines list every item that was hidden, and `0004: applied N menu changes` summarises the cleanup.
+- **Never pass `-x skip_menu_cleanup=1` on production.** If 0004's pre-flight fails, production's menu changed after the dev branch was copied. Nothing was changed; regenerate the 0004 change set from a fresh dev branch and start again.
 - If the pre-flight check fails, the transaction rolls back and nothing changes. Go to **Rollback R1**.
 - The old code keeps serving during this window. The new schema is compatible with it: it only adds constraints and defaults, drops things the old code doesn't use, and hides zero-price items.
 
@@ -136,7 +139,7 @@ Then close the production PowerShell window.
 ### B5. Verify
 1. Neon SQL Editor (production):
    ```sql
-   SELECT version_num FROM alembic_version;                               -- 0003_deactivate_zero_price
+   SELECT version_num FROM alembic_version;                               -- 0004_menu_cleanup
    SELECT count(*) FROM zero_price_deactivations;                         -- matches the B3 output
    SELECT count(*) FROM menu_items WHERE is_active AND current_price = 0; -- 0
    SELECT count(*) FROM pg_tables WHERE tablename = 'food_courts';        -- 0
@@ -157,7 +160,7 @@ Don't deploy. Fix the cause, then repeat A and B.
    ```powershell
    venv\Scripts\alembic downgrade 0001_baseline
    ```
-   This re-activates exactly the items 0003 deactivated, restores the CASCADE foreign keys, `food_courts`, the enum type and `is_advance_scheduled`, and drops the new constraints and indexes. Rows are kept.
+   This first undoes the 0004 menu cleanup exactly (it refuses if a vendor edited a cleaned value since; `-x force_menu_cleanup_downgrade=1` keeps those edits), then re-activates exactly the items 0003 deactivated, restores the CASCADE foreign keys, `food_courts`, the enum type and `is_advance_scheduled`, and drops the new constraints and indexes. Rows are kept.
 2. Neon SQL Editor:
    ```sql
    UPDATE alembic_version SET version_num = 'a3b1c9d8e7f2' WHERE version_num = '0001_baseline';

@@ -41,6 +41,8 @@ class MenuItem(Base):
         index=True
     )
     name: Mapped[str] = mapped_column(String, nullable=False)
+    # Short name for WhatsApp list rows (24 chars max); the bot uses it when set, else name
+    display_name: Mapped[Optional[str]] = mapped_column(String(24), nullable=True)
     variant: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     current_price: Mapped[Decimal] = mapped_column(
         Numeric(10, 2),

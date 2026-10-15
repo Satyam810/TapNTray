@@ -56,8 +56,10 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements.txt
-      - run: pip install -r requirements.txt
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
 
       - name: Fresh database - upgrade head
         run: alembic upgrade head
@@ -87,6 +89,8 @@ jobs:
           test "$(psql_ "SELECT count(*) FROM pg_tables WHERE tablename = 'food_courts'")" = "1"
 
       - name: Production path rehearsal (stamp, upgrade, exact 0003 downgrade)
+        # This made-up shop data is not production's menu, so 0004's menu data cleanup is skipped
+        # on purpose here; tests/test_menu_cleanup_postgres.py covers 0004's data path.
         run: |
           set -euo pipefail
           psql_() { psql -h localhost -U postgres -d tapntray -v ON_ERROR_STOP=1 -qtAc "$1"; }
@@ -99,12 +103,17 @@ jobs:
           psql_ "INSERT INTO menu_items (shop_id, name, current_price, is_active) SELECT id, 'Paid', 50, true FROM shops"
           # Existing databases are stamped instead of running 0001
           alembic stamp --purge 0001_baseline
-          alembic upgrade head
+          alembic -x skip_menu_cleanup=1 upgrade head
           alembic check
           test "$(psql_ "SELECT count(*) FROM zero_price_deactivations")" = "1"
           test "$(psql_ "SELECT count(*) FROM menu_items WHERE is_active")" = "1"
           alembic downgrade 0002_reconcile
           # Exactly the deactivated item is active again; the already-inactive one stays inactive
           test "$(psql_ "SELECT string_agg(name, ',' ORDER BY name) FROM menu_items WHERE is_active")" = "Free active,Paid"
-          alembic upgrade head
+          alembic -x skip_menu_cleanup=1 upgrade head
           alembic check
+
+      - name: 0004 menu cleanup on Postgres (fresh DB, production data path, exact downgrade, pre-flight abort)
+        env:
+          TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/tapntray
+        run: pytest -q tests/test_menu_cleanup_postgres.py

@@ -41,14 +41,16 @@ def render_sql(cfg, *args, **kwargs) -> str:
 def test_chain_is_linear_with_expected_revisions(alembic_cfg):
     script = ScriptDirectory.from_config(alembic_cfg)
 
-    assert script.get_heads() == ["0003_deactivate_zero_price"]
+    assert script.get_heads() == ["0004_menu_cleanup"]
     revisions = [rev.revision for rev in script.walk_revisions("base", "heads")]
-    assert revisions == ["0003_deactivate_zero_price", "0002_reconcile", "0001_baseline"]
+    assert revisions == ["0004_menu_cleanup", "0003_deactivate_zero_price", "0002_reconcile", "0001_baseline"]
 
 
 def test_old_migrations_are_gone():
     names = sorted(p.name for p in (ROOT / "alembic" / "versions").glob("*.py"))
-    assert names == ["0001_baseline.py", "0002_reconcile.py", "0003_deactivate_zero_price_items.py"]
+    assert names == [
+        "0001_baseline.py", "0002_reconcile.py", "0003_deactivate_zero_price_items.py", "0004_menu_cleanup.py",
+    ]
 
 
 def test_offline_upgrade_renders_expected_statements(alembic_cfg, offline_postgres):
@@ -72,14 +74,19 @@ def test_offline_upgrade_renders_expected_statements(alembic_cfg, offline_postgr
         "CREATE UNIQUE INDEX uq_orders_pickup_token ON orders (pickup_token) WHERE pickup_token IS NOT NULL",
         "CREATE TABLE zero_price_deactivations",
         "UPDATE menu_items SET is_active = false",
+        "ALTER TABLE menu_items ADD COLUMN display_name VARCHAR(24)",
+        "CREATE TABLE menu_cleanup_log",
+        "-- 0004 menu data cleanup is skipped in offline (--sql) mode",
     ):
         assert expected in sql, expected
     assert "CONCURRENTLY" not in sql
 
 
 def test_offline_downgrade_renders(alembic_cfg, offline_postgres):
-    sql = render_sql(alembic_cfg, "downgrade", "0003_deactivate_zero_price:base")
+    sql = render_sql(alembic_cfg, "downgrade", "0004_menu_cleanup:base")
 
     assert "UPDATE menu_items SET is_active = true" in sql
+    assert "ALTER TABLE menu_items DROP COLUMN display_name" in sql
+    assert "DROP TABLE menu_cleanup_log" in sql
     assert "ON DELETE CASCADE" in sql
     assert "DROP TABLE orders" in sql
