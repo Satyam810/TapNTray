@@ -806,6 +806,44 @@ Behaviour is unchanged for students and vendors. Only concurrent requests now re
   - `test_no_message_when_commit_fails`
 - [ ] **Step 2 to 5:** Run (FAIL), implement section 6, run (PASS), commit: `feat(jobs): request and payment expiry, reminders, no-shows with locks`.
 
+### Task 7b: Razorpay Route split (vendor payouts) — planned, not implemented
+
+Decided by the founder: vendors are paid through Razorpay Route. Off by default; built after Task 7.
+
+**What Razorpay supports** (checked in the Razorpay docs):
+- **Payment Links support Route.** The create-link request takes `options.order.transfers`, an array of `{account, amount (paise), currency: "INR", notes, linked_account_notes, on_hold, on_hold_until}`. The transfer is made automatically once the link is paid. A separate Orders API call is not needed, so we keep Payment Links.
+- **Restrictions:** `accept_partial` must be false (it already is), and only INR is supported.
+- **Refunds:** `POST /payments/{id}/refund` with `reverse_all: true` takes the transferred amount back from the linked account before the student is refunded. This works for full refunds and for single-account transfers, which is our case: one shop per order.
+- **Compliance:** Route needs linked accounts onboarded in the Razorpay dashboard. Razorpay also enforces RBI payment-aggregator compliance on Route accounts, so confirm this account is eligible before switching it on.
+
+**Design:**
+- **Setting:** `RAZORPAY_ROUTE_ENABLED` (default `false`; stays off for the demo/test account) in `app/core/config.py` and `.env.example`.
+- **Default commission:** `PLATFORM_COMMISSION_PERCENT` setting (decimal, for example `5.00`).
+- **Per-shop commission:** a new column `shops.commission_percent` (`Numeric(5,2)`, nullable; `CHECK 0 <= x <= 100`). Null means use the setting. Admin-editable later (Task 14).
+- **Split, in paise, at link creation:**
+  - `total_paise` is the amount the student pays;
+  - `commission_paise = round_half_up(total_paise * percent / 100)`;
+  - `vendor_paise = total_paise - commission_paise`, so the two parts always add up to the total.
+
+  The payment gateway fee comes out of the platform share, so the vendor share is exact. The split is stored on the order (`vendor_transfer_paise`, `commission_paise`) so later refunds and reports use the same numbers.
+- **Flag on and the shop has `razorpay_account_id`:** `issue_payment_link` adds `options.order.transfers = [{account, amount: vendor_paise, currency: "INR", notes: {order_id}, on_hold: false}]`.
+- **Flag on but the shop has no linked account:** the link is created without a transfer, so the money stays with the platform. Log an error and send an admin alert (`ADMIN_ALERT_PHONE`, as for failed logins), at most once per shop per day. Record `route_skipped_no_account` in the audit log.
+- **Refunds:** `execute_refund` sends `reverse_all: true` when the order had a transfer, so the platform is not out of pocket. If the reversal fails because the linked account doesn't have enough balance, Razorpay refuses the refund. The refund stays pending, is retried, and an admin alert is sent.
+- **Flag off:** behaviour exactly as today, with no transfers.
+
+**Files:** `app/services/razorpay_client.py` (`create_payment_link(..., transfer: Transfer | None)`, `create_refund(..., reverse_transfers: bool)`), `app/orders/payment_links.py`, `app/orders/refunds.py`, `app/models/shop.py`, `app/models/order.py`, migration (`0006_route_split`), `app/core/config.py`, `.env.example`.
+
+**Tests (fake Razorpay client):**
+- `test_split_in_paise_adds_up`: table-driven, including amounts where rounding matters, 0% and 100%.
+- `test_link_carries_transfer_when_enabled_and_account_set`
+- `test_flag_off_sends_no_transfer`
+- `test_no_linked_account_keeps_money_and_alerts_admin_once`
+- `test_refund_of_routed_payment_reverses_transfer`
+- `test_refund_reversal_refused_stays_pending_and_alerts`
+- `test_shop_commission_overrides_default`
+
+---
+
 ### Task 8: Bot test campus gets slot settings (no behaviour change)
 
 - [ ] Modify `tests/bot/campus.py`:
@@ -956,6 +994,7 @@ Behaviour is unchanged for students and vendors. Only concurrent requests now re
 | Q8 Emoji | 🟢 🟡 🔴 with words in the slot list; exception noted in CLAUDE.md. |
 | Q9 "Notify me when a spot opens" | Later, not in this plan. |
 | Q10 Booking opens | Today's slots bookable from 6:00 AM IST (`SLOT_BOOKING_OPENS_AT`). |
+| Vendor payouts | Razorpay Route, behind `RAZORPAY_ROUTE_ENABLED` (off for the demo/test account), with a per-shop platform commission %. See Task 7b. |
 
 **Still open (small, can be answered while Tasks 2 to 8 are built):**
 
