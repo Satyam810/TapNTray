@@ -13,6 +13,7 @@ from app.models.conversation_state import ConversationState
 from app.models.admin import AdminUser
 from app.models.rate_limit import RateLimitAttempt
 from app.models.item_slot_override import ItemSlotOverride
+from app.models.zero_price_deactivation import ZeroPriceDeactivation
 
 __all__ = [
     "Base",
@@ -30,4 +31,5 @@ __all__ = [
     "AdminUser",
     "RateLimitAttempt",
     "ItemSlotOverride",
+    "ZeroPriceDeactivation",
 ]

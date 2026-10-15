@@ -78,7 +78,7 @@ class Factory:
             order_number=1,
             pickup_token=secrets.token_urlsafe(32),
             checkout_amount=Decimal(checkout_amount) if checkout_amount else None,
-            razorpay_payment_link_id="plink_mock_test",
+            razorpay_payment_link_id=f"plink_mock_{uuid.uuid4().hex[:12]}",
         )
         if scheduled_days_ahead is not None:
             day = datetime.now(timezone(timedelta(hours=5, minutes=30))).date() + timedelta(days=scheduled_days_ahead)

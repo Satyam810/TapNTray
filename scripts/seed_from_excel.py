@@ -4,14 +4,18 @@ import uuid
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import asyncio
+import csv
+import re
+import secrets
 import zipfile
 import xml.etree.ElementTree as ET
 import bcrypt
 from decimal import Decimal
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+from sqlalchemy import inspect, select
+from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 
 from app.core.config import settings, validate_database_target
+from app.core.database import db_connect_args
 from app.models import Base, Area, SubArea, Shop, Category, MenuItem, Staff
 
 # 6 Target shops (one from each of the 6 Areas)
@@ -24,10 +28,6 @@ TARGET_SHOPS = {
     "Girls Hostel": "Kitchen Ette"
 }
 
-import csv
-import re
-import secrets
-
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
@@ -35,6 +35,18 @@ def generate_shop_credentials(shop_name: str) -> tuple[str, str]:
     username = re.sub(r'[^a-zA-Z0-9]', '', shop_name).lower()
     password = secrets.token_urlsafe(12)
     return username, password
+
+class SchemaNotMigratedError(RuntimeError):
+    pass
+
+def find_missing_tables(sync_conn) -> list[str]:
+    """Names of model tables that do not exist in the database."""
+    existing = set(inspect(sync_conn).get_table_names())
+    return sorted(name for name in Base.metadata.tables if name not in existing)
+
+def category_key(name: str) -> str:
+    """Categories are unique per shop ignoring case (see uq_categories_shop_lower_name)."""
+    return name.strip().lower()
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "data")
 DATA_FILE = os.path.join(DATA_DIR, "Project2_merged_data.xlsx")
@@ -79,7 +91,8 @@ def parse_excel():
         
         parsed_items = []
         for r in data:
-            if not r: continue
+            if not r:
+                continue
             area = r[0].strip() if len(r) > 0 else ""
             sub_area = r[1].strip() if len(r) > 1 else ""
             shop = r[2].strip() if len(r) > 2 else ""
@@ -93,7 +106,8 @@ def parse_excel():
             if area == "CC" or (area == "" and sub_area == "Amul IceCream Parlour"):
                 area = "Uni-Hospital"
                 sub_area = "CC"
-                if not shop: shop = "Amul IceCream Parlour"
+                if not shop:
+                    shop = "Amul IceCream Parlour"
 
             if area and shop and item:
                 cat_val = cat if cat else "General Menu"
@@ -118,17 +132,17 @@ async def seed_data(db_url: str = None):
         db_url = settings.DATABASE_URL
     validate_database_target(settings, db_url)
 
-    connect_args = {}
-    if "sqlite" in db_url:
-        connect_args = {}
-    else:
-        connect_args = {"ssl": True}
-
-    engine = create_async_engine(db_url, echo=False, connect_args=connect_args)
+    engine = create_async_engine(db_url, echo=False, connect_args=db_connect_args(db_url))
     async_session = async_sessionmaker(engine, expire_on_commit=False)
 
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    # The seed never creates tables: the schema comes only from `alembic upgrade head`.
+    async with engine.connect() as conn:
+        missing = await conn.run_sync(find_missing_tables)
+    if missing:
+        await engine.dispose()
+        raise SchemaNotMigratedError(
+            f"Database is missing tables {missing}. Run `alembic upgrade head` first, then re-run the seed."
+        )
 
     items_data = parse_excel()
     print(f"Parsed {len(items_data)} items from Excel for full campus rollout.")
@@ -167,7 +181,7 @@ async def seed_data(db_url: str = None):
 
         all_cats = (await session.execute(select(Category))).scalars().all()
         for c in all_cats:
-            categories_map[(c.shop_id, c.name)] = c
+            categories_map[(c.shop_id, category_key(c.name))] = c
 
         existing_items_stmt = select(MenuItem.shop_id, MenuItem.category_id, MenuItem.name, MenuItem.variant, MenuItem.current_price)
         existing_items_res = await session.execute(existing_items_stmt)
@@ -216,7 +230,8 @@ async def seed_data(db_url: str = None):
                 sh_obj = shops_map[sh_key]
 
             # Category
-            cat_key = (sh_obj.id, cat_name)
+            # Case-insensitive, like the uq_categories_shop_lower_name index
+            cat_key = (sh_obj.id, category_key(cat_name))
             if cat_key not in categories_map:
                 cat_obj = Category(id=uuid.uuid4(), shop_id=sh_obj.id, name=cat_name, is_active=True)
                 session.add(cat_obj)
@@ -245,7 +260,7 @@ async def seed_data(db_url: str = None):
 
         await session.commit()
 
-        print(f"\n--- SEEDING COMPLETED SUCCESSFULLY ---")
+        print("\n--- SEEDING COMPLETED SUCCESSFULLY ---")
         print(f"Total Areas Seeded: {len(areas_map)}")
         print(f"Total SubAreas Seeded: {len(sub_areas_map)}")
         print(f"Total Shops Seeded: {len(inserted_shops)} -> {sorted(list(inserted_shops))}")

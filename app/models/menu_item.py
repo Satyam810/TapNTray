@@ -3,7 +3,7 @@ import uuid
 from decimal import Decimal
 from datetime import datetime
 from typing import Optional, TYPE_CHECKING
-from sqlalchemy import String, DateTime, ForeignKey, Boolean, Numeric, Integer, Text
+from sqlalchemy import String, DateTime, ForeignKey, Boolean, Numeric, Integer, Text, CheckConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text, func
@@ -17,6 +17,10 @@ if TYPE_CHECKING:
 
 class MenuItem(Base):
     __tablename__ = "menu_items"
+    __table_args__ = (
+        CheckConstraint("current_price >= 0", name="ck_menu_items_price_nonneg"),
+        CheckConstraint("default_slot_capacity > 0", name="ck_menu_items_slot_capacity_pos"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True),
@@ -26,7 +30,7 @@ class MenuItem(Base):
     )
     shop_id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True),
-        ForeignKey("shops.id"),  # Soft-delete pattern: NO CASCADE DELETE
+        ForeignKey("shops.id", ondelete="RESTRICT"),  # Soft-delete pattern: NO CASCADE DELETE
         nullable=False,
         index=True
     )
@@ -56,8 +60,8 @@ class MenuItem(Base):
     refund_eligible_after_prep: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
-        default=False,
-        server_default=text("false")
+        default=True,
+        server_default=text("true")
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

@@ -22,7 +22,7 @@ class AuditLog(Base):
     )
     order_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
-        ForeignKey("orders.id", ondelete="CASCADE"),
+        ForeignKey("orders.id", ondelete="RESTRICT"),
         nullable=True,
         index=True
     )
@@ -36,7 +36,8 @@ class AuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
-        server_default=func.now()
+        server_default=func.now(),
+        index=True
     )
 
     # Relationships

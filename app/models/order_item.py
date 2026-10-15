@@ -2,7 +2,7 @@ from __future__ import annotations
 import uuid
 from decimal import Decimal
 from typing import Optional, TYPE_CHECKING
-from sqlalchemy import String, ForeignKey, Integer, Numeric
+from sqlalchemy import String, ForeignKey, Integer, Numeric, CheckConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text
@@ -14,6 +14,10 @@ if TYPE_CHECKING:
 
 class OrderItem(Base):
     __tablename__ = "order_items"
+    __table_args__ = (
+        CheckConstraint("qty > 0", name="ck_order_items_qty_pos"),
+        CheckConstraint("price_at_order_time >= 0", name="ck_order_items_price_nonneg"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True),

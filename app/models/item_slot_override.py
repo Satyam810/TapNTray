@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 import uuid
 from datetime import datetime
-from sqlalchemy import String, DateTime, ForeignKey, Integer, UniqueConstraint
+from sqlalchemy import String, DateTime, ForeignKey, Integer, UniqueConstraint, CheckConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text, func
@@ -14,6 +14,7 @@ class ItemSlotOverride(Base):
     __tablename__ = "item_slot_overrides"
     __table_args__ = (
         UniqueConstraint("menu_item_id", "slot_start_time", name="uq_item_slot_override"),
+        CheckConstraint("override_capacity > 0", name="ck_item_slot_overrides_capacity_pos"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(

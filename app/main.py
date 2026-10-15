@@ -5,7 +5,7 @@ from fastapi.responses import RedirectResponse, JSONResponse
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone, timedelta
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from sqlalchemy import select, text
+from sqlalchemy import select
 
 from app.core.config import settings, validate_database_target, validate_production_secrets
 from app.core.database import AsyncSessionLocal
@@ -196,86 +196,6 @@ async def periodic_rate_limit_cleanup():
         except Exception as e:
             logger.error(f"Error in periodic rate limit cleanup: {e}")
 
-async def ensure_database_schema():
-    try:
-        from app.core.database import engine
-        from app.models.base import Base
-
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-
-            raw_sqls = [
-                """
-                CREATE TABLE IF NOT EXISTS item_slot_overrides (
-                    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                    menu_item_id UUID NOT NULL REFERENCES menu_items(id) ON DELETE CASCADE,
-                    slot_start_time VARCHAR(10) NOT NULL,
-                    override_capacity INTEGER NOT NULL,
-                    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-                    CONSTRAINT uq_item_slot_override UNIQUE (menu_item_id, slot_start_time)
-                );
-                """,
-                "ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS default_slot_capacity INTEGER;",
-                "ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS refund_eligible_after_prep BOOLEAN DEFAULT TRUE;",
-                "ALTER TABLE orders ADD COLUMN IF NOT EXISTS scheduled_date TIMESTAMP WITH TIME ZONE;",
-                "ALTER TABLE orders ADD COLUMN IF NOT EXISTS scheduled_slot_start VARCHAR(10);",
-                "ALTER TABLE orders ADD COLUMN IF NOT EXISTS scheduled_slot_end VARCHAR(10);",
-                "ALTER TABLE orders ADD COLUMN IF NOT EXISTS is_advance_scheduled BOOLEAN DEFAULT FALSE;",
-                "ALTER TABLE orders ADD COLUMN IF NOT EXISTS reminder_sent BOOLEAN DEFAULT FALSE;",
-                "ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_amount NUMERIC(10, 2);",
-                "ALTER TABLE orders ALTER COLUMN status DROP DEFAULT;",
-                "ALTER TABLE orders ALTER COLUMN status TYPE VARCHAR(50) USING status::text;",
-                "ALTER TABLE orders ALTER COLUMN status SET DEFAULT 'pending_vendor';"
-            ]
-            for sql in raw_sqls:
-                try:
-                    await conn.execute(text(sql))
-                except Exception as ex:
-                    logger.info(f"Schema alter statement info: {ex}")
-
-        # --- ENUM value injection using direct asyncpg (AUTOCOMMIT mode) ---
-        # SQLAlchemy's engine.connect() starts an implicit transaction, making
-        # ALTER TYPE ADD VALUE fail. Direct asyncpg.connect() uses AUTOCOMMIT.
-        try:
-            import asyncpg
-            raw_db_url = settings.DATABASE_URL.replace("postgresql+asyncpg://", "postgresql://")
-            raw_pg_conn = await asyncpg.connect(raw_db_url, ssl="require")
-            try:
-                enum_vals = [
-                    "scheduled_awaiting_payment", "scheduled",
-                    "abandoned", "cancelled", "vendor_expired",
-                    "payment_expired"
-                ]
-                for val in enum_vals:
-                    try:
-                        await raw_pg_conn.execute(
-                            f"ALTER TYPE order_status ADD VALUE IF NOT EXISTS '{val}'"
-                        )
-                        logger.info(f"ENUM: ensured value '{val}' in order_status")
-                    except Exception as ex:
-                        logger.info(f"ENUM alter '{val}' skipped: {ex}")
-
-                # Also attempt to convert status column from ENUM to VARCHAR if still ENUM
-                try:
-                    await raw_pg_conn.execute("ALTER TABLE orders ALTER COLUMN status DROP DEFAULT")
-                    await raw_pg_conn.execute(
-                        "ALTER TABLE orders ALTER COLUMN status TYPE VARCHAR(50) USING status::text"
-                    )
-                    await raw_pg_conn.execute(
-                        "ALTER TABLE orders ALTER COLUMN status SET DEFAULT 'pending_vendor'"
-                    )
-                    logger.info("orders.status column converted to VARCHAR(50) successfully")
-                except Exception as ex:
-                    logger.info(f"VARCHAR conversion skipped (may already be done): {ex}")
-            finally:
-                await raw_pg_conn.close()
-        except Exception as ex:
-            logger.warning(f"Direct asyncpg schema block failed: {ex}", exc_info=True)
-
-        logger.info("Database schema synchronization completed successfully.")
-    except Exception as err:
-        logger.error(f"Error during database schema synchronization: {err}", exc_info=True)
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Refuse to boot in production with placeholder or default secrets
@@ -283,8 +203,7 @@ async def lifespan(app: FastAPI):
     # Refuse to run a dev/test process against the production database
     validate_database_target(settings)
 
-    # Ensure database schema is synchronized on startup
-    await ensure_database_schema()
+    # Schema changes are applied only by `alembic upgrade head` (release step), never at startup.
 
     import asyncio
     import app.api.webhook as wh

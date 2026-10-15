@@ -1,0 +1,85 @@
+"""
+Static checks on the Alembic chain. The real upgrade/check/downgrade run against
+Postgres happens in CI (.github/workflows/ci.yml, job `migrations`).
+"""
+import contextlib
+import io
+import pathlib
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from alembic.script import ScriptDirectory
+
+from app.core.config import settings
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture
+def alembic_cfg():
+    return Config(str(ROOT / "alembic.ini"))
+
+
+@pytest.fixture
+def offline_postgres(monkeypatch):
+    # Offline (--sql) mode never connects; it only needs a Postgres URL to pick the dialect.
+    monkeypatch.setattr(settings, "DATABASE_URL", "postgresql+asyncpg://user:pass@localhost:1/offline")
+
+
+def render_sql(cfg, *args, **kwargs) -> str:
+    buf = io.StringIO()
+    cfg.stdout = buf
+    with contextlib.redirect_stdout(buf):
+        if args[0] == "upgrade":
+            command.upgrade(cfg, args[1], sql=True)
+        else:
+            command.downgrade(cfg, args[1], sql=True)
+    return buf.getvalue()
+
+
+def test_chain_is_linear_with_expected_revisions(alembic_cfg):
+    script = ScriptDirectory.from_config(alembic_cfg)
+
+    assert script.get_heads() == ["0003_deactivate_zero_price"]
+    revisions = [rev.revision for rev in script.walk_revisions("base", "heads")]
+    assert revisions == ["0003_deactivate_zero_price", "0002_reconcile", "0001_baseline"]
+
+
+def test_old_migrations_are_gone():
+    names = sorted(p.name for p in (ROOT / "alembic" / "versions").glob("*.py"))
+    assert names == ["0001_baseline.py", "0002_reconcile.py", "0003_deactivate_zero_price_items.py"]
+
+
+def test_offline_upgrade_renders_expected_statements(alembic_cfg, offline_postgres):
+    sql = render_sql(alembic_cfg, "upgrade", "head")
+
+    for expected in (
+        "CREATE TYPE order_status AS ENUM",
+        "CREATE TABLE food_courts",
+        "SET LOCAL lock_timeout = '5s'",
+        "DROP TABLE food_courts",
+        "DROP TYPE order_status",
+        "ALTER TABLE orders DROP COLUMN is_advance_scheduled",
+        "ALTER TABLE orders ALTER COLUMN reminder_sent SET NOT NULL",
+        "ALTER TABLE menu_items ALTER COLUMN refund_eligible_after_prep SET NOT NULL",
+        "CONSTRAINT ck_orders_status CHECK",
+        "CONSTRAINT ck_menu_items_price_nonneg CHECK (current_price >= 0)",
+        "CONSTRAINT ck_order_items_qty_pos CHECK (qty > 0)",
+        "ON DELETE RESTRICT",
+        "ALTER TABLE staff ADD COLUMN is_active BOOLEAN DEFAULT true NOT NULL",
+        "CREATE UNIQUE INDEX uq_categories_shop_lower_name ON categories (shop_id, lower(name))",
+        "CREATE UNIQUE INDEX uq_orders_pickup_token ON orders (pickup_token) WHERE pickup_token IS NOT NULL",
+        "CREATE TABLE zero_price_deactivations",
+        "UPDATE menu_items SET is_active = false",
+    ):
+        assert expected in sql, expected
+    assert "CONCURRENTLY" not in sql
+
+
+def test_offline_downgrade_renders(alembic_cfg, offline_postgres):
+    sql = render_sql(alembic_cfg, "downgrade", "0003_deactivate_zero_price:base")
+
+    assert "UPDATE menu_items SET is_active = true" in sql
+    assert "ON DELETE CASCADE" in sql
+    assert "DROP TABLE orders" in sql
