@@ -11,7 +11,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 
-from app.core.config import settings
+from app.core.config import settings, validate_database_target
 from app.models import Base, Area, SubArea, Shop, Category, MenuItem, Staff
 
 # 6 Target shops (one from each of the 6 Areas)
@@ -116,6 +116,7 @@ def parse_excel():
 async def seed_data(db_url: str = None):
     if db_url is None:
         db_url = settings.DATABASE_URL
+    validate_database_target(settings, db_url)
 
     connect_args = {}
     if "sqlite" in db_url:

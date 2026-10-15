@@ -7,7 +7,7 @@ from datetime import datetime, timezone, timedelta
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy import select, text
 
-from app.core.config import settings, validate_production_secrets
+from app.core.config import settings, validate_database_target, validate_production_secrets
 from app.core.database import AsyncSessionLocal
 from app.models import Order, OrderStatus, AuditLog
 from app.services.whatsapp import send_order_whatsapp
@@ -280,6 +280,8 @@ async def ensure_database_schema():
 async def lifespan(app: FastAPI):
     # Refuse to boot in production with placeholder or default secrets
     validate_production_secrets(settings)
+    # Refuse to run a dev/test process against the production database
+    validate_database_target(settings)
 
     # Ensure database schema is synchronized on startup
     await ensure_database_schema()

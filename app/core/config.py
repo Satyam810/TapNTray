@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     # Phone number that receives admin security alerts (repeated failed logins). Empty = no alert.
     ADMIN_ALERT_PHONE: str = ""
 
+    # Substring identifying the production database host (e.g. its Neon endpoint id).
+    # Outside ENV=production the app, Alembic and scripts refuse to run against a URL containing it.
+    PRODUCTION_DB_HOST_MARKER: str = ""
+
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def convert_to_async_driver(cls, v: str) -> str:
@@ -103,6 +107,22 @@ def validate_production_secrets(cfg: Settings) -> None:
     if problems:
         raise InsecureConfigurationError(
             "Refusing to start with ENV=production: " + "; ".join(problems)
+        )
+
+
+def validate_database_target(cfg: Settings, url: str | None = None) -> None:
+    """
+    Refuses to run a non-production process against the production database.
+    Checks `url` when given (e.g. a script's explicit URL), else cfg.DATABASE_URL.
+    The error names the setting, never the URL.
+    """
+    marker = (cfg.PRODUCTION_DB_HOST_MARKER or "").strip()
+    if not marker or cfg.ENV == "production":
+        return
+    if marker.lower() in (url or cfg.DATABASE_URL or "").lower():
+        raise InsecureConfigurationError(
+            f"Refusing to start with ENV={cfg.ENV}: DATABASE_URL points at the production database "
+            "(matches PRODUCTION_DB_HOST_MARKER)."
         )
 
 

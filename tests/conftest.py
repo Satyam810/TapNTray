@@ -22,6 +22,7 @@ os.environ.update({
     "WHATSAPP_WEBHOOK_VERIFY_TOKEN": "placeholder",
     "WHATSAPP_APP_SECRET": "placeholder",
     "ADMIN_ALERT_PHONE": "",
+    "PRODUCTION_DB_HOST_MARKER": "",
 })
 
 import pytest  # noqa: E402

@@ -49,6 +49,7 @@ venv.bak/
 # Seed data (keep folder)
 data/*.xlsx
 data/*.csv
+data/*.txt
 !data/.gitkeep
 
 # One-off scripts (use tests/ instead)

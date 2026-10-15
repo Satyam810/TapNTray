@@ -13,7 +13,7 @@ from alembic import context
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from app.models import Base
-from app.core.config import settings
+from app.core.config import settings, validate_database_target
 from app.core.database import db_connect_args
 
 # this is the Alembic Config object, which provides
@@ -64,6 +64,7 @@ async def run_async_migrations() -> None:
 
 
 def run_migrations_online() -> None:
+    validate_database_target(settings)
     config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
     asyncio.run(run_async_migrations())
 
