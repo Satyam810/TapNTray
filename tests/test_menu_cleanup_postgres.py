@@ -26,7 +26,7 @@ pytestmark = pytest.mark.skipif(not PG_URL, reason="TEST_POSTGRES_URL not set (r
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MIGRATION = ROOT / "alembic" / "versions" / "0004_menu_cleanup.py"
 BEFORE = "0003_deactivate_zero_price"
-HEAD = "0004_menu_cleanup"
+TARGET = "0004_menu_cleanup"  # the migration under test; never "head", so later migrations can't break this
 
 
 def async_url(url: str) -> str:
@@ -118,9 +118,9 @@ def live_categories(ids) -> dict:
 
 def test_fresh_database_gets_schema_only():
     alembic("downgrade", "base")
-    alembic("upgrade", "head")
+    alembic("upgrade", TARGET)
 
-    assert version() == HEAD
+    assert version() == TARGET
     assert has_column("menu_items", "display_name")
     assert sql("SELECT count(*) AS n FROM menu_cleanup_log")[0]["n"] == 0
 
@@ -128,9 +128,9 @@ def test_fresh_database_gets_schema_only():
 def test_upgrade_applies_every_change_and_downgrade_restores_exactly(data):
     load_fixture(data)
 
-    alembic("upgrade", "head")
+    alembic("upgrade", TARGET)
 
-    assert version() == HEAD
+    assert version() == TARGET
     assert sql("SELECT count(*) AS n FROM menu_cleanup_log")[0]["n"] == len(data["changes"])
     final = {}
     for c in data["changes"]:
@@ -146,8 +146,8 @@ def test_upgrade_applies_every_change_and_downgrade_restores_exactly(data):
     assert live_items(data["expected_items"]) == data["expected_items"]
     assert live_categories(data["expected_categories"]) == data["expected_categories"]
 
-    alembic("upgrade", "head")
-    assert version() == HEAD
+    alembic("upgrade", TARGET)
+    assert version() == TARGET
 
 
 def test_preflight_aborts_and_changes_nothing_when_a_row_differs(data):
@@ -156,7 +156,7 @@ def test_preflight_aborts_and_changes_nothing_when_a_row_differs(data):
     sql("UPDATE menu_items SET name = name || ' (edited)' WHERE id::text = :id", {"id": item_id}, fetch=False)
 
     with pytest.raises((RuntimeError, CommandError), match="pre-flight check failed"):
-        alembic("upgrade", "head")
+        alembic("upgrade", TARGET)
 
     assert version() == BEFORE
     assert not has_column("menu_items", "display_name")
@@ -169,23 +169,23 @@ def test_unrelated_menu_data_needs_explicit_skip(data):
     sql("INSERT INTO menu_items (shop_id, name, current_price) SELECT id, 'Tea', 10 FROM shops", fetch=False)
 
     with pytest.raises((RuntimeError, CommandError), match="pre-flight check failed"):
-        alembic("upgrade", "head")
+        alembic("upgrade", TARGET)
     assert version() == BEFORE
 
-    alembic("upgrade", "head", "skip_menu_cleanup=1")
-    assert version() == HEAD
+    alembic("upgrade", TARGET, "skip_menu_cleanup=1")
+    assert version() == TARGET
     assert sql("SELECT count(*) AS n FROM menu_cleanup_log")[0]["n"] == 0
 
 
 def test_downgrade_refuses_to_overwrite_later_edits_unless_forced(data):
     load_fixture(data)
-    alembic("upgrade", "head")
+    alembic("upgrade", TARGET)
     renamed = next(c for c in data["changes"] if c["column"] == "name")
     sql("UPDATE menu_items SET name = 'Vendor edit' WHERE id::text = :id", {"id": renamed["id"]}, fetch=False)
 
     with pytest.raises((RuntimeError, CommandError), match="edited after the cleanup"):
         alembic("downgrade", BEFORE)
-    assert version() == HEAD
+    assert version() == TARGET
 
     alembic("downgrade", BEFORE, "force_menu_cleanup_downgrade=1")
     assert version() == BEFORE

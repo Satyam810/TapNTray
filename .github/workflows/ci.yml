@@ -113,12 +113,10 @@ jobs:
           alembic -x skip_menu_cleanup=1 upgrade head
           alembic check
 
-      - name: 0004 menu cleanup on Postgres (fresh DB, production data path, exact downgrade, pre-flight abort)
+      - name: Postgres-only tests (0004 menu cleanup data path, order-number race, every tests/*_postgres.py)
+        # Runs even when an earlier step failed, so one red step can't hide these results.
+        # Each test resets the database itself (downgrade base, then upgrade).
+        if: ${{ !cancelled() }}
         env:
           TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/tapntray
-        run: pytest -q tests/test_menu_cleanup_postgres.py
-
-      - name: Order numbers under real concurrency on Postgres
-        env:
-          TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/tapntray
-        run: pytest -q tests/test_order_numbers_postgres.py
+        run: pytest -q tests/*_postgres.py
