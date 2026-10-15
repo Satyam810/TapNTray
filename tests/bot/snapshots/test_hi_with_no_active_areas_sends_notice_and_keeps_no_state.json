@@ -1,0 +1,12 @@
+[
+  {
+    "in": "Hello",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Welcome to Tap N Tray! Currently, there are no active areas on campus."
+      }
+    ]
+  }
+]

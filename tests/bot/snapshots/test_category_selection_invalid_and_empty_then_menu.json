@@ -1,0 +1,82 @@
+[
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Welcome to Tap N Tray!\n\nHow would you like to order today?\n\n1. Order Now (Instant)\n2. Schedule for Later (Select Slot)"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Select an Area by replying with its number:\n\n1. North Campus\n2. South Campus\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Great! Select a Block/Sub-Area in North Campus by replying with its number:\n\n1. Block A\n2. Block Empty\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Select a shop in Block A:\n\n1. Alpha Cafe\n2. Beta Pizza\n3. Closed Corner\n4. Delta Empty\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Welcome to Alpha Cafe! Select a Category:\n\n1. Beverages\n2. Snacks\n3. Empty Cat\n"
+      }
+    ]
+  },
+  {
+    "in": "7",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Invalid category selection. Please reply with a valid number:\n\n1. Beverages\n2. Snacks\n3. Empty Cat\n"
+      }
+    ]
+  },
+  {
+    "in": "3",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "No active items in Empty Cat. Select another category:\n\n1. Beverages\n2. Snacks\n3. Empty Cat\n"
+      }
+    ]
+  },
+  {
+    "in": "2",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Menu for Snacks (Page 1 of 2):\nReply item # and optional quantity (e.g. '1' or '1 x2'), 'next' / 'n' for next page, or 'done' to confirm order:\n\n1. Snack 01 - Rs. 11.50\n2. Snack 02 - Rs. 12.50\n3. Snack 03 - Rs. 13.50\n4. Snack 04 - Rs. 14.50\n5. Snack 05 - Rs. 15.50\n6. Snack 06 - Rs. 16.50\n7. Snack 07 - Rs. 17.50\n8. Snack 08 - Rs. 18.50\n9. Snack 09 - Rs. 19.50\n10. Snack 10 - Rs. 20.50\n11. Snack 11 - Rs. 21.50\n12. Snack 12 - Rs. 22.50\n13. Snack 13 - Rs. 23.50\n14. Snack 14 - Rs. 24.50\n15. Snack 15 - Rs. 25.50\n\n--- Page 1/2 --- (Reply 'next' or 'n' for more)"
+      }
+    ]
+  }
+]

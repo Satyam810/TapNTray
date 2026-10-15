@@ -1,0 +1,92 @@
+[
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Welcome to Tap N Tray!\n\nHow would you like to order today?\n\n1. Order Now (Instant)\n2. Schedule for Later (Select Slot)"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Select an Area by replying with its number:\n\n1. North Campus\n2. South Campus\n"
+      }
+    ]
+  },
+  {
+    "in": "9",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Invalid selection. Please reply with a valid number from the list:\n\n1. North Campus\n2. South Campus\n"
+      }
+    ]
+  },
+  {
+    "in": "abc",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Invalid selection. Please reply with a valid number from the list:\n\n1. North Campus\n2. South Campus\n"
+      }
+    ]
+  },
+  {
+    "in": "2",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "No active blocks/sub-areas found in South Campus. Please select another area:\n\n1. North Campus\n2. South Campus\n"
+      }
+    ]
+  },
+  {
+    "in": "1. North",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Great! Select a Block/Sub-Area in North Campus by replying with its number:\n\n1. Block A\n2. Block Empty\n"
+      }
+    ]
+  },
+  {
+    "in": "5",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Invalid selection. Please reply with a valid number from the list:\n\n1. Block A\n2. Block Empty\n"
+      }
+    ]
+  },
+  {
+    "in": "2",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "No active shops found in Block Empty. Select another sub-area:\n\n1. Block A\n2. Block Empty\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Select a shop in Block A:\n\n1. Alpha Cafe\n2. Beta Pizza\n3. Closed Corner\n4. Delta Empty\n"
+      }
+    ]
+  }
+]

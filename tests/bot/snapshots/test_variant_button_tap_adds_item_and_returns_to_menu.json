@@ -1,0 +1,96 @@
+[
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Welcome to Tap N Tray!\n\nHow would you like to order today?\n\n1. Order Now (Instant)\n2. Schedule for Later (Select Slot)"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Select an Area by replying with its number:\n\n1. North Campus\n2. South Campus\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Great! Select a Block/Sub-Area in North Campus by replying with its number:\n\n1. Block A\n2. Block Empty\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Select a shop in Block A:\n\n1. Alpha Cafe\n2. Beta Pizza\n3. Closed Corner\n4. Delta Empty\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Welcome to Alpha Cafe! Select a Category:\n\n1. Beverages\n2. Snacks\n3. Empty Cat\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Menu for Beverages (Page 1 of 1):\nReply item # and optional quantity (e.g. '1' or '1 x2'), or 'done' to confirm order:\n\n1. Coffee [4 sizes] - Rs. 20.00 - Rs. 35.00\n2. Tea - Rs. 15.00"
+      }
+    ]
+  },
+  {
+    "in": "1 x2",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "Please select a variant/size for Coffee:",
+        "buttons": [
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000501",
+            "title": "Small - Rs.20"
+          },
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000502",
+            "title": "Medium - Rs.25"
+          },
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000503",
+            "title": "Large - Rs.30"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "[button] var_aaaaaaaa-0000-4000-8000-000000000503",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Added 2 x Coffee (Large) at Rs. 30.00 to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+      }
+    ]
+  }
+]

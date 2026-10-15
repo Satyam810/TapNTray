@@ -1,0 +1,82 @@
+[
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Welcome to Tap N Tray!\n\nHow would you like to order today?\n\n1. Order Now (Instant)\n2. Schedule for Later (Select Slot)"
+      }
+    ]
+  },
+  {
+    "in": "2",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Schedule Order - Select an Area by replying with its number:\n\n1. North Campus\n2. South Campus\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Great! Select a Block/Sub-Area in North Campus by replying with its number:\n\n1. Block A\n2. Block Empty\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Select a shop in Block A:\n\n1. Alpha Cafe\n2. Beta Pizza\n3. Closed Corner\n4. Delta Empty\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Welcome to Alpha Cafe! Select a Category:\n\n1. Beverages\n2. Snacks\n3. Empty Cat\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Menu for Beverages (Page 1 of 1):\nReply item # and optional quantity (e.g. '1' or '1 x2'), or 'done' to confirm order:\n\n1. Coffee [4 sizes] - Rs. 20.00 - Rs. 35.00\n2. Tea - Rs. 15.00"
+      }
+    ]
+  },
+  {
+    "in": "2",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Added 1 x Tea at Rs. 15.00 to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+      }
+    ]
+  },
+  {
+    "in": "done",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Available pickup slots:\n\n--- Today (15 Jan) ---\n1. 11:00 AM - 11:30 AM\n2. 11:30 AM - 12:00 PM\n3. 12:00 PM - 12:30 PM\n4. 12:30 PM - 1:00 PM\n5. 1:00 PM - 1:30 PM\n6. 1:30 PM - 2:00 PM\n7. 2:00 PM - 2:30 PM\n8. 2:30 PM - 3:00 PM\n9. 3:00 PM - 3:30 PM\n10. 3:30 PM - 4:00 PM\n11. 4:00 PM - 4:30 PM\n12. 4:30 PM - 5:00 PM\n\nReply with slot # (e.g. '1'), or reply with a specific time (e.g. '1:15' or '13:15')."
+      }
+    ]
+  }
+]
