@@ -5,7 +5,8 @@
   "same_category_duplicate",
   "trim_spaces",
   "all_caps_to_normal_case",
-  "display_name"
+  "display_name",
+  "display_name_spelling"
  ],
  "expected_categories": {
   "057a7b1d-6541-489e-92a6-3354a094b72e": {
@@ -344,6 +345,14 @@
    "price": "80.00",
    "is_active": true
   },
+  "068007f0-fdf0-43ce-865c-2839eb9f0998": {
+   "shop_id": "c968d8a9-24ee-4e92-82d2-1a0e4534124f",
+   "category_id": "abb26cae-fcfc-40a5-8b9e-5f018c926549",
+   "name": "Paneer Tikka Sandwhich",
+   "variant": "Regular",
+   "price": "108.00",
+   "is_active": true
+  },
   "06d959e0-3f73-47f3-9938-1ba2e12ca9bc": {
    "shop_id": "a746e1c3-e10c-4fd1-9606-44682523af26",
    "category_id": "ccdb183b-e3f1-471e-bb9b-6204a16da533",
@@ -382,6 +391,14 @@
    "name": "BH Andhra Fry Chicken Biryani",
    "variant": null,
    "price": "169.00",
+   "is_active": true
+  },
+  "07c06f1d-d33e-4924-9371-0d2bc9abfef4": {
+   "shop_id": "176ab13e-e36b-48fd-a5ba-79e9d593111e",
+   "category_id": "7757c15d-8226-41ab-a7a0-3b501be80641",
+   "name": "GUD WALI CHAI (200ML)",
+   "variant": null,
+   "price": "40.00",
    "is_active": true
   },
   "07cc2c24-9789-41bb-89c3-bc3a49e3cf7e": {
@@ -438,6 +455,14 @@
    "name": "BH Mutton Biryani (Only Wednesday)",
    "variant": null,
    "price": "349.00",
+   "is_active": true
+  },
+  "09222b4a-f915-45e3-8440-aca5356610aa": {
+   "shop_id": "c968d8a9-24ee-4e92-82d2-1a0e4534124f",
+   "category_id": "abb26cae-fcfc-40a5-8b9e-5f018c926549",
+   "name": "Busty Cheese Sandwhich",
+   "variant": "Regular",
+   "price": "92.00",
    "is_active": true
   },
   "097760b1-dc3a-4c4d-8f0e-cdb86effd0a0": {
@@ -566,6 +591,14 @@
    "name": "LEMON MINT TEA (200ML)",
    "variant": null,
    "price": "35.00",
+   "is_active": true
+  },
+  "0e456a8d-7813-4eb5-96be-212a6e175282": {
+   "shop_id": "c968d8a9-24ee-4e92-82d2-1a0e4534124f",
+   "category_id": "cc50b675-d332-46c4-b444-536e30baaa49",
+   "name": "Butter Scoth",
+   "variant": "Regular",
+   "price": "86.00",
    "is_active": true
   },
   "0ed7032a-3fda-45fc-bf6f-f4c7a6682c6a": {
@@ -1056,6 +1089,14 @@
    "price": "259.00",
    "is_active": true
   },
+  "1dc8c0d6-4c52-4e33-83c2-bdb4cec063da": {
+   "shop_id": "c968d8a9-24ee-4e92-82d2-1a0e4534124f",
+   "category_id": "abb26cae-fcfc-40a5-8b9e-5f018c926549",
+   "name": "Garden Veg Sandwhich",
+   "variant": "Regular",
+   "price": "70.00",
+   "is_active": true
+  },
   "1e249f4d-0db2-4272-a753-10abdbea143b": {
    "shop_id": "6e6a9c73-8513-4b4b-be59-a033ac6d7c78",
    "category_id": "423b757a-72bc-45c6-ac0c-e64c3b6250ee",
@@ -1240,6 +1281,14 @@
    "price": "110.00",
    "is_active": true
   },
+  "25b410eb-072e-45fe-bc3f-0e22551a094a": {
+   "shop_id": "0c768440-2db0-4616-acfd-7e888b708573",
+   "category_id": "e978c137-16e7-4dc4-8327-95d5e554ef8f",
+   "name": "Mango Alphanso Krusher",
+   "variant": null,
+   "price": "90.00",
+   "is_active": true
+  },
   "266d8f5d-a984-404f-9f32-0bd8e6ea561b": {
    "shop_id": "1064efa5-08af-46f6-a0a3-d5d3204d3bb6",
    "category_id": "ca6e3c36-bffb-4964-8ca9-ca5fab56970c",
@@ -1366,6 +1415,22 @@
    "name": "Strawberry",
    "variant": null,
    "price": "35.00",
+   "is_active": true
+  },
+  "2c5f70da-55fc-4a56-b56e-15c45b849914": {
+   "shop_id": "1420e9c7-fe50-4697-addc-4a4ed720213d",
+   "category_id": "4900e178-85e2-4da6-8dfb-342c7de058eb",
+   "name": "Ghee Podi Onion Uttpam",
+   "variant": null,
+   "price": "90.00",
+   "is_active": true
+  },
+  "2c75245f-02c6-4c9d-a622-f5cf235c670e": {
+   "shop_id": "8f2430fd-1932-4973-962b-520e42a60335",
+   "category_id": "37284134-7991-4fa3-aa09-8dd6d0992dc7",
+   "name": "Cheese Sandwhich",
+   "variant": null,
+   "price": "70.00",
    "is_active": true
   },
   "2ca642d2-ed32-4018-82e2-c256b2c69f57": {
@@ -1566,6 +1631,14 @@
    "name": "Masala Paneer Tikka Sandwich",
    "variant": null,
    "price": "160.00",
+   "is_active": true
+  },
+  "35f4bb5b-a5f2-42d8-bc50-34341fe76f95": {
+   "shop_id": "8f2430fd-1932-4973-962b-520e42a60335",
+   "category_id": "37284134-7991-4fa3-aa09-8dd6d0992dc7",
+   "name": "Cappucino",
+   "variant": null,
+   "price": "80.00",
    "is_active": true
   },
   "35ff1d28-5cb7-4aad-b56d-c65ab93993f4": {
@@ -1856,6 +1929,14 @@
    "price": "60.00",
    "is_active": true
   },
+  "419e25c5-7ac2-4ab3-96f1-3b5a174530cd": {
+   "shop_id": "176ab13e-e36b-48fd-a5ba-79e9d593111e",
+   "category_id": "7757c15d-8226-41ab-a7a0-3b501be80641",
+   "name": "ANY DIP",
+   "variant": null,
+   "price": "20.00",
+   "is_active": true
+  },
   "42757f75-de67-4077-92b4-c1c048b02043": {
    "shop_id": "bc507358-884b-4bfd-bf70-e9da815b7870",
    "category_id": "e4562b6a-5e46-4858-9cce-077f28e4c938",
@@ -2104,6 +2185,14 @@
    "price": "30.00",
    "is_active": true
   },
+  "4e1f1361-9c36-41b8-9696-5447b12a5681": {
+   "shop_id": "c968d8a9-24ee-4e92-82d2-1a0e4534124f",
+   "category_id": "abb26cae-fcfc-40a5-8b9e-5f018c926549",
+   "name": "Mushroom Corn Sandwhich",
+   "variant": "Regular",
+   "price": "81.00",
+   "is_active": true
+  },
   "4e851358-ecbc-4187-a577-d122cfe54213": {
    "shop_id": "2e97bde2-f912-4c71-949d-456c09ec4036",
    "category_id": "674d71dd-7eac-4077-b948-f8e6882e2dca",
@@ -2208,6 +2297,14 @@
    "price": "79.00",
    "is_active": true
   },
+  "53db8ef1-99b5-4d48-9d5c-7d2ffd01e030": {
+   "shop_id": "c968d8a9-24ee-4e92-82d2-1a0e4534124f",
+   "category_id": "7d90aeec-187e-43a0-b7dd-319c7ec604a3",
+   "name": "Bluebery",
+   "variant": "Regular",
+   "price": "51.00",
+   "is_active": true
+  },
   "53e815c1-9edd-410f-91eb-8ee4334f86b8": {
    "shop_id": "145233aa-3167-4943-a852-8774aca46717",
    "category_id": "dd7c2eaf-020d-4348-aa50-23c5704293fa",
@@ -2302,6 +2399,14 @@
    "name": "Papri Chaat",
    "variant": null,
    "price": "80.00",
+   "is_active": true
+  },
+  "573c9949-884f-4c8b-8e52-329b741f145a": {
+   "shop_id": "8f2430fd-1932-4973-962b-520e42a60335",
+   "category_id": "37284134-7991-4fa3-aa09-8dd6d0992dc7",
+   "name": "Chochlate Doughnut",
+   "variant": null,
+   "price": "50.00",
    "is_active": true
   },
   "577a11da-c90c-4255-854b-4b3068bfa920": {
@@ -3048,6 +3153,14 @@
    "price": "80.00",
    "is_active": true
   },
+  "7bf99f7f-831f-4825-8a39-c2d524576480": {
+   "shop_id": "8f2430fd-1932-4973-962b-520e42a60335",
+   "category_id": "37284134-7991-4fa3-aa09-8dd6d0992dc7",
+   "name": "Veg Sandwhich",
+   "variant": null,
+   "price": "100.00",
+   "is_active": true
+  },
   "7c14d142-f7a8-4159-b8f7-d1081af27f90": {
    "shop_id": "904e943a-4f67-442d-86a9-89f8c35850dd",
    "category_id": null,
@@ -3294,6 +3407,14 @@
    "name": "Rajmah with Rice",
    "variant": null,
    "price": "75.00",
+   "is_active": true
+  },
+  "88e15c2c-c4c0-429e-9fe2-d55332e90267": {
+   "shop_id": "176ab13e-e36b-48fd-a5ba-79e9d593111e",
+   "category_id": "7757c15d-8226-41ab-a7a0-3b501be80641",
+   "name": "GUD WALI CHAI (100ML)",
+   "variant": null,
+   "price": "20.00",
    "is_active": true
   },
   "89ed82a5-76d1-479c-ac1f-728e454da8c2": {
@@ -4696,12 +4817,28 @@
    "price": "50.00",
    "is_active": true
   },
+  "cd9bc2a2-bf01-4f85-ba8a-1b6f838672ad": {
+   "shop_id": "d9cbe319-339f-4d01-b5aa-cc477a16d202",
+   "category_id": "7507ed18-254f-4f15-9989-e1e328802f6e",
+   "name": "PANI PURI (5PC)",
+   "variant": null,
+   "price": "20.00",
+   "is_active": true
+  },
   "cdde744c-f19f-4ea2-a2a1-bfaf00c18a30": {
    "shop_id": "79ee74f3-4286-44a8-8a10-6a51b9a69476",
    "category_id": "1db853c5-50e5-446d-9717-95166e7040b2",
    "name": "Campus Fried Rice + Chilli Paneer",
    "variant": null,
    "price": "180.00",
+   "is_active": true
+  },
+  "ce188229-530c-4c3e-89d2-d6a0ba164d40": {
+   "shop_id": "48cb93a3-9258-4e2b-b2d9-a26efa2ec8f0",
+   "category_id": "8876c351-cb45-4829-b87f-5d2049b1054e",
+   "name": "Expresso Hot Coffee",
+   "variant": null,
+   "price": "50.00",
    "is_active": true
   },
   "ce24f70f-f17c-4167-9c16-28dc887ce6ba": {
@@ -5216,6 +5353,14 @@
    "price": "70.00",
    "is_active": true
   },
+  "e458a7c6-ee0c-4546-9b8e-72fdb9e198ae": {
+   "shop_id": "176ab13e-e36b-48fd-a5ba-79e9d593111e",
+   "category_id": "7757c15d-8226-41ab-a7a0-3b501be80641",
+   "name": "CAFE LATE (200ML)",
+   "variant": null,
+   "price": "70.00",
+   "is_active": true
+  },
   "e4ef3266-d51c-4449-ba8e-dc8aa749c229": {
    "shop_id": "95c8ce9d-63e3-4e51-99c2-af76a84c4dc6",
    "category_id": null,
@@ -5230,6 +5375,14 @@
    "name": "Paneer Wrap",
    "variant": null,
    "price": "110.00",
+   "is_active": true
+  },
+  "e62c0c8b-701b-4332-8c48-618570d7015b": {
+   "shop_id": "8f2430fd-1932-4973-962b-520e42a60335",
+   "category_id": "37284134-7991-4fa3-aa09-8dd6d0992dc7",
+   "name": "Choclate Danish",
+   "variant": null,
+   "price": "50.00",
    "is_active": true
   },
   "e69ec5bf-a401-4b04-9460-e1be84f79297": {
@@ -5520,6 +5673,14 @@
    "price": "50.00",
    "is_active": true
   },
+  "f2ed41d9-5087-482d-b8eb-d039ccfcff76": {
+   "shop_id": "65133b76-97f8-482e-8810-aa17e6afe5ca",
+   "category_id": "21bbf36e-5ad4-44a6-a9e8-a54cf38804bf",
+   "name": "Macroni Samosa",
+   "variant": null,
+   "price": "25.00",
+   "is_active": true
+  },
   "f2fa4366-fb03-44df-9dc1-31c7bf339fe5": {
    "shop_id": "a746e1c3-e10c-4fd1-9606-44682523af26",
    "category_id": "ccdb183b-e3f1-471e-bb9b-6204a16da533",
@@ -5662,6 +5823,14 @@
    "name": "Penne Arrabiata (Spicy Tomato Sauce)",
    "variant": null,
    "price": "310.00",
+   "is_active": true
+  },
+  "f9c0da8c-dd71-4f1c-8e2e-d3a64cee705b": {
+   "shop_id": "03decfff-0e11-4bab-b782-1e88fb999494",
+   "category_id": "afeea017-7d41-432e-a299-f644800d484e",
+   "name": "Mango Alphanso Krusher",
+   "variant": null,
+   "price": "90.00",
    "is_active": true
   },
   "f9cf3299-b31e-43c1-8f84-8d80d28c61bc": {
@@ -5850,6 +6019,334 @@
   }
  },
  "changes": [
+  {
+   "rule": "duplicate_category_copy",
+   "table": "categories",
+   "id": "23242f8e-2e32-4110-8009-3a4c6474cf71",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "00699480-5508-4bf5-8972-fc6bf9b95dba",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "03562ec9-ef77-4532-80f5-36a5a1e078b5",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "04ca0c07-55e8-4f10-b522-4fb56662ea48",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "12bf04e8-5ec6-450c-97cb-a506ef25e75c",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "1726b6ee-b979-4886-9aeb-f2b2e997617a",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "1a5d7457-3db7-4503-9ac5-90b8c9bdd0e1",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "1bd740d5-a7cd-494a-b86c-a0abc79be9e9",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "23faa9d4-7231-447e-a560-5b00b0aed0ba",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "29e1ebf8-e615-4e1b-888f-35e90c5b9cf4",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "2bba8cd1-7957-4db9-ab32-f1a9c8688bb5",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "40067810-b93a-49ab-beed-ab4cd654569d",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "447a7fa1-bc69-45c7-b286-ddf085945d8a",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "categories",
+   "id": "ca6e3c36-bffb-4964-8ca9-ca5fab56970c",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "009c2e5c-c17f-49b2-8a2c-57e94b4f4462",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "00d0549d-1183-4e1d-ad28-0c27353b7837",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "02b32320-311e-4688-a3d7-5ec2ba1dbdbf",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "037e43ff-70bd-4721-88b1-e264fe4b7c0d",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "0575c362-8127-4e9a-bde1-733c6bd97964",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "07552906-a701-4869-a410-2b02ef94fea5",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "07b3beda-a5cb-4c75-af4b-28bfcafa0dbf",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "087ab908-7c7d-47c0-a819-e90ca667476f",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "08f269d9-989c-49ef-9d4a-38b4e30834e2",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "0abf5776-a442-4410-93ac-a756848dcb3d",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "0bdcff1b-a65f-4fab-93c2-b204ad39fb08",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "0cf5243c-ef76-4d13-8173-2ffa1e8d8cdc",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "0f60dcf2-ed87-42be-9213-38dd83141323",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "0fdd1638-d41c-4e49-ad8e-07cf14b0a9c2",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "10677fc7-7378-4f7d-bd8c-af462e5d230e",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "11b55ea8-cd38-4725-a519-ac0285662bb8",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "11ba3263-37b1-4147-ae5e-be4550181a32",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "120afb59-4fa9-47ee-ba7b-121247c33625",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "1aecd60c-b43f-47a1-bf63-9d0080c51456",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "1b84d569-550d-49ad-8493-7f7a2c6b05cf",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "1cbc5883-3539-4c53-bad0-5cc4baa92693",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "1d7f4aca-d536-49ee-b166-af94226f918b",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "1f2a6729-0495-4909-9097-bcd44cd40043",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "266d8f5d-a984-404f-9f32-0bd8e6ea561b",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "32202670-2090-44d3-ba49-59706ed3f016",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "3ca6a3d1-216a-46c6-89d0-990ca7725555",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
+  {
+   "rule": "duplicate_category_copy",
+   "table": "menu_items",
+   "id": "502cba0c-a588-4137-94a4-c91992afb1c6",
+   "column": "is_active",
+   "old": true,
+   "new": false
+  },
   {
    "rule": "duplicate_category_copy",
    "table": "categories",
@@ -6811,334 +7308,6 @@
    "new": false
   },
   {
-   "rule": "duplicate_category_copy",
-   "table": "categories",
-   "id": "ca6e3c36-bffb-4964-8ca9-ca5fab56970c",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "009c2e5c-c17f-49b2-8a2c-57e94b4f4462",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "00d0549d-1183-4e1d-ad28-0c27353b7837",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "02b32320-311e-4688-a3d7-5ec2ba1dbdbf",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "037e43ff-70bd-4721-88b1-e264fe4b7c0d",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "0575c362-8127-4e9a-bde1-733c6bd97964",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "07552906-a701-4869-a410-2b02ef94fea5",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "07b3beda-a5cb-4c75-af4b-28bfcafa0dbf",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "087ab908-7c7d-47c0-a819-e90ca667476f",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "08f269d9-989c-49ef-9d4a-38b4e30834e2",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "0abf5776-a442-4410-93ac-a756848dcb3d",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "0bdcff1b-a65f-4fab-93c2-b204ad39fb08",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "0cf5243c-ef76-4d13-8173-2ffa1e8d8cdc",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "0f60dcf2-ed87-42be-9213-38dd83141323",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "0fdd1638-d41c-4e49-ad8e-07cf14b0a9c2",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "10677fc7-7378-4f7d-bd8c-af462e5d230e",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "11b55ea8-cd38-4725-a519-ac0285662bb8",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "11ba3263-37b1-4147-ae5e-be4550181a32",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "120afb59-4fa9-47ee-ba7b-121247c33625",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "1aecd60c-b43f-47a1-bf63-9d0080c51456",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "1b84d569-550d-49ad-8493-7f7a2c6b05cf",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "1cbc5883-3539-4c53-bad0-5cc4baa92693",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "1d7f4aca-d536-49ee-b166-af94226f918b",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "1f2a6729-0495-4909-9097-bcd44cd40043",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "266d8f5d-a984-404f-9f32-0bd8e6ea561b",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "32202670-2090-44d3-ba49-59706ed3f016",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "3ca6a3d1-216a-46c6-89d0-990ca7725555",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "502cba0c-a588-4137-94a4-c91992afb1c6",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "categories",
-   "id": "23242f8e-2e32-4110-8009-3a4c6474cf71",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "00699480-5508-4bf5-8972-fc6bf9b95dba",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "03562ec9-ef77-4532-80f5-36a5a1e078b5",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "04ca0c07-55e8-4f10-b522-4fb56662ea48",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "12bf04e8-5ec6-450c-97cb-a506ef25e75c",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "1726b6ee-b979-4886-9aeb-f2b2e997617a",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "1a5d7457-3db7-4503-9ac5-90b8c9bdd0e1",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "1bd740d5-a7cd-494a-b86c-a0abc79be9e9",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "23faa9d4-7231-447e-a560-5b00b0aed0ba",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "29e1ebf8-e615-4e1b-888f-35e90c5b9cf4",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "2bba8cd1-7957-4db9-ab32-f1a9c8688bb5",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "40067810-b93a-49ab-beed-ab4cd654569d",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
-   "rule": "duplicate_category_copy",
-   "table": "menu_items",
-   "id": "447a7fa1-bc69-45c7-b286-ddf085945d8a",
-   "column": "is_active",
-   "old": true,
-   "new": false
-  },
-  {
    "rule": "same_category_duplicate",
    "table": "menu_items",
    "id": "9b5b593a-7fd8-4211-9891-6ede58456d0f",
@@ -7552,7 +7721,7 @@
    "id": "03ae6c34-9eb2-4e0b-9dff-055e13081743",
    "column": "name",
    "old": "GREEN TEA (200ML)",
-   "new": "Green TEA (200ML)"
+   "new": "Green Tea (200ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7565,10 +7734,18 @@
   {
    "rule": "all_caps_to_normal_case",
    "table": "menu_items",
+   "id": "07c06f1d-d33e-4924-9371-0d2bc9abfef4",
+   "column": "name",
+   "old": "GUD WALI CHAI (200ML)",
+   "new": "Gud Wali Chai (200ML)"
+  },
+  {
+   "rule": "all_caps_to_normal_case",
+   "table": "menu_items",
    "id": "07cc2c24-9789-41bb-89c3-bc3a49e3cf7e",
    "column": "name",
    "old": "POPCORN SALTED (HALF)",
-   "new": "Popcorn Salted (HALF)"
+   "new": "Popcorn Salted (Half)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7576,7 +7753,7 @@
    "id": "0859b66c-eecc-44e3-87be-04156c17835b",
    "column": "name",
    "old": "CHAT TIKKI (250ML)",
-   "new": "CHAT Tikki (250ML)"
+   "new": "Chat Tikki (250ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7584,7 +7761,7 @@
    "id": "0dc98a0d-91ea-4552-9ef5-c9b7a0716cde",
    "column": "name",
    "old": "LEMON MINT TEA (200ML)",
-   "new": "Lemon MINT TEA (200ML)"
+   "new": "Lemon Mint Tea (200ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7592,7 +7769,7 @@
    "id": "1156c0b1-8512-44d0-9158-b41170296d57",
    "column": "name",
    "old": "MAKHANI PANNER SUB",
-   "new": "Makhani Panner SUB"
+   "new": "Makhani Panner Sub"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7600,7 +7777,7 @@
    "id": "132794c7-f235-4419-b19e-03a67d173532",
    "column": "name",
    "old": "SPICEY PANNER SUB",
-   "new": "Spicey Panner SUB"
+   "new": "Spicey Panner Sub"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7608,7 +7785,7 @@
    "id": "16ca47b4-42dd-4eb6-91ca-b72dbc1ef982",
    "column": "name",
    "old": "MASALA FRIES (FULL)",
-   "new": "Masala Fries (FULL)"
+   "new": "Masala Fries (Full)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7624,7 +7801,7 @@
    "id": "1c2c6610-2fde-4116-980c-ad9006a1fade",
    "column": "name",
    "old": "PINK PANTHER (300ML)",
-   "new": "PINK Panther (300ML)"
+   "new": "Pink Panther (300ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7632,7 +7809,7 @@
    "id": "21aa5390-fd23-42ba-86bd-1c54111d468a",
    "column": "name",
    "old": "CHILLI BUTTER CORN (FULL)",
-   "new": "Chilli Butter CORN (FULL)"
+   "new": "Chilli Butter Corn (Full)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7640,7 +7817,7 @@
    "id": "279c9d97-3344-412e-9071-89e3f40c26cc",
    "column": "name",
    "old": "TEALOGY SPECIAL LOADED FRIES (FULL)",
-   "new": "Tealogy Special Loaded Fries (FULL)"
+   "new": "Tealogy Special Loaded Fries (Full)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7656,7 +7833,7 @@
    "id": "2b3f58a7-3a1e-4571-90c3-5f75799eee7b",
    "column": "name",
    "old": "HOT BROWNIE WITH ICE CREAM (FULL)",
-   "new": "HOT Brownie WITH ICE Cream (FULL)"
+   "new": "Hot Brownie With Ice Cream (Full)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7664,7 +7841,7 @@
    "id": "3279a0bc-065d-4823-a2b1-c1e227fcce01",
    "column": "name",
    "old": "VEGITABLE SOOJI CAKES (IDLE) WITH CHEESE",
-   "new": "Vegitable Sooji Cakes (IDLE) WITH Cheese"
+   "new": "Vegitable Sooji Cakes (Idle) With Cheese"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7672,7 +7849,7 @@
    "id": "36f1beac-735f-48e4-981b-35b4f0e31394",
    "column": "name",
    "old": "CLASSIC CORN (FULL)",
-   "new": "Classic CORN (FULL)"
+   "new": "Classic Corn (Full)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7688,7 +7865,7 @@
    "id": "3ba0a07d-3c0b-4129-aae6-b1c3e10407c2",
    "column": "name",
    "old": "CHANA BHUTARA / PURI (2PC)",
-   "new": "Chana Bhutara / PURI (2PC)"
+   "new": "Chana Bhutara / Puri (2PC)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7696,7 +7873,7 @@
    "id": "3ba6e610-a88d-4167-ac00-4231fd853076",
    "column": "name",
    "old": "FRIES (FULL)",
-   "new": "Fries (FULL)"
+   "new": "Fries (Full)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7704,7 +7881,7 @@
    "id": "3c4fee82-e9d6-4fad-b584-b63742f10be9",
    "column": "name",
    "old": "POPCORN PERI PERI (FULL)",
-   "new": "Popcorn PERI PERI (FULL)"
+   "new": "Popcorn Peri Peri (Full)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7712,7 +7889,15 @@
    "id": "3facc61d-741a-4768-8cac-cc3699b91758",
    "column": "name",
    "old": "MACARONI WITH MIX SAUCE",
-   "new": "Macaroni WITH MIX Sauce"
+   "new": "Macaroni With Mix Sauce"
+  },
+  {
+   "rule": "all_caps_to_normal_case",
+   "table": "menu_items",
+   "id": "419e25c5-7ac2-4ab3-96f1-3b5a174530cd",
+   "column": "name",
+   "old": "ANY DIP",
+   "new": "Any Dip"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7720,7 +7905,7 @@
    "id": "493d4a7a-3055-4e59-a907-6a8bff673d6f",
    "column": "name",
    "old": "CLASSIC COLD COFFEE (300ML)",
-   "new": "Classic COLD Coffee (300ML)"
+   "new": "Classic Cold Coffee (300ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7752,7 +7937,7 @@
    "id": "52bf539a-13d0-471b-8c7b-84a811b5f71f",
    "column": "name",
    "old": "TEALOGY SPECIAL CHAI (200ML)",
-   "new": "Tealogy Special CHAI (200ML)"
+   "new": "Tealogy Special Chai (200ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7776,7 +7961,7 @@
    "id": "64d75a60-ee14-41ef-a7d3-ca23da863d8f",
    "column": "name",
    "old": "HARA BHARA SUB",
-   "new": "HARA Bhara SUB"
+   "new": "Hara Bhara Sub"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7784,7 +7969,7 @@
    "id": "677d2215-60c0-47d1-9aac-3c78471f412b",
    "column": "name",
    "old": "OREO CAREMEL (300ML)",
-   "new": "OREO Caremel (300ML)"
+   "new": "Oreo Caremel (300ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7800,7 +7985,7 @@
    "id": "7146eb4e-dea9-4052-8138-8d8255f920a0",
    "column": "name",
    "old": "HOT CHOCOLATE",
-   "new": "HOT Chocolate"
+   "new": "Hot Chocolate"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7832,7 +8017,7 @@
    "id": "729ad5b8-c633-4eff-9ea2-14455390c3cc",
    "column": "name",
    "old": "MACARONI WITH WHITE SAUCE",
-   "new": "Macaroni WITH White Sauce"
+   "new": "Macaroni With White Sauce"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7840,7 +8025,7 @@
    "id": "745cd8cd-544f-43f8-aaa0-c8f2063e6877",
    "column": "name",
    "old": "KIT KAT SHAKE (300ML)",
-   "new": "KIT KAT Shake (300ML)"
+   "new": "Kit Kat Shake (300ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7848,7 +8033,7 @@
    "id": "7585ece5-b7c5-46c2-9397-d1b48ef51ca9",
    "column": "name",
    "old": "MASKA BUN (FULL)",
-   "new": "Maska BUN (FULL)"
+   "new": "Maska Bun (Full)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7856,7 +8041,7 @@
    "id": "7d17d949-364f-4723-9e63-6a04a58bc2e1",
    "column": "name",
    "old": "PERI PERI FRIES (FULL)",
-   "new": "PERI PERI Fries (FULL)"
+   "new": "Peri Peri Fries (Full)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7864,7 +8049,7 @@
    "id": "80326ab0-d815-4b80-96c1-2c99395f3c43",
    "column": "name",
    "old": "AMERICAN MUD PIE SCHAKE (300ML)",
-   "new": "American MUD PIE Schake (300ML)"
+   "new": "American Mud Pie Schake (300ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7872,7 +8057,7 @@
    "id": "80e4e8ef-aee6-4311-9dfc-992c472b331b",
    "column": "name",
    "old": "TEALOGY SPECIAL CHAI (100ML)",
-   "new": "Tealogy Special CHAI (100ML)"
+   "new": "Tealogy Special Chai (100ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7880,7 +8065,7 @@
    "id": "8458ab0e-5c34-4a9b-8d90-04f70c7e6086",
    "column": "name",
    "old": "BLUE CURACAO MOJITO (300ML)",
-   "new": "BLUE Curacao Mojito (300ML)"
+   "new": "Blue Curacao Mojito (300ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7888,7 +8073,15 @@
    "id": "872d3d15-1e3f-46bf-8d5f-56f938d31cb2",
    "column": "name",
    "old": "BAKED MACARONI WITH MIXED SAUCE",
-   "new": "Baked Macaroni WITH Mixed Sauce"
+   "new": "Baked Macaroni With Mixed Sauce"
+  },
+  {
+   "rule": "all_caps_to_normal_case",
+   "table": "menu_items",
+   "id": "88e15c2c-c4c0-429e-9fe2-d55332e90267",
+   "column": "name",
+   "old": "GUD WALI CHAI (100ML)",
+   "new": "Gud Wali Chai (100ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7896,7 +8089,7 @@
    "id": "89ed82a5-76d1-479c-ac1f-728e454da8c2",
    "column": "name",
    "old": "STRAWBERRY ICED TEA (300ML)",
-   "new": "Strawberry ICED TEA (300ML)"
+   "new": "Strawberry Iced Tea (300ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7904,7 +8097,7 @@
    "id": "914bac8f-260a-4b2c-aa3b-797499bca630",
    "column": "name",
    "old": "FLAT WHITE (200ML)",
-   "new": "FLAT White (200ML)"
+   "new": "Flat White (200ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7912,7 +8105,7 @@
    "id": "97d282c3-87f4-413d-a39a-722875114f06",
    "column": "name",
    "old": "MAXICAN SUB",
-   "new": "Maxican SUB"
+   "new": "Maxican Sub"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7928,7 +8121,7 @@
    "id": "9d566534-3e4d-4a4d-9167-d4ead70621e9",
    "column": "name",
    "old": "LEMON MINT ICED TEA (300ML)",
-   "new": "Lemon MINT ICED TEA (300ML)"
+   "new": "Lemon Mint Iced Tea (300ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7960,7 +8153,7 @@
    "id": "b078e5f2-e126-4ce3-828b-24a5ad19e888",
    "column": "name",
    "old": "VEG TIKKI SUB",
-   "new": "VEG Tikki SUB"
+   "new": "Veg Tikki Sub"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7968,7 +8161,7 @@
    "id": "b22a69b2-9f19-438f-8291-914cac24f162",
    "column": "name",
    "old": "POPCORN PERI PERI (HALF)",
-   "new": "Popcorn PERI PERI (HALF)"
+   "new": "Popcorn Peri Peri (Half)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -7984,7 +8177,7 @@
    "id": "b96bac98-5b82-4cb5-b1b8-dc349e9ce7b4",
    "column": "name",
    "old": "HAZELNUT HOT CHOCOLATE",
-   "new": "Hazelnut HOT Chocolate"
+   "new": "Hazelnut Hot Chocolate"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -8000,7 +8193,15 @@
    "id": "c43a27f7-000b-4efa-8463-fa087efb99db",
    "column": "name",
    "old": "IRANI CHAI (200ML)",
-   "new": "Irani CHAI (200ML)"
+   "new": "Irani Chai (200ML)"
+  },
+  {
+   "rule": "all_caps_to_normal_case",
+   "table": "menu_items",
+   "id": "cd9bc2a2-bf01-4f85-ba8a-1b6f838672ad",
+   "column": "name",
+   "old": "PANI PURI (5PC)",
+   "new": "Pani Puri (5PC)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -8008,7 +8209,7 @@
    "id": "ce7dddb7-9df1-4673-bb88-d124e5a05904",
    "column": "name",
    "old": "VEGITABLE SOOJI CAKES (IDLE)",
-   "new": "Vegitable Sooji Cakes (IDLE)"
+   "new": "Vegitable Sooji Cakes (Idle)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -8016,7 +8217,7 @@
    "id": "ce7f7fe9-d849-4eae-b37c-4bf2a1b1629c",
    "column": "name",
    "old": "KIWI COOLER (300ML)",
-   "new": "KIWI Cooler (300ML)"
+   "new": "Kiwi Cooler (300ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -8024,7 +8225,7 @@
    "id": "d705ab18-5270-47cf-a549-4e7b8255ad8b",
    "column": "name",
    "old": "LEMON SODA",
-   "new": "Lemon SODA"
+   "new": "Lemon Soda"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -8032,7 +8233,7 @@
    "id": "d8ec1527-302b-4fec-8308-5a599af2bbb9",
    "column": "name",
    "old": "CHEESE BUTTER CORN (FULL)",
-   "new": "Cheese Butter CORN (FULL)"
+   "new": "Cheese Butter Corn (Full)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -8048,7 +8249,7 @@
    "id": "dc2b423c-31e5-4909-a519-8608466aa3d2",
    "column": "name",
    "old": "SPRING ROLLS (FULL)",
-   "new": "Spring Rolls (FULL)"
+   "new": "Spring Rolls (Full)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -8056,7 +8257,7 @@
    "id": "dd473498-3e89-4cf6-9f9c-2df88cbe0d7e",
    "column": "name",
    "old": "CRISPERS (FULL)",
-   "new": "Crispers (FULL)"
+   "new": "Crispers (Full)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -8064,7 +8265,7 @@
    "id": "dda78d54-f9c5-4b46-a93f-0ccaf56d04a0",
    "column": "name",
    "old": "LEMON ICED TEA (300ML)",
-   "new": "Lemon ICED TEA (300ML)"
+   "new": "Lemon Iced Tea (300ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -8072,7 +8273,7 @@
    "id": "de49e259-a0a9-4090-9add-7a5d983fd323",
    "column": "name",
    "old": "BAKED MACARONI WITH WHITE SAUCE",
-   "new": "Baked Macaroni WITH White Sauce"
+   "new": "Baked Macaroni With White Sauce"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -8085,10 +8286,18 @@
   {
    "rule": "all_caps_to_normal_case",
    "table": "menu_items",
+   "id": "e458a7c6-ee0c-4546-9b8e-72fdb9e198ae",
+   "column": "name",
+   "old": "CAFE LATE (200ML)",
+   "new": "Cafe Late (200ML)"
+  },
+  {
+   "rule": "all_caps_to_normal_case",
+   "table": "menu_items",
    "id": "e891a364-ce4f-4589-a1ce-7295e29622c4",
    "column": "name",
    "old": "RED VELVET SHAKE (300ML)",
-   "new": "RED Velvet Shake (300ML)"
+   "new": "Red Velvet Shake (300ML)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -8104,7 +8313,7 @@
    "id": "f2cf342d-9534-4ee9-942e-f6bedf9a023b",
    "column": "name",
    "old": "POPCORN SALTED (FULL)",
-   "new": "Popcorn Salted (FULL)"
+   "new": "Popcorn Salted (Full)"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -8120,7 +8329,7 @@
    "id": "f6c16ac0-d67e-4de3-b3d1-b5eda553f062",
    "column": "name",
    "old": "ALOO TIKKI SUB",
-   "new": "ALOO Tikki SUB"
+   "new": "Aloo Tikki Sub"
   },
   {
    "rule": "all_caps_to_normal_case",
@@ -8136,7 +8345,15 @@
    "id": "ffc6ea38-a6c7-46a9-9629-6981fe5808de",
    "column": "name",
    "old": "CLASSIC COLD COFFEE WITH ICE CREAM (300ML)",
-   "new": "Classic COLD Coffee WITH ICE Cream (300ML)"
+   "new": "Classic Cold Coffee With Ice Cream (300ML)"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "008e94b9-d3d2-4228-aebe-6187d89376bd",
+   "column": "display_name",
+   "old": null,
+   "new": "Fried Rice+Paneer Chilly"
   },
   {
    "rule": "display_name",
@@ -8149,10 +8366,42 @@
   {
    "rule": "display_name",
    "table": "menu_items",
+   "id": "00fe2c8f-1046-486d-8efc-2148ff00dcef",
+   "column": "display_name",
+   "old": null,
+   "new": "Veg Manchurian w/ Gravy"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
    "id": "019ce652-030b-4034-9d8b-92e58436ca3d",
    "column": "display_name",
    "old": null,
    "new": "Bubble Gum Double Scoop"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "020d1f5a-0f51-47b8-87ba-217627333114",
+   "column": "display_name",
+   "old": null,
+   "new": "Portobello Sandwich"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "021d40dd-ef0c-4725-9f19-ac7808ce89a4",
+   "column": "display_name",
+   "old": null,
+   "new": "Hakka Veg Roll Kimchi"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "0221df12-3a7f-46b0-a95f-2569a0a396a9",
+   "column": "display_name",
+   "old": null,
+   "new": "Butter Chicken + Roti"
   },
   {
    "rule": "display_name",
@@ -8165,10 +8414,58 @@
   {
    "rule": "display_name",
    "table": "menu_items",
+   "id": "026ecbca-040a-4d87-9940-ef30e8fba714",
+   "column": "display_name",
+   "old": null,
+   "new": "Signature Cold Ice Cream"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "02ad776b-8893-4eef-bcc4-15b63b7a2c3e",
+   "column": "display_name",
+   "old": null,
+   "new": "Fried Rice Chilly Noodle"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
    "id": "02f5add4-b5ce-4b20-88c0-c0f19141415e",
    "column": "display_name",
    "old": null,
    "new": "Ice Cream Scoop Choco"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "02fa7076-2660-4572-9f64-327c5840b0f3",
+   "column": "display_name",
+   "old": null,
+   "new": "Seasonal Dry Veg/Gravy."
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "03816768-b1f3-42a7-9dae-6f70afc90a56",
+   "column": "display_name",
+   "old": null,
+   "new": "Veggie Wow Cheesy Ndls"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "0417f388-787e-490e-878e-698276e6208c",
+   "column": "display_name",
+   "old": null,
+   "new": "Malai Tikka Plain Naan"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "0455d364-cdac-485b-b6de-e5b7290ff958",
+   "column": "display_name",
+   "old": null,
+   "new": "Dry Sprinkled V Crispers"
   },
   {
    "rule": "display_name",
@@ -8181,10 +8478,90 @@
   {
    "rule": "display_name",
    "table": "menu_items",
+   "id": "04a68049-b2fa-4db4-ba9f-2ca255ebbee3",
+   "column": "display_name",
+   "old": null,
+   "new": "Chilli Chz Garlic Bread"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "0541f266-5617-4b91-adb9-6f419e895329",
+   "column": "display_name",
+   "old": null,
+   "new": "Stuffed Bread Stick+DIP"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "056d9b51-73c7-424e-8321-46384f513d03",
+   "column": "display_name",
+   "old": null,
+   "new": "Hungry Panda pizza"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "068007f0-fdf0-43ce-865c-2839eb9f0998",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer Tikka Sandwich"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "074ba1cf-57ee-4fdf-a121-c94e4752e9c4",
+   "column": "display_name",
+   "old": null,
+   "new": "Samosa Pizza/Jalapen"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
    "id": "0784ecc2-f198-4274-b3b1-1036673f7a9a",
    "column": "display_name",
    "old": null,
    "new": "Love In Box Heart Shape"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "07b3beda-a5cb-4c75-af4b-28bfcafa0dbf",
+   "column": "display_name",
+   "old": null,
+   "new": "BH Fry Chkn Biryani"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "07f69eda-5c32-4cdc-9629-b24d81b9c862",
+   "column": "display_name",
+   "old": null,
+   "new": "1. Special Thali"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "082e1459-6951-4f6a-96b5-8b226688f6d8",
+   "column": "display_name",
+   "old": null,
+   "new": "RaBokki"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "08f269d9-989c-49ef-9d4a-38b4e30834e2",
+   "column": "display_name",
+   "old": null,
+   "new": "BH Mutton Biryani"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "09222b4a-f915-45e3-8440-aca5356610aa",
+   "column": "display_name",
+   "old": null,
+   "new": "Busty Cheese Sandwich"
   },
   {
    "rule": "display_name",
@@ -8197,10 +8574,114 @@
   {
    "rule": "display_name",
    "table": "menu_items",
+   "id": "09ccf297-2bbb-44f2-80dd-54e24c39f940",
+   "column": "display_name",
+   "old": null,
+   "new": "Single Sausage Croissant"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "0a5af768-8569-45ee-88d9-804b35614d51",
+   "column": "display_name",
+   "old": null,
+   "new": "Seasonal Dry Veg/Gravy."
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "0abf5776-a442-4410-93ac-a756848dcb3d",
+   "column": "display_name",
+   "old": null,
+   "new": "BH Mughali Chkn Biryani"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "0af6f6e8-8f63-4bd3-8e51-0e5efc44886d",
+   "column": "display_name",
+   "old": null,
+   "new": "Banana Shake Butter"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "0bcc62a9-39f1-408f-a575-3d154858b596",
+   "column": "display_name",
+   "old": null,
+   "new": "Garlic Chilli"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "0bdcff1b-a65f-4fab-93c2-b204ad39fb08",
+   "column": "display_name",
+   "old": null,
+   "new": "BH Chicken Lollipop"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "0bee518b-c8eb-4466-9cd8-fbe1deb8653c",
+   "column": "display_name",
+   "old": null,
+   "new": "Shahi Paneer+Butter Naan"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "0c2c7156-439f-49c7-be11-93d7309a95fc",
+   "column": "display_name",
+   "old": null,
+   "new": "Roasted Almond"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
    "id": "0cf7778e-2048-4379-9dac-6f939ebb75d8",
    "column": "display_name",
    "old": null,
    "new": "Strawberry Double Scoop"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "0dbe073b-4428-4eff-87a1-ba748dad024a",
+   "column": "display_name",
+   "old": null,
+   "new": "Chilly Garlic Ndls - Egg"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "0dc889d8-e6c6-4f16-a384-1ea0c24da1b7",
+   "column": "display_name",
+   "old": null,
+   "new": "Chilly Hakka Ndls"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "0e456a8d-7813-4eb5-96be-212a6e175282",
+   "column": "display_name",
+   "old": null,
+   "new": "Butter Scotch"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "0ed7032a-3fda-45fc-bf6f-f4c7a6682c6a",
+   "column": "display_name",
+   "old": null,
+   "new": "Butterscotch"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "0ef7566d-d7fb-4a19-8cb9-4042c6423bcb",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer Tikka Masala"
   },
   {
    "rule": "display_name",
@@ -8221,10 +8702,186 @@
   {
    "rule": "display_name",
    "table": "menu_items",
+   "id": "10ac9cd3-8b6f-46ea-8495-94e49d6931c9",
+   "column": "display_name",
+   "old": null,
+   "new": "Veg Darjeeling Momo"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "10acece6-eceb-45e6-9ff6-fa31d00e58ff",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer Burger + Fries"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "10b113b2-319e-47f0-b0ac-3ea2a87d8598",
+   "column": "display_name",
+   "old": null,
+   "new": "D'Lites Bavarian Choco"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
    "id": "10ef739c-eef3-43a3-8c03-70d59ea113b2",
    "column": "display_name",
    "old": null,
    "new": "Blue Berry Double Scoop"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "1156c0b1-8512-44d0-9158-b41170296d57",
+   "column": "display_name",
+   "old": null,
+   "new": "Makhani Paneer Sub"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "1170f62e-4c7e-4075-a4ef-402ff18515bb",
+   "column": "display_name",
+   "old": null,
+   "new": "Ndls+Chilli Potato+Pasta"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "126780e8-ef99-4731-b9fa-de58c84e9c11",
+   "column": "display_name",
+   "old": null,
+   "new": "B/less + Veg Hakka N"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "12913527-9ab1-4279-accc-663f669eb5d9",
+   "column": "display_name",
+   "old": null,
+   "new": "Signature Cold ice cream"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "132794c7-f235-4419-b19e-03a67d173532",
+   "column": "display_name",
+   "old": null,
+   "new": "Spicy Paneer Sub"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "13cb265f-a408-4573-be51-c46419bd6069",
+   "column": "display_name",
+   "old": null,
+   "new": "Veggie Ndls in Garlic"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "13e2d5ed-c1c7-4877-bc78-ca16ad924a7e",
+   "column": "display_name",
+   "old": null,
+   "new": "BH Chicken Lollipop"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "156a8b35-5dc1-4849-93fe-f6f67a5e5dd5",
+   "column": "display_name",
+   "old": null,
+   "new": "Veg Hot Garlic Momo"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "165941cd-db00-4335-987b-dd7fa1f9d6f6",
+   "column": "display_name",
+   "old": null,
+   "new": "4pc Veg Darjeeling"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "171397a2-f133-40a9-b96a-f35479c9db8a",
+   "column": "display_name",
+   "old": null,
+   "new": "Ndls+Chilli Potato+Momo"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "18080c69-bce4-408d-981d-b08c91ae2533",
+   "column": "display_name",
+   "old": null,
+   "new": "4pc Chz Momo+Coke+Moburg"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "18d1eef7-be9d-4148-90d6-58a49ae988e9",
+   "column": "display_name",
+   "old": null,
+   "new": "Spinach 'N' Corn Bread"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "19030947-2bc4-44dc-ae4f-8931ba3befd9",
+   "column": "display_name",
+   "old": null,
+   "new": "D'Lites Bavarian Choco"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "1956fcb4-b6de-45ac-b024-90e2f4f6484d",
+   "column": "display_name",
+   "old": null,
+   "new": "Masala Chicken + Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "1af50963-bdd1-49fb-8435-1b1ca18f9f31",
+   "column": "display_name",
+   "old": null,
+   "new": "Fried Chilly"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "1afbb8f1-9179-4a3f-8cd0-5a2bd9438c62",
+   "column": "display_name",
+   "old": null,
+   "new": "Veg Triple Fried Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "1b2c0b26-6e8a-4c69-9cc6-ac6b3fa4f7fd",
+   "column": "display_name",
+   "old": null,
+   "new": "D'Lites Very Strawberry"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "1b86185a-68a2-4d28-96f5-91fd23787e4c",
+   "column": "display_name",
+   "old": null,
+   "new": "Chz & Corn Spring Rolls"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "1bb4b1e3-6504-43db-b050-22077755382c",
+   "column": "display_name",
+   "old": null,
+   "new": "Blackcurrant Mojito"
   },
   {
    "rule": "display_name",
@@ -8237,10 +8894,138 @@
   {
    "rule": "display_name",
    "table": "menu_items",
+   "id": "1c1951db-a79b-42d9-b4ee-217a937f93cb",
+   "column": "display_name",
+   "old": null,
+   "new": "Chinese Combo"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "1ce89e02-2562-4d13-8725-713828cc08f9",
+   "column": "display_name",
+   "old": null,
+   "new": "Chz Tomato Sliders"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "1dc8c0d6-4c52-4e33-83c2-bdb4cec063da",
+   "column": "display_name",
+   "old": null,
+   "new": "Garden Veg Sandwich"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "1e249f4d-0db2-4272-a753-10abdbea143b",
+   "column": "display_name",
+   "old": null,
+   "new": "Tutti Frutti"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "1e263926-6269-4fbd-a4dd-115b2af44f69",
+   "column": "display_name",
+   "old": null,
+   "new": "Channa Samosa + Chutney"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "1e82a823-0e7a-411f-a50d-4da46aad656c",
+   "column": "display_name",
+   "old": null,
+   "new": "Double Masala Chz Maggi"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "1ed66ce4-2fd6-42ad-a802-de9ab85ba4d6",
+   "column": "display_name",
+   "old": null,
+   "new": "Fried Veg Veg Kimchi"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "1ee7d137-2ce2-4937-8c4b-a02ba88e8b34",
+   "column": "display_name",
+   "old": null,
+   "new": "Peri Peri Veg Pizza Full"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "1f0f1509-2c05-4d4b-9335-0ab49583cff4",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer Gravy 120gm"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "1f2a6729-0495-4909-9097-bcd44cd40043",
+   "column": "display_name",
+   "old": null,
+   "new": "BH Egg Chkn Fried Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "2154ee41-be93-49f3-b33f-85c1c5662a98",
+   "column": "display_name",
+   "old": null,
+   "new": "Puttu + Kadala Curry"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
    "id": "21aa5390-fd23-42ba-86bd-1c54111d468a",
    "column": "display_name",
    "old": null,
-   "new": "Chilli Butter CORN FULL"
+   "new": "Chilli Butter Corn Full"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "21e23b68-0b56-4241-82c0-e5b5959d6a0d",
+   "column": "display_name",
+   "old": null,
+   "new": "CK Tikka Masala+Roti"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "22ce8cb0-c5bd-4fa0-9a68-0050a3daa0b3",
+   "column": "display_name",
+   "old": null,
+   "new": "The Great India Soda"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "22da147b-7577-4b97-a1c9-ebe2c8864d91",
+   "column": "display_name",
+   "old": null,
+   "new": "Tandoori Plain Naan"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "22f4908e-cdbf-4b48-bc99-92095025cf7d",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer Gravy"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "2331c0f2-be29-431b-ae50-5dd041236e6d",
+   "column": "display_name",
+   "old": null,
+   "new": "Roasted Almond"
   },
   {
    "rule": "display_name",
@@ -8253,6 +9038,342 @@
   {
    "rule": "display_name",
    "table": "menu_items",
+   "id": "250f5f4a-cb5b-4fb2-8c12-6968ccb8da15",
+   "column": "display_name",
+   "old": null,
+   "new": "3. South Indian Thali"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "25b410eb-072e-45fe-bc3f-0e22551a094a",
+   "column": "display_name",
+   "old": null,
+   "new": "Mango Alphonso Krusher"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "266d8f5d-a984-404f-9f32-0bd8e6ea561b",
+   "column": "display_name",
+   "old": null,
+   "new": "BH Spl Chicken Biryani"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "26e77bd0-0e8e-4139-9bd7-78e185a95d6a",
+   "column": "display_name",
+   "old": null,
+   "new": "Pappy Paneer Pizza"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "274985e4-d81e-4e03-87d3-92a6a4e046c6",
+   "column": "display_name",
+   "old": null,
+   "new": "Mix Sauce Pasta"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "279c9d97-3344-412e-9071-89e3f40c26cc",
+   "column": "display_name",
+   "old": null,
+   "new": "Tealogy Spl Loaded Fries"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "284643e6-b6d6-4b35-90dd-1c27aea9ea78",
+   "column": "display_name",
+   "old": null,
+   "new": "Peri Peri Veg Pizza"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "28e06784-9044-4b4e-8962-7ba8da466501",
+   "column": "display_name",
+   "old": null,
+   "new": "D'Lites Bavarian Choco"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "2b2886c5-9ec1-44ce-b5b0-3770749b2c9d",
+   "column": "display_name",
+   "old": null,
+   "new": "Veg Momos Steamed/Fry"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "2b3f58a7-3a1e-4571-90c3-5f75799eee7b",
+   "column": "display_name",
+   "old": null,
+   "new": "Hot Brownie w/ Ice Cream"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "2c5f70da-55fc-4a56-b56e-15c45b849914",
+   "column": "display_name",
+   "old": null,
+   "new": "Ghee Podi Onion Uttapam"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "2c75245f-02c6-4c9d-a622-f5cf235c670e",
+   "column": "display_name",
+   "old": null,
+   "new": "Cheese Sandwich"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "2ca642d2-ed32-4018-82e2-c256b2c69f57",
+   "column": "display_name",
+   "old": null,
+   "new": "Plain Parantha"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "2d509653-36d7-4738-a288-2933e08d8c66",
+   "column": "display_name",
+   "old": null,
+   "new": "Black Currant Sundae"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "2d9b94d5-283f-46a6-9ac2-a43a95d3d033",
+   "column": "display_name",
+   "old": null,
+   "new": "D'Lites Bavarian Choco"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "2e278222-6158-4a5f-ba8b-c48f55dca437",
+   "column": "display_name",
+   "old": null,
+   "new": "Ndls+Honey Chilli+Momo"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "2e2fd203-4ea9-446e-9d75-6a4e95a94090",
+   "column": "display_name",
+   "old": null,
+   "new": "Butterscotch 1 Scoop"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "2f60f239-140a-4ebe-8429-feca9eec89a7",
+   "column": "display_name",
+   "old": null,
+   "new": "Masala Fried Chkn Bnls"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "3109399f-fea5-4624-9bc0-884487667fa0",
+   "column": "display_name",
+   "old": null,
+   "new": "Veggie Burger w/ Cheese"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "31d439bd-7bf8-4d11-8d18-e60b5c743b16",
+   "column": "display_name",
+   "old": null,
+   "new": "Veggie Ndls in Sauce"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "32089db6-0fdc-471a-b098-6cfff514f6c6",
+   "column": "display_name",
+   "old": null,
+   "new": "Coffee 'n' Nut"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "3279a0bc-065d-4823-a2b1-c1e227fcce01",
+   "column": "display_name",
+   "old": null,
+   "new": "Vegitable Cakes Chz"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "32bc31a2-7a7f-4e5a-ab67-3005716beea3",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer Mint Sandwich"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "332b39b6-5d40-4a33-b1b0-1202365ab70d",
+   "column": "display_name",
+   "old": null,
+   "new": "4pc Momo+Coke+Moburg"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "332ef75a-94e3-492f-8e23-3ea04fd57804",
+   "column": "display_name",
+   "old": null,
+   "new": "Chhole/Rajma+Yellow."
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "34180a97-3e53-4379-9d90-f9aaf73c2187",
+   "column": "display_name",
+   "old": null,
+   "new": "Smoked Chkn Sandwich"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "34b125a5-2576-47b6-a3bb-d39d805da69d",
+   "column": "display_name",
+   "old": null,
+   "new": "Veg Chicken Tikka Chaap"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "35ba9699-7785-4c4d-9982-7a1bf7579a9e",
+   "column": "display_name",
+   "old": null,
+   "new": "2. Normal Thali"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "35dd307e-1fe9-4532-a18b-a5e37abc805a",
+   "column": "display_name",
+   "old": null,
+   "new": "Masala Tikka Sandwich"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "35f4bb5b-a5f2-42d8-bc50-34341fe76f95",
+   "column": "display_name",
+   "old": null,
+   "new": "Cappuccino"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "35ff1d28-5cb7-4aad-b56d-c65ab93993f4",
+   "column": "display_name",
+   "old": null,
+   "new": "Fried Rice Chilly Noodle"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "36177b97-ef62-41ed-a2d1-881e4efaf2b2",
+   "column": "display_name",
+   "old": null,
+   "new": "Manchurian/Fried Combo"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "37546c39-68b9-42db-860f-8d895bc4c016",
+   "column": "display_name",
+   "old": null,
+   "new": "4. Makki Di Roti+Sarso."
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "3761a5ed-8162-48cf-a3ee-42a14c3bc76e",
+   "column": "display_name",
+   "old": null,
+   "new": "Loaded Cheesy Fries"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "376cc8f5-a057-478f-ba1d-485176b8e9ed",
+   "column": "display_name",
+   "old": null,
+   "new": "Single Choco Croissant"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "37c70f0d-0cb7-4a2c-a881-0022a3a781c4",
+   "column": "display_name",
+   "old": null,
+   "new": "D'Lites Very Strawberry"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "38558187-e607-4ab9-800b-afdbc5a7d327",
+   "column": "display_name",
+   "old": null,
+   "new": "Aloo Puri Chana w/ Raita"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "38636cdc-ac1a-4b8c-b18c-05bcbd8418f9",
+   "column": "display_name",
+   "old": null,
+   "new": "Hungry Panda Delight"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "38675892-34e9-4c63-998a-e45165a8a2b5",
+   "column": "display_name",
+   "old": null,
+   "new": "Handi Chicken 3pc + Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "38f356ee-5d41-4d97-b7bb-20e7b0b08f57",
+   "column": "display_name",
+   "old": null,
+   "new": "Fried Chilly"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "39dac082-a9f2-4b18-a929-303d0c04e396",
+   "column": "display_name",
+   "old": null,
+   "new": "Cheese & Tomato Pizza"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "39f36288-46ba-4453-8735-1696647ce8cc",
+   "column": "display_name",
+   "old": null,
+   "new": "Tandoori Paneer Tikk"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
    "id": "39f6b926-dbc7-4de8-b509-c5be7fff5a80",
    "column": "display_name",
    "old": null,
@@ -8261,10 +9382,442 @@
   {
    "rule": "display_name",
    "table": "menu_items",
+   "id": "3a4ba4b6-1bae-4481-b5a9-82e02a32cc26",
+   "column": "display_name",
+   "old": null,
+   "new": "Tutti Frutti 2 Scoops"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "3ba0a07d-3c0b-4129-aae6-b1c3e10407c2",
+   "column": "display_name",
+   "old": null,
+   "new": "Chana Bhutara / Puri 2PC"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "3ca6a3d1-216a-46c6-89d0-990ca7725555",
+   "column": "display_name",
+   "old": null,
+   "new": "BH Chkn Lollipop Biryani"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "3caa9d57-d045-4953-9c68-d42b300fc274",
+   "column": "display_name",
+   "old": null,
+   "new": "Classic Cold ice cream"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "3d19d7bc-bcd7-49a7-b5df-96df95b1cf20",
+   "column": "display_name",
+   "old": null,
+   "new": "Brownie Chocolate"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "3d3f4ccc-24d2-4040-bc11-9e157dd976bf",
+   "column": "display_name",
+   "old": null,
+   "new": "Chilly Fried Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "3d548062-7698-4a7c-90a6-552f16cafd54",
+   "column": "display_name",
+   "old": null,
+   "new": "Pappy Paneer 10-inch"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "3d5f2f58-e5e9-4fc7-bca6-c82a4a6f0dee",
+   "column": "display_name",
+   "old": null,
+   "new": "Dal/Channa/Karhi/Rajmah."
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "3d650e15-57b5-4cd6-ba0d-48cdcb519778",
+   "column": "display_name",
+   "old": null,
+   "new": "Farm House Pizza 10-inch"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "3d79c31a-fef4-441c-9aa8-56dfd75f529a",
+   "column": "display_name",
+   "old": null,
+   "new": "Ndls+Honey Chilli+Pasta"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
    "id": "3df990cc-647c-4947-a5d5-dcc44dd7988d",
    "column": "display_name",
    "old": null,
    "new": "Love In Box Heart Shape"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "3f446cd9-303e-4aa8-9fa9-a46718d0b225",
+   "column": "display_name",
+   "old": null,
+   "new": "Classic Cold Ice Cream"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "40fed5bc-152e-4245-af53-e653455e5661",
+   "column": "display_name",
+   "old": null,
+   "new": "Campus Corn Chz Momo"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "42757f75-de67-4077-92b4-c1c048b02043",
+   "column": "display_name",
+   "old": null,
+   "new": "Dal Makhani Paratha/Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "430552a6-c8d9-4ff0-827c-debe63ebacc8",
+   "column": "display_name",
+   "old": null,
+   "new": "Hazelnut Crazy Coffee"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "449a7a19-73fe-4079-b4aa-0dd576230ede",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer in Sweet Sauce"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "44c55523-df82-4da3-8306-870fe2cc535c",
+   "column": "display_name",
+   "old": null,
+   "new": "Chilly Garlic Ndls Chkn"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "44f02694-8143-40c9-a1d0-2233f9ae4cd4",
+   "column": "display_name",
+   "old": null,
+   "new": "Brownie Choco 2 Scoops"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "45110fe5-486c-47df-8a0a-23035a7bba6a",
+   "column": "display_name",
+   "old": null,
+   "new": "Spicy Chz Corn Sandwich"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "45c37da0-ab1c-4b1d-92f2-b9d8ab7d1363",
+   "column": "display_name",
+   "old": null,
+   "new": "Plain Dosa / Vada / Idli"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "46023f6b-73ff-4f53-9dbc-f2c02a860383",
+   "column": "display_name",
+   "old": null,
+   "new": "Mango / / / / Vanilla"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "47f61073-03a6-4b27-8ffc-513c12be6f94",
+   "column": "display_name",
+   "old": null,
+   "new": "Rajma Paratha/Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "4840554f-8f72-4ed1-a8f7-8edfd738b640",
+   "column": "display_name",
+   "old": null,
+   "new": "Special Thali"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "486ac992-9c16-4de5-9c45-01d685a53d3d",
+   "column": "display_name",
+   "old": null,
+   "new": "Breakfast Combo"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "493d4a7a-3055-4e59-a907-6a8bff673d6f",
+   "column": "display_name",
+   "old": null,
+   "new": "Classic Cold Coffee"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "4a185324-55e6-4e5d-9d5a-e4f4d3c3e59f",
+   "column": "display_name",
+   "old": null,
+   "new": "Roasted Almond"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "4aa9f941-c3a2-4e51-a305-9aadff5e92e3",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer Double Decker"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "4abc754c-d5cc-47b4-8c12-6472bc5aaaab",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer Plain Prantha"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "4af7c06b-bd17-4a1f-84e8-fecdef7a6ded",
+   "column": "display_name",
+   "old": null,
+   "new": "Poori Bhatura"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "4b83b30a-dd10-42be-ada8-96911dc5608d",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer Makhni Pizza"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "4bee39e5-2d5a-425f-aeb2-dd812d92d487",
+   "column": "display_name",
+   "old": null,
+   "new": "Chipotle Paneer Sandwich"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "4c0d8150-540c-4f59-a17f-de73863ac4f5",
+   "column": "display_name",
+   "old": null,
+   "new": "Roasted Almond 2 Scoops"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "4cabcc26-9200-48e3-94db-37dd1231c5e4",
+   "column": "display_name",
+   "old": null,
+   "new": "Mushrm Tikka Plain Naan"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "4d5c8f46-24de-456e-b208-b3a202c9f740",
+   "column": "display_name",
+   "old": null,
+   "new": "Masala Dosa / Uttapam"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "4ddd3a6b-90f7-4bc5-af00-15e48af6b8e2",
+   "column": "display_name",
+   "old": null,
+   "new": "Red Velvet Chz Sundae"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "4e1f1361-9c36-41b8-9696-5447b12a5681",
+   "column": "display_name",
+   "old": null,
+   "new": "Mushroom Corn Sandwich"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "4e851358-ecbc-4187-a577-d122cfe54213",
+   "column": "display_name",
+   "old": null,
+   "new": "Rara Chicken 3 pc + Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "4e9cfb89-0760-4a13-a5ed-0292ad2f06fb",
+   "column": "display_name",
+   "old": null,
+   "new": "Chz Fried Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "510cda8c-f93f-4639-aae6-5e748df0af18",
+   "column": "display_name",
+   "old": null,
+   "new": "Fresh Very Strawberry"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "52bf539a-13d0-471b-8c7b-84a811b5f71f",
+   "column": "display_name",
+   "old": null,
+   "new": "Tealogy Special Chai"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "52cd6aa1-bdd1-41ff-a935-bb7dd385cc17",
+   "column": "display_name",
+   "old": null,
+   "new": "4. Makki Di Roti+Sarso."
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "533bf011-c08f-4cff-b299-32c88f813f9c",
+   "column": "display_name",
+   "old": null,
+   "new": "Dal Tawa Roti+Salad"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "53db8ef1-99b5-4d48-9d5c-7d2ffd01e030",
+   "column": "display_name",
+   "old": null,
+   "new": "Blueberry"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "53e815c1-9edd-410f-91eb-8ee4334f86b8",
+   "column": "display_name",
+   "old": null,
+   "new": "Hungry Panda pizza"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "53ebf220-efe6-4383-b4a9-4736df6b77bd",
+   "column": "display_name",
+   "old": null,
+   "new": "4pc Veg Momo+Coke+Fries"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "55df5fa2-5f17-4e31-a5d4-44938bb7a84e",
+   "column": "display_name",
+   "old": null,
+   "new": "Caramel Cappuccino 200ML"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "56320ae7-3cf2-45c4-bf48-2637773568b0",
+   "column": "display_name",
+   "old": null,
+   "new": "Affgani Chaap Plain Naan"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "5641f820-c734-4c17-b1ee-06eb0bab923a",
+   "column": "display_name",
+   "old": null,
+   "new": "Gourmet Hot Choco"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "567bf6c3-dd35-4d22-8a96-b37a5a3bc6eb",
+   "column": "display_name",
+   "old": null,
+   "new": "Chipotle Paneer Sandwich"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "56ad8d0c-aa65-429b-b0d2-fa056d8ea356",
+   "column": "display_name",
+   "old": null,
+   "new": "Ndls + 4 balls Manch"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "573c9949-884f-4c8b-8e52-329b741f145a",
+   "column": "display_name",
+   "old": null,
+   "new": "Chocolate Doughnut"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "5867ff57-c11a-472e-90bd-61845d391af3",
+   "column": "display_name",
+   "old": null,
+   "new": "Onion & Paneer 10-inch"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "59f2026b-bf60-4930-9b29-b0615b60c358",
+   "column": "display_name",
+   "old": null,
+   "new": "Plain Dosa / Vada / Idli"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "5a534104-5fc7-4cd2-97e8-d399c0898a8e",
+   "column": "display_name",
+   "old": null,
+   "new": "Veggie Burger"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "5ba19b63-dc08-4167-b9f1-f8f7d5e64e4e",
+   "column": "display_name",
+   "old": null,
+   "new": "Punjabi Paratha/Rice"
   },
   {
    "rule": "display_name",
@@ -8293,6 +9846,22 @@
   {
    "rule": "display_name",
    "table": "menu_items",
+   "id": "5d37c56d-94fe-4f9e-a12d-923b3b2b4c9d",
+   "column": "display_name",
+   "old": null,
+   "new": "Classic New Cheesecake"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "5da1299e-54dd-4042-b0e3-fd6f6122c56c",
+   "column": "display_name",
+   "old": null,
+   "new": "Chz & Tomato 10-inch"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
    "id": "5e5b273b-53c9-464d-ac87-ce3a693e9525",
    "column": "display_name",
    "old": null,
@@ -8301,986 +9870,34 @@
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "6cdab03c-09a5-4fce-abdc-340981ff662e",
+   "id": "5e665a6e-257c-4333-8bf7-cd809ec18697",
    "column": "display_name",
    "old": null,
-   "new": "Café Americano Standard"
+   "new": "Black Currant"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "6d62565f-3353-4854-8633-537328b9ee2b",
+   "id": "5f93a116-a438-40d6-9b59-b070aa850aad",
    "column": "display_name",
    "old": null,
-   "new": "Crispy Corn Tandoori"
+   "new": "Veggie Rice in Hot Sauce"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "712e730f-8149-46ee-9895-52acc3deb085",
+   "id": "5fa3748e-8d10-4be7-8e49-a1a83f64e72e",
    "column": "display_name",
    "old": null,
-   "new": "Deluxe Veg Pizza 8-inch"
+   "new": "Poori / / Channa Bhatura"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "729ad5b8-c633-4eff-9ea2-14455390c3cc",
+   "id": "6120020b-ed1d-4724-924a-5b2d34fc2d5f",
    "column": "display_name",
    "old": null,
-   "new": "Macaroni w/ White Sauce"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "74fd2a7a-46e7-4707-b3ff-d8eae6f56406",
-   "column": "display_name",
-   "old": null,
-   "new": "Fully Garlic Bread"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "7535aae6-4503-46c8-af10-d5134a134a2b",
-   "column": "display_name",
-   "old": null,
-   "new": "Chilly Chicken Boneless"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "799a5921-9daf-4a0b-bd98-7d395befa1e5",
-   "column": "display_name",
-   "old": null,
-   "new": "Irish Crazy Coffee"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "7cfcc945-118d-49fd-8980-beed341e0e5a",
-   "column": "display_name",
-   "old": null,
-   "new": "Corn & Chz Campus Momo"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "808eefc3-a264-47cc-b5ed-0bc6229234a8",
-   "column": "display_name",
-   "old": null,
-   "new": "Garlic Chilli Dip"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "8b298f53-811d-4192-b264-6c9f6e4b3414",
-   "column": "display_name",
-   "old": null,
-   "new": "Jumbo Veg / Sandwich"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "95b9d7e9-b896-41ae-936b-9ec09db868df",
-   "column": "display_name",
-   "old": null,
-   "new": "Tawa Chicken 3pc + Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "97b6855c-5061-49cd-a3b4-46afd46feb9a",
-   "column": "display_name",
-   "old": null,
-   "new": "Belgian Choco Krusher"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "98372646-65fe-451d-9a7d-256b6f5b2241",
-   "column": "display_name",
-   "old": null,
-   "new": "Ice Cream Scoop Choco"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "a78917ec-383a-40ff-9d47-d9d2cfff417d",
-   "column": "display_name",
-   "old": null,
-   "new": "Hazelnut Cold Boba"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "a7f62b49-2c46-4d3c-b4be-75a02e051e29",
-   "column": "display_name",
-   "old": null,
-   "new": "Parantha Stuffed Paneer"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "a9d7eeec-0faa-4096-a2a8-1c2806f2242e",
-   "column": "display_name",
-   "old": null,
-   "new": "Ndls + Mushroom Chilly"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "ade6ad13-519f-4015-951a-04cd6f212667",
-   "column": "display_name",
-   "old": null,
-   "new": "Sweet Corn Pizza 8-inch"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "b06c0766-bb5d-4507-80b4-6520d2812bb0",
-   "column": "display_name",
-   "old": null,
-   "new": "Tandoori Chkn Sandwich"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "b122522d-dc1a-4a46-bdaf-eb382ed8eb7c",
-   "column": "display_name",
-   "old": null,
-   "new": "Parantha Stuffed Paneer"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "b6bf5dc2-2814-4ea2-90ee-99fe0c4881b0",
-   "column": "display_name",
-   "old": null,
-   "new": "Boom Boom Shake"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "b7f30ff6-07eb-48c7-ba8c-17bcd9fe08f7",
-   "column": "display_name",
-   "old": null,
-   "new": "Farm House Pizza 8-inch"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "bce5a346-f4b4-4389-99d0-30a8b0b03671",
-   "column": "display_name",
-   "old": null,
-   "new": "Spicy Treat Pizza Slice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "bde61be4-1922-4e98-b388-f554f4b63442",
-   "column": "display_name",
-   "old": null,
-   "new": "Chz Chilli Paneer Dosa"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "c3d35f69-5feb-4297-8643-906b8e65b43c",
-   "column": "display_name",
-   "old": null,
-   "new": "Jalebi 30 Rs / 100 gram"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "c6b10d42-ddda-4340-92da-2380209f6388",
-   "column": "display_name",
-   "old": null,
-   "new": "Samosa Chana Chaat 2pcs"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "cc9cc3f7-96c3-4b92-ba3f-3f3af18c1793",
-   "column": "display_name",
-   "old": null,
-   "new": "Fresh Veg Pizza 10-inch"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "cf4a929b-2ec9-4986-8e88-b3297de8b66a",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer Masala Momo"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "d106afed-63a9-4415-bb8a-7e54d6631c0a",
-   "column": "display_name",
-   "old": null,
-   "new": "Mocha Crazy Coffee"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "d8ec1527-302b-4fec-8308-5a599af2bbb9",
-   "column": "display_name",
-   "old": null,
-   "new": "Cheese Butter CORN FULL"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "d96bd593-9c54-4168-9254-016d52917f05",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer Gravy+Plain Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "dad4f3f1-502f-4c78-82d6-577abbd88273",
-   "column": "display_name",
-   "old": null,
-   "new": "Bubble Gum Single Scoop"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "e0665d13-2907-4193-a2dc-5478c5ee2f31",
-   "column": "display_name",
-   "old": null,
-   "new": "Belgian Choco Krusher"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "e69ec5bf-a401-4b04-9460-e1be84f79297",
-   "column": "display_name",
-   "old": null,
-   "new": "Malai Chaap+Butter Naan"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "ee979a4e-fb1c-4258-b50b-8726940bbf26",
-   "column": "display_name",
-   "old": null,
-   "new": "Manchurian Chilli Ndls"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "ef20c4be-455c-4be5-86c1-7aa992752889",
-   "column": "display_name",
-   "old": null,
-   "new": "Strawbelicious."
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "f2c8f02d-598e-4402-a97a-12528389d637",
-   "column": "display_name",
-   "old": null,
-   "new": "Watermelon Mojito 300ML"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "f3384a08-c4a3-45cb-bb10-94a38f16609d",
-   "column": "display_name",
-   "old": null,
-   "new": "Veggie Rice Regular"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "ff8f8836-b90d-499e-969a-e14bc4aac37b",
-   "column": "display_name",
-   "old": null,
-   "new": "Honey Chilly+Fried Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "ff8fd160-0f74-490a-be88-878710f6b07f",
-   "column": "display_name",
-   "old": null,
-   "new": "Blue Berry Single Scoop"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "008e94b9-d3d2-4228-aebe-6187d89376bd",
-   "column": "display_name",
-   "old": null,
-   "new": "Fried Rice+Paneer Chilly"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "02ad776b-8893-4eef-bcc4-15b63b7a2c3e",
-   "column": "display_name",
-   "old": null,
-   "new": "Fried Rice Chilly Noodle"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "04a68049-b2fa-4db4-ba9f-2ca255ebbee3",
-   "column": "display_name",
-   "old": null,
-   "new": "Chilli Chz Garlic Bread"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "056d9b51-73c7-424e-8321-46384f513d03",
-   "column": "display_name",
-   "old": null,
-   "new": "Hungry Panda pizza"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "0abf5776-a442-4410-93ac-a756848dcb3d",
-   "column": "display_name",
-   "old": null,
-   "new": "BH Mughali Chkn Biryani"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "0bee518b-c8eb-4466-9cd8-fbe1deb8653c",
-   "column": "display_name",
-   "old": null,
-   "new": "Shahi Paneer+Butter Naan"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "0c2c7156-439f-49c7-be11-93d7309a95fc",
-   "column": "display_name",
-   "old": null,
-   "new": "Roasted Almond"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "0ef7566d-d7fb-4a19-8cb9-4042c6423bcb",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer Tikka Masala"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "10ac9cd3-8b6f-46ea-8495-94e49d6931c9",
-   "column": "display_name",
-   "old": null,
-   "new": "Veg Darjeeling Momo"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "10b113b2-319e-47f0-b0ac-3ea2a87d8598",
-   "column": "display_name",
-   "old": null,
-   "new": "D'Lites Bavarian Choco"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "156a8b35-5dc1-4849-93fe-f6f67a5e5dd5",
-   "column": "display_name",
-   "old": null,
-   "new": "Veg Hot Garlic Momo"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "19030947-2bc4-44dc-ae4f-8931ba3befd9",
-   "column": "display_name",
-   "old": null,
-   "new": "D'Lites Bavarian Choco"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "1b86185a-68a2-4d28-96f5-91fd23787e4c",
-   "column": "display_name",
-   "old": null,
-   "new": "Chz & Corn Spring Rolls"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "1bb4b1e3-6504-43db-b050-22077755382c",
-   "column": "display_name",
-   "old": null,
-   "new": "Blackcruent Mojito 300ML"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "1e82a823-0e7a-411f-a50d-4da46aad656c",
-   "column": "display_name",
-   "old": null,
-   "new": "Double Masala Chz Maggi"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "1ee7d137-2ce2-4937-8c4b-a02ba88e8b34",
-   "column": "display_name",
-   "old": null,
-   "new": "Peri Peri Veg Pizza Full"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "266d8f5d-a984-404f-9f32-0bd8e6ea561b",
-   "column": "display_name",
-   "old": null,
-   "new": "BH Spl Chicken Biryani"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "28e06784-9044-4b4e-8962-7ba8da466501",
-   "column": "display_name",
-   "old": null,
-   "new": "D'Lites Bavarian Choco"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "2d9b94d5-283f-46a6-9ac2-a43a95d3d033",
-   "column": "display_name",
-   "old": null,
-   "new": "D'Lites Bavarian Choco"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "35ff1d28-5cb7-4aad-b56d-c65ab93993f4",
-   "column": "display_name",
-   "old": null,
-   "new": "Fried Rice Chilly Noodle"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "376cc8f5-a057-478f-ba1d-485176b8e9ed",
-   "column": "display_name",
-   "old": null,
-   "new": "Single Choco Croissant"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "38558187-e607-4ab9-800b-afdbc5a7d327",
-   "column": "display_name",
-   "old": null,
-   "new": "Aloo Puri Chana w/ Raita"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "38675892-34e9-4c63-998a-e45165a8a2b5",
-   "column": "display_name",
-   "old": null,
-   "new": "Handi Chicken 3pc + Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "3ba0a07d-3c0b-4129-aae6-b1c3e10407c2",
-   "column": "display_name",
-   "old": null,
-   "new": "Chana Bhutara / PURI 2PC"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "3d650e15-57b5-4cd6-ba0d-48cdcb519778",
-   "column": "display_name",
-   "old": null,
-   "new": "Farm House Pizza 10-inch"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "45110fe5-486c-47df-8a0a-23035a7bba6a",
-   "column": "display_name",
-   "old": null,
-   "new": "Spicy Chz Corn Sandwich"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "4a185324-55e6-4e5d-9d5a-e4f4d3c3e59f",
-   "column": "display_name",
-   "old": null,
-   "new": "Roasted Almond"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "4e851358-ecbc-4187-a577-d122cfe54213",
-   "column": "display_name",
-   "old": null,
-   "new": "Rara Chicken 3 pc + Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "53e815c1-9edd-410f-91eb-8ee4334f86b8",
-   "column": "display_name",
-   "old": null,
-   "new": "Hungry Panda pizza"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "55df5fa2-5f17-4e31-a5d4-44938bb7a84e",
-   "column": "display_name",
-   "old": null,
-   "new": "Caramel Cappuccino 200ML"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "61de2c17-2b80-47a8-ac39-a00efa407e30",
-   "column": "display_name",
-   "old": null,
-   "new": "Roasted Almond"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "6a673380-0d93-4237-909f-b46d714e1a13",
-   "column": "display_name",
-   "old": null,
-   "new": "Corn & Cheese Quesadilla"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "6b3e39a4-93c1-4d5b-9069-caac9e395324",
-   "column": "display_name",
-   "old": null,
-   "new": "Roasted Almond"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "70c47e0c-327f-4376-b089-6ee1cdc7d4dc",
-   "column": "display_name",
-   "old": null,
-   "new": "Porotta+Kadala/Veg Curry"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "719c28ad-99cc-43fc-ab2b-db3708076ec9",
-   "column": "display_name",
-   "old": null,
-   "new": "Green Apple Mojito 300ML"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "73bd04f5-c468-4c7c-a89d-274edadb1c80",
-   "column": "display_name",
-   "old": null,
-   "new": "Toasty Garlic Bread"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "7789bf44-fb0e-4ca9-ac6d-33114b827e34",
-   "column": "display_name",
-   "old": null,
-   "new": "Deluxe Veg Pizza 10-inch"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "821cd4c3-afa2-44c6-b3d2-05d591e1bdfc",
-   "column": "display_name",
-   "old": null,
-   "new": "Plain parantha w/ pickle"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "888a5e9c-cf4a-4870-9a49-1b1e261d243e",
-   "column": "display_name",
-   "old": null,
-   "new": "The Paneer Burger"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "8cd6823c-5778-430b-b06e-75ce38be0a94",
-   "column": "display_name",
-   "old": null,
-   "new": "Pakka Decker Burger"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "908420f8-853e-487f-ae02-5101c2909202",
-   "column": "display_name",
-   "old": null,
-   "new": "Sweet Corn Pizza 10-inch"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "9649a313-55df-47d7-9310-19776bce557a",
-   "column": "display_name",
-   "old": null,
-   "new": "Choco Ice Cream Scoops"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "9e56abed-61fb-4ff2-bd53-aca438f4ce03",
-   "column": "display_name",
-   "old": null,
-   "new": "Spl Lemon Kadai Paneer"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "a8be63f6-4e25-4933-a9e9-cce174a5e0fe",
-   "column": "display_name",
-   "old": null,
-   "new": "Chilli Garlic Loaded"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "aa23529e-ba6c-49bb-bd95-da32159c5fcc",
-   "column": "display_name",
-   "old": null,
-   "new": "Black Mutton+Butter Naan"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "b3673d2f-cc15-4458-a25b-c8251001accd",
-   "column": "display_name",
-   "old": null,
-   "new": "D'Lites Bavarian Choco"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "b57d590a-b972-4b80-8da5-6b1c257a8c53",
-   "column": "display_name",
-   "old": null,
-   "new": "Roasted Almond"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "b79b138d-61e5-459a-acf0-887259289685",
-   "column": "display_name",
-   "old": null,
-   "new": "Veg Grilled Sandwich"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "c0c14142-f777-429b-97bb-7d48d73ab949",
-   "column": "display_name",
-   "old": null,
-   "new": "Aloo Puri Chana w/ Raita"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "c287ca73-dce4-4245-8b1b-a582fe5b40c8",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer Makhni Pizza Full"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "c628e5e0-1539-4505-a516-37952fed297d",
-   "column": "display_name",
-   "old": null,
-   "new": "Chz Chilly + Fried Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "c751d447-c13c-481b-9ffb-8ec4b004c050",
-   "column": "display_name",
-   "old": null,
-   "new": "BH Spl Chicken Biryani"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "c97a6f2e-eb9c-4961-bc62-8301f41e832b",
-   "column": "display_name",
-   "old": null,
-   "new": "D'Lites Bavarian Choco"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "dccfe0a0-2ad1-47ae-b2ec-c0ebca2b3e68",
-   "column": "display_name",
-   "old": null,
-   "new": "BH Mughali Chkn Biryani"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "e17e878d-2478-49a1-8449-0910a56cb866",
-   "column": "display_name",
-   "old": null,
-   "new": "Roasted Almond"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "e338cb76-464d-4aeb-954b-7f9cdc3c4840",
-   "column": "display_name",
-   "old": null,
-   "new": "Porotta+Kadala/Veg Curry"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "e41555cf-f779-43d7-aff8-c578b7352b90",
-   "column": "display_name",
-   "old": null,
-   "new": "Refreshing Mojito"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "efac7e19-74e0-4531-ad84-0e0ce21b51ed",
-   "column": "display_name",
-   "old": null,
-   "new": "Gooey Fudgy Sundae"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "f50682b3-d19a-4bb1-a8ba-8c643262a3d8",
-   "column": "display_name",
-   "old": null,
-   "new": "Hungry Panda pizza"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "fa8d612e-a12f-401b-98b5-46bb2fb80045",
-   "column": "display_name",
-   "old": null,
-   "new": "D'Lites Bavarian Choco"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "fc8ecd6e-b07e-4663-866e-7d77f07e4387",
-   "column": "display_name",
-   "old": null,
-   "new": "Roasted Almond"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "fd69d607-78a3-4a1c-837a-fd28b69e87ac",
-   "column": "display_name",
-   "old": null,
-   "new": "Supreme Veg Pizza 8-inch"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "fef58ea6-990d-49ed-9f1e-869d590a666d",
-   "column": "display_name",
-   "old": null,
-   "new": "Fried Rice+Paneer Chilly"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "0bcc62a9-39f1-408f-a575-3d154858b596",
-   "column": "display_name",
-   "old": null,
-   "new": "Garlic Chilli"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "0bdcff1b-a65f-4fab-93c2-b204ad39fb08",
-   "column": "display_name",
-   "old": null,
-   "new": "BH Chicken Lollipop"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "0dbe073b-4428-4eff-87a1-ba748dad024a",
-   "column": "display_name",
-   "old": null,
-   "new": "Chilly Garlic Ndls - Egg"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "0ed7032a-3fda-45fc-bf6f-f4c7a6682c6a",
-   "column": "display_name",
-   "old": null,
-   "new": "Butterscotch"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "13e2d5ed-c1c7-4877-bc78-ca16ad924a7e",
-   "column": "display_name",
-   "old": null,
-   "new": "BH Chicken Lollipop"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "1956fcb4-b6de-45ac-b024-90e2f4f6484d",
-   "column": "display_name",
-   "old": null,
-   "new": "Masala Chicken + Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "1e249f4d-0db2-4272-a753-10abdbea143b",
-   "column": "display_name",
-   "old": null,
-   "new": "Tutti Frutti"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "1f0f1509-2c05-4d4b-9335-0ab49583cff4",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer Gravy 120gm"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "22ce8cb0-c5bd-4fa0-9a68-0050a3daa0b3",
-   "column": "display_name",
-   "old": null,
-   "new": "The Great India Soda"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "26e77bd0-0e8e-4139-9bd7-78e185a95d6a",
-   "column": "display_name",
-   "old": null,
-   "new": "Pappy Paneer Pizza"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "284643e6-b6d6-4b35-90dd-1c27aea9ea78",
-   "column": "display_name",
-   "old": null,
-   "new": "Peri Peri Veg Pizza"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "2e2fd203-4ea9-446e-9d75-6a4e95a94090",
-   "column": "display_name",
-   "old": null,
-   "new": "Butterscotch 1 Scoop"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "3109399f-fea5-4624-9bc0-884487667fa0",
-   "column": "display_name",
-   "old": null,
-   "new": "Veggie Burger w/ Cheese"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "36177b97-ef62-41ed-a2d1-881e4efaf2b2",
-   "column": "display_name",
-   "old": null,
-   "new": "Manchurian/Fried Combo"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "38636cdc-ac1a-4b8c-b18c-05bcbd8418f9",
-   "column": "display_name",
-   "old": null,
-   "new": "Hungry Panda Delight"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "3a4ba4b6-1bae-4481-b5a9-82e02a32cc26",
-   "column": "display_name",
-   "old": null,
-   "new": "Tutti Frutti 2 Scoops"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "493d4a7a-3055-4e59-a907-6a8bff673d6f",
-   "column": "display_name",
-   "old": null,
-   "new": "Classic COLD Coffee"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "4b83b30a-dd10-42be-ada8-96911dc5608d",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer Makhni Pizza"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "510cda8c-f93f-4639-aae6-5e748df0af18",
-   "column": "display_name",
-   "old": null,
-   "new": "Fresh Very Strawberry"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "5a534104-5fc7-4cd2-97e8-d399c0898a8e",
-   "column": "display_name",
-   "old": null,
-   "new": "Veggie Burger"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "5d37c56d-94fe-4f9e-a12d-923b3b2b4c9d",
-   "column": "display_name",
-   "old": null,
-   "new": "Classic New Cheesecake"
+   "new": "Veggie Chilli Garlic"
   },
   {
    "rule": "display_name",
@@ -9293,426 +9910,10 @@
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "69dc942e-c5da-4d9d-aeb9-35e026a93d71",
+   "id": "61de2c17-2b80-47a8-ac39-a00efa407e30",
    "column": "display_name",
    "old": null,
-   "new": "Veggie Burger"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "6e582246-8137-4c03-a1c2-aba2e8d80701",
-   "column": "display_name",
-   "old": null,
-   "new": "Aatta Naan With Nutri"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "7230eaa5-2ed9-4623-9dd3-477ca023085a",
-   "column": "display_name",
-   "old": null,
-   "new": "Schezwan Chz Paneer Dosa"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "750ee455-a917-4048-a9e0-f3ff819d88fc",
-   "column": "display_name",
-   "old": null,
-   "new": "Haryali Chz Paneer Tikka"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "79190f88-4cf7-4d30-b80f-09767c8c611e",
-   "column": "display_name",
-   "old": null,
-   "new": "Fresh Very Strawberry"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "7bb54296-1d4c-4cb5-b206-5082bade312f",
-   "column": "display_name",
-   "old": null,
-   "new": "Fresh Very Strawberry"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "7d0c337c-6868-4cbd-a3db-7646b05a6e8a",
-   "column": "display_name",
-   "old": null,
-   "new": "Hungry Panda Delight"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "8458ab0e-5c34-4a9b-8d90-04f70c7e6086",
-   "column": "display_name",
-   "old": null,
-   "new": "BLUE Curacao Mojito"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "87078ec1-9bc0-41ae-800c-b99a11ba4873",
-   "column": "display_name",
-   "old": null,
-   "new": "Vanilla Crazy Coffee"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "89ed82a5-76d1-479c-ac1f-728e454da8c2",
-   "column": "display_name",
-   "old": null,
-   "new": "Strawberry ICED TEA"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "8c85e0a5-198c-4dcc-89b2-f364d7c62205",
-   "column": "display_name",
-   "old": null,
-   "new": "Chkn Tikka Butter Masala"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "8e684411-c13f-44e1-96fa-51de8f455e11",
-   "column": "display_name",
-   "old": null,
-   "new": "Supreme Veg Pizza"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "8fb7ce6f-b220-444c-bf95-652b974fb8c5",
-   "column": "display_name",
-   "old": null,
-   "new": "Ultimate Veg Burger"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "966aa162-0320-4e53-9ce3-ab0cd8072b42",
-   "column": "display_name",
-   "old": null,
-   "new": "Hungry Panda Delight"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "9b2a360a-0d85-4b39-89d3-847480ea14f4",
-   "column": "display_name",
-   "old": null,
-   "new": "Fresh Very Strawberry"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "9d566534-3e4d-4a4d-9167-d4ead70621e9",
-   "column": "display_name",
-   "old": null,
-   "new": "Lemon MINT ICED TEA"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "aaa1f941-aa0e-4d0b-862f-bb89ac53b3ca",
-   "column": "display_name",
-   "old": null,
-   "new": "Smoked Chkn Garlic Bread"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "ad301948-44e3-4392-af96-c52d3ae7ba0a",
-   "column": "display_name",
-   "old": null,
-   "new": "Gobi Naan With Channa"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "aec2fbcf-05e8-4c63-b2c7-14696b1e1cc0",
-   "column": "display_name",
-   "old": null,
-   "new": "Nutella Butter Shake"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "b5372477-a7c3-408d-b44f-e14f8273b185",
-   "column": "display_name",
-   "old": null,
-   "new": "Gobi Naan With Paneer"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "b9668962-2999-42ab-9c4a-464e3a6294ee",
-   "column": "display_name",
-   "old": null,
-   "new": "Fresh Very Strawberry"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "c1bc47c9-654a-4259-bccd-ca604e6b0bed",
-   "column": "display_name",
-   "old": null,
-   "new": "Manchurian/Fried Combo"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "c711ff92-5297-4cde-bd72-98f0a0da157f",
-   "column": "display_name",
-   "old": null,
-   "new": "Chkn Tangri Masala Curry"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "c8ba374a-bcbb-40ca-a882-87f51324681c",
-   "column": "display_name",
-   "old": null,
-   "new": "Chilly Garlic Ndls - Veg"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "cb7dd231-4587-4dc7-a93a-e5273db39d48",
-   "column": "display_name",
-   "old": null,
-   "new": "Green Masala Paratha"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "d5df84cf-6e02-4c57-9e3a-400017877918",
-   "column": "display_name",
-   "old": null,
-   "new": "Manchurian/Fried Combo"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "de2d0e47-1a41-4e3f-ab6d-354efea4bfc0",
-   "column": "display_name",
-   "old": null,
-   "new": "Fresh Very Strawberry"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "e0006f3d-e3ef-4633-a118-8201fb535693",
-   "column": "display_name",
-   "old": null,
-   "new": "Fresh Very Strawberry"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "e330ff17-19d2-46eb-9f4d-01b7667d2a28",
-   "column": "display_name",
-   "old": null,
-   "new": "Onion Garlic Bread"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "e80e5ed3-0e10-42b4-b13b-22a5eea2eed8",
-   "column": "display_name",
-   "old": null,
-   "new": "Irani Chaap Plain Naan"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "eb19b180-a739-4abb-a8e2-896f12a4ac09",
-   "column": "display_name",
-   "old": null,
-   "new": "Malai Chaap Plain Naan"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "ec0c4154-f86e-41cf-99d9-66b16034b97f",
-   "column": "display_name",
-   "old": null,
-   "new": "Manchurian/Fried Combo"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "f3536378-728c-46fd-8009-65a817f80ee9",
-   "column": "display_name",
-   "old": null,
-   "new": "Aatta Naan With Chaap"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "f3d2fd40-bce0-4b61-b815-803944d48a64",
-   "column": "display_name",
-   "old": null,
-   "new": "Tandoori Chk Biryani"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "f8e32e5f-2f3b-41de-b305-c9e819a8fbaa",
-   "column": "display_name",
-   "old": null,
-   "new": "Punjabi Naan"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "fd4a7b15-f5a2-46ed-9f69-930b6572e20a",
-   "column": "display_name",
-   "old": null,
-   "new": "Chz Stuffed Paneer Tikka"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "ff4024fd-4b57-4561-b20d-acd0b81325a1",
-   "column": "display_name",
-   "old": null,
-   "new": "American Nut 1 Scoop"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "ff9bf12e-0346-4632-a535-15e34c1912fe",
-   "column": "display_name",
-   "old": null,
-   "new": "Veggie Burger w/ Chz"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "020d1f5a-0f51-47b8-87ba-217627333114",
-   "column": "display_name",
-   "old": null,
-   "new": "Portobello Sandwich"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "0455d364-cdac-485b-b6de-e5b7290ff958",
-   "column": "display_name",
-   "old": null,
-   "new": "Dry Sprinkled V Crispers"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "074ba1cf-57ee-4fdf-a121-c94e4752e9c4",
-   "column": "display_name",
-   "old": null,
-   "new": "Samosa Pizza/Jalapen"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "10acece6-eceb-45e6-9ff6-fa31d00e58ff",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer Burger + Fries"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "1af50963-bdd1-49fb-8435-1b1ca18f9f31",
-   "column": "display_name",
-   "old": null,
-   "new": "Fried Chilly"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "274985e4-d81e-4e03-87d3-92a6a4e046c6",
-   "column": "display_name",
-   "old": null,
-   "new": "Mix Sauce Pasta"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "2b2886c5-9ec1-44ce-b5b0-3770749b2c9d",
-   "column": "display_name",
-   "old": null,
-   "new": "Veg Momos Steamed/Fry"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "35dd307e-1fe9-4532-a18b-a5e37abc805a",
-   "column": "display_name",
-   "old": null,
-   "new": "Masala Tikka Sandwich"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "3761a5ed-8162-48cf-a3ee-42a14c3bc76e",
-   "column": "display_name",
-   "old": null,
-   "new": "Loaded Cheesy Fries"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "38f356ee-5d41-4d97-b7bb-20e7b0b08f57",
-   "column": "display_name",
-   "old": null,
-   "new": "Fried Chilly"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "3d548062-7698-4a7c-90a6-552f16cafd54",
-   "column": "display_name",
-   "old": null,
-   "new": "Pappy Paneer 10-inch"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "430552a6-c8d9-4ff0-827c-debe63ebacc8",
-   "column": "display_name",
-   "old": null,
-   "new": "Hazelnut Crazy Coffee"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "449a7a19-73fe-4079-b4aa-0dd576230ede",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer in Sweet Sauce"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "52bf539a-13d0-471b-8c7b-84a811b5f71f",
-   "column": "display_name",
-   "old": null,
-   "new": "Tealogy Special CHAI"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "5e665a6e-257c-4333-8bf7-cd809ec18697",
-   "column": "display_name",
-   "old": null,
-   "new": "Black Currant"
+   "new": "Roasted Almond"
   },
   {
    "rule": "display_name",
@@ -9733,6 +9934,46 @@
   {
    "rule": "display_name",
    "table": "menu_items",
+   "id": "69dc942e-c5da-4d9d-aeb9-35e026a93d71",
+   "column": "display_name",
+   "old": null,
+   "new": "Veggie Burger"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "6a673380-0d93-4237-909f-b46d714e1a13",
+   "column": "display_name",
+   "old": null,
+   "new": "Corn & Cheese Quesadilla"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "6b3e39a4-93c1-4d5b-9069-caac9e395324",
+   "column": "display_name",
+   "old": null,
+   "new": "Roasted Almond"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "6cdab03c-09a5-4fce-abdc-340981ff662e",
+   "column": "display_name",
+   "old": null,
+   "new": "Café Americano Standard"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "6d62565f-3353-4854-8633-537328b9ee2b",
+   "column": "display_name",
+   "old": null,
+   "new": "Crispy Corn Tandoori"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
    "id": "6e05fa0f-5671-423f-bf60-b16f559f5adb",
    "column": "display_name",
    "old": null,
@@ -9741,298 +9982,202 @@
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "80e4e8ef-aee6-4311-9dfc-992c472b331b",
+   "id": "6e582246-8137-4c03-a1c2-aba2e8d80701",
    "column": "display_name",
    "old": null,
-   "new": "Tealogy Spl CHAI 100ML"
+   "new": "Aatta Naan With Nutri"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "8690d3ca-34a3-411b-b2b0-38847429886a",
+   "id": "7025d64c-1a0f-4a05-ba1e-342d30218f07",
    "column": "display_name",
    "old": null,
-   "new": "Karahi Chicken + Rice"
+   "new": "Paneer Butter Naan"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "8d0aeb8e-9429-471d-bda4-974b5de2b983",
+   "id": "709cbc35-c0a2-4622-9e73-c5f6d98e3ce9",
    "column": "display_name",
    "old": null,
-   "new": "Butter Chicken + Rice"
+   "new": "Peanut Butter w/ Banana"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "944d5bc4-08e4-441a-a3d3-eacc0e0bf5d6",
+   "id": "70c47e0c-327f-4376-b089-6ee1cdc7d4dc",
    "column": "display_name",
    "old": null,
-   "new": "Pan Ice Cream"
+   "new": "Porotta+Kadala/Veg Curry"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "99ce4e6a-d33f-425c-a063-215c1618f54b",
+   "id": "712e730f-8149-46ee-9895-52acc3deb085",
    "column": "display_name",
    "old": null,
-   "new": "Kaju Kishmish"
+   "new": "Deluxe Veg Pizza 8-inch"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "a65a9853-b18d-45f6-8903-679685809fec",
+   "id": "719c28ad-99cc-43fc-ab2b-db3708076ec9",
    "column": "display_name",
    "old": null,
-   "new": "CK Tikka Butter Masala"
+   "new": "Green Apple Mojito 300ML"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "b5315028-7f9c-4ea8-964c-f1a3cbcabe37",
+   "id": "71b449f8-ec33-492d-85e1-a5e489248f34",
    "column": "display_name",
    "old": null,
-   "new": "Idiyappam+Kadala/Veg."
+   "new": "Flavoured Hot Choco"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "ba3266ab-bd09-4ed4-b0fd-718498aec415",
+   "id": "71e0eb8d-d698-4fbe-b6dd-06ee441f0e4b",
    "column": "display_name",
    "old": null,
-   "new": "Cookie Cream Sundae"
+   "new": "Paneer Makhani 10-inch"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "bca6eab3-e877-4992-bf9d-6efae76715e7",
+   "id": "7230eaa5-2ed9-4623-9dd3-477ca023085a",
    "column": "display_name",
    "old": null,
-   "new": "Loaded Chz Fries"
+   "new": "Schezwan Chz Paneer Dosa"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "bd108887-c5a9-4f18-8423-764f957e06bd",
+   "id": "72584feb-d10d-4a22-8a57-57be84702cf5",
    "column": "display_name",
    "old": null,
-   "new": "Black Currant 2 Scoops"
+   "new": "B/less + Chk Fried R"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "cb8943bd-7beb-4a76-927f-15e7e04b448d",
+   "id": "729ad5b8-c633-4eff-9ea2-14455390c3cc",
    "column": "display_name",
    "old": null,
-   "new": "Cheese Burger + Fries"
+   "new": "Macaroni w/ White Sauce"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "ce7dddb7-9df1-4673-bb88-d124e5a05904",
+   "id": "735c406a-f3d1-4dc4-b204-387a988bfd8c",
    "column": "display_name",
    "old": null,
-   "new": "Vegitable Sooji Cakes"
+   "new": "Fried Rice Chz Combo"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "d07a808f-c970-404e-80e4-5e9dca9c3cff",
+   "id": "73bd04f5-c468-4c7c-a89d-274edadb1c80",
    "column": "display_name",
    "old": null,
-   "new": "Masala Chaap Plain Naan"
+   "new": "Toasty Garlic Bread"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "d1f0a508-b8c7-43cf-9507-1252837f24a0",
+   "id": "74cd3392-0c23-477c-8976-dbcc020e2767",
    "column": "display_name",
    "old": null,
-   "new": "Aatta Naan With Paneer"
+   "new": "Thali"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "d2172007-262e-4803-afd9-a30b0d2945ab",
+   "id": "74fd2a7a-46e7-4707-b3ff-d8eae6f56406",
    "column": "display_name",
    "old": null,
-   "new": "Pudina Chaap Plain Naan"
+   "new": "Fully Garlic Bread"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "d700fef0-2e12-43af-991a-906c1a37a94c",
+   "id": "750ee455-a917-4048-a9e0-f3ff819d88fc",
    "column": "display_name",
    "old": null,
-   "new": "Veggie Rice in Sauce"
+   "new": "Haryali Chz Paneer Tikka"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "d9b54197-cc34-40fb-aa97-4bbbfd7a12f0",
+   "id": "7535aae6-4503-46c8-af10-d5134a134a2b",
    "column": "display_name",
    "old": null,
-   "new": "Achari Chaap Plain Naan"
+   "new": "Chilly Chicken Boneless"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "ded3baf2-bb5f-4913-a035-8a6fea37f39c",
+   "id": "753a371d-4ece-47ff-b7ba-ea720ed30618",
    "column": "display_name",
    "old": null,
-   "new": "Kaju Kishmish 2 Scoops"
+   "new": "1pc, Without Butter"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "e9f5c9b2-60be-4202-9d55-7e4f7b3bfc85",
+   "id": "75c85371-45c0-4a66-b491-3b3f8f07d720",
    "column": "display_name",
    "old": null,
-   "new": "Pan Ice Cream 1 Scoop"
+   "new": "Stuffed Parantha"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "eb69809b-7478-4bc4-934c-ae5956376ffe",
+   "id": "776ee355-8453-441b-9eaa-c941d27ed1eb",
    "column": "display_name",
    "old": null,
-   "new": "Poori / Kulcha Channa"
+   "new": "Ndls+Chilli Potato+Fries"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "ed829430-3196-4fd1-b886-8d7eb6cfc7b9",
+   "id": "7789bf44-fb0e-4ca9-ac6d-33114b827e34",
    "column": "display_name",
    "old": null,
-   "new": "Flavoured Rice Tomato"
+   "new": "Deluxe Veg Pizza 10-inch"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "efd0c654-5ce1-4f70-9b01-133e7d314767",
+   "id": "78af021e-72a2-4fa4-aa31-80ceb0dbbc7d",
    "column": "display_name",
    "old": null,
-   "new": "Cheese & Corn Pizza"
+   "new": "Chilli Chz Mushrm"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "f2fa4366-fb03-44df-9dc1-31c7bf339fe5",
+   "id": "78c122d8-2b6b-4eb7-8bcc-6fcd8da852d2",
    "column": "display_name",
    "old": null,
-   "new": "Portobello Sandwich"
+   "new": "Vanilla/Hazelnut/Carame."
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "07b3beda-a5cb-4c75-af4b-28bfcafa0dbf",
+   "id": "79190f88-4cf7-4d30-b80f-09767c8c611e",
    "column": "display_name",
    "old": null,
-   "new": "BH Fry Chkn Biryani"
+   "new": "Fresh Very Strawberry"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "082e1459-6951-4f6a-96b5-8b226688f6d8",
+   "id": "799a5921-9daf-4a0b-bd98-7d395befa1e5",
    "column": "display_name",
    "old": null,
-   "new": "RaBokki"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "18d1eef7-be9d-4148-90d6-58a49ae988e9",
-   "column": "display_name",
-   "old": null,
-   "new": "Spinach 'N' Corn Bread"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "1b2c0b26-6e8a-4c69-9cc6-ac6b3fa4f7fd",
-   "column": "display_name",
-   "old": null,
-   "new": "D'Lites Very Strawberry"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "2331c0f2-be29-431b-ae50-5dd041236e6d",
-   "column": "display_name",
-   "old": null,
-   "new": "Roasted Almond"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "2d509653-36d7-4738-a288-2933e08d8c66",
-   "column": "display_name",
-   "old": null,
-   "new": "Black Currant Sundae"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "2e278222-6158-4a5f-ba8b-c48f55dca437",
-   "column": "display_name",
-   "old": null,
-   "new": "Ndls+Honey Chilli+Momo"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "32089db6-0fdc-471a-b098-6cfff514f6c6",
-   "column": "display_name",
-   "old": null,
-   "new": "Coffee 'n' Nut"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "34b125a5-2576-47b6-a3bb-d39d805da69d",
-   "column": "display_name",
-   "old": null,
-   "new": "Veg Chicken Tikka Chaap"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "37c70f0d-0cb7-4a2c-a881-0022a3a781c4",
-   "column": "display_name",
-   "old": null,
-   "new": "D'Lites Very Strawberry"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "42757f75-de67-4077-92b4-c1c048b02043",
-   "column": "display_name",
-   "old": null,
-   "new": "Dal Makhani Paratha/Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "4c0d8150-540c-4f59-a17f-de73863ac4f5",
-   "column": "display_name",
-   "old": null,
-   "new": "Roasted Almond 2 Scoops"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "56320ae7-3cf2-45c4-bf48-2637773568b0",
-   "column": "display_name",
-   "old": null,
-   "new": "Affgani Chaap Plain Naan"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "5641f820-c734-4c17-b1ee-06eb0bab923a",
-   "column": "display_name",
-   "old": null,
-   "new": "Gourmet Hot Choco"
+   "new": "Irish Crazy Coffee"
   },
   {
    "rule": "display_name",
@@ -10041,6 +10186,142 @@
    "column": "display_name",
    "old": null,
    "new": "D'Lites Very Strawberry"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "7b056d8a-cbec-4c66-a5be-4c99533fedb1",
+   "column": "display_name",
+   "old": null,
+   "new": "Veggie Ndls in Hot Sauce"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "7bab7faa-2995-4ac7-9207-6c2e4b3033a6",
+   "column": "display_name",
+   "old": null,
+   "new": "Plain 1pc / 2pc or Vada"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "7bb54296-1d4c-4cb5-b206-5082bade312f",
+   "column": "display_name",
+   "old": null,
+   "new": "Fresh Very Strawberry"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "7bd0cd65-cb3c-4375-96de-f3ff21d084a3",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer Momos Steamed/Fry"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "7bf99f7f-831f-4825-8a39-c2d524576480",
+   "column": "display_name",
+   "old": null,
+   "new": "Veg Sandwich"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "7cfcc945-118d-49fd-8980-beed341e0e5a",
+   "column": "display_name",
+   "old": null,
+   "new": "Corn & Chz Campus Momo"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "7d0c337c-6868-4cbd-a3db-7646b05a6e8a",
+   "column": "display_name",
+   "old": null,
+   "new": "Hungry Panda Delight"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "7f442ac7-8fed-41b4-80be-ad307d4254ce",
+   "column": "display_name",
+   "old": null,
+   "new": "Spinach, Chz Sandwich"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "80326ab0-d815-4b80-96c1-2c99395f3c43",
+   "column": "display_name",
+   "old": null,
+   "new": "American Mud Pie Shake"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "808eefc3-a264-47cc-b5ed-0bc6229234a8",
+   "column": "display_name",
+   "old": null,
+   "new": "Garlic Chilli Dip"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "80e4e8ef-aee6-4311-9dfc-992c472b331b",
+   "column": "display_name",
+   "old": null,
+   "new": "Tealogy Spl Chai 100ML"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "81f3bcb6-41fd-4b64-8631-a733fad2b26f",
+   "column": "display_name",
+   "old": null,
+   "new": "Parantha Aloo, Onion"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "821cd4c3-afa2-44c6-b3d2-05d591e1bdfc",
+   "column": "display_name",
+   "old": null,
+   "new": "Plain parantha w/ pickle"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "83d0d11f-e819-4d7e-af7b-2127b9c06038",
+   "column": "display_name",
+   "old": null,
+   "new": "Methi Malai Paratha/Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "8458ab0e-5c34-4a9b-8d90-04f70c7e6086",
+   "column": "display_name",
+   "old": null,
+   "new": "Blue Curacao Mojito"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "8483d732-c5f6-4b70-afd1-462ab16a8fb6",
+   "column": "display_name",
+   "old": null,
+   "new": "Seasonal / / / / Rajmah"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "84c7009f-e6ee-4f88-918a-8fc56e18afab",
+   "column": "display_name",
+   "old": null,
+   "new": "Stuffed Parantha"
   },
   {
    "rule": "display_name",
@@ -10061,6 +10342,110 @@
   {
    "rule": "display_name",
    "table": "menu_items",
+   "id": "8690d3ca-34a3-411b-b2b0-38847429886a",
+   "column": "display_name",
+   "old": null,
+   "new": "Karahi Chicken + Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "87078ec1-9bc0-41ae-800c-b99a11ba4873",
+   "column": "display_name",
+   "old": null,
+   "new": "Vanilla Crazy Coffee"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "872d3d15-1e3f-46bf-8d5f-56f938d31cb2",
+   "column": "display_name",
+   "old": null,
+   "new": "Baked Mixed Sauce"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "888a5e9c-cf4a-4870-9a49-1b1e261d243e",
+   "column": "display_name",
+   "old": null,
+   "new": "The Paneer Burger"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "89ed82a5-76d1-479c-ac1f-728e454da8c2",
+   "column": "display_name",
+   "old": null,
+   "new": "Strawberry Iced Tea"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "8b298f53-811d-4192-b264-6c9f6e4b3414",
+   "column": "display_name",
+   "old": null,
+   "new": "Jumbo Veg / Sandwich"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "8c85e0a5-198c-4dcc-89b2-f364d7c62205",
+   "column": "display_name",
+   "old": null,
+   "new": "Chkn Tikka Butter Masala"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "8cd6823c-5778-430b-b06e-75ce38be0a94",
+   "column": "display_name",
+   "old": null,
+   "new": "Pakka Decker Burger"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "8d0aeb8e-9429-471d-bda4-974b5de2b983",
+   "column": "display_name",
+   "old": null,
+   "new": "Butter Chicken + Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "8d27568a-2f1d-4bba-85e7-e8a9c367ac45",
+   "column": "display_name",
+   "old": null,
+   "new": "Handi Chicken + Roti"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "8e684411-c13f-44e1-96fa-51de8f455e11",
+   "column": "display_name",
+   "old": null,
+   "new": "Supreme Veg Pizza"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "8fb7ce6f-b220-444c-bf95-652b974fb8c5",
+   "column": "display_name",
+   "old": null,
+   "new": "Ultimate Veg Burger"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "908420f8-853e-487f-ae02-5101c2909202",
+   "column": "display_name",
+   "old": null,
+   "new": "Sweet Corn Pizza 10-inch"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
    "id": "9084f129-31b1-43bc-9fef-9df31726f8b7",
    "column": "display_name",
    "old": null,
@@ -10077,6 +10462,230 @@
   {
    "rule": "display_name",
    "table": "menu_items",
+   "id": "931b2ba8-c8f2-478c-bba6-304f6c587cd6",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer Gravy"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "93a0afe6-4810-4a37-a50c-066aeee10af0",
+   "column": "display_name",
+   "old": null,
+   "new": "BH Egg Chkn Fried Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "944d5bc4-08e4-441a-a3d3-eacc0e0bf5d6",
+   "column": "display_name",
+   "old": null,
+   "new": "Pan Ice Cream"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "94be8d64-3694-481c-8ab5-a1caa9ad55d9",
+   "column": "display_name",
+   "old": null,
+   "new": "Onion & Capsicum 10-inch"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "95b9d7e9-b896-41ae-936b-9ec09db868df",
+   "column": "display_name",
+   "old": null,
+   "new": "Tawa Chicken 3pc + Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "95f3aa8f-41bf-4ad9-a7b2-5628880197de",
+   "column": "display_name",
+   "old": null,
+   "new": "Hot Ndls Chilli Paneer"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "9649a313-55df-47d7-9310-19776bce557a",
+   "column": "display_name",
+   "old": null,
+   "new": "Choco Ice Cream Scoops"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "966aa162-0320-4e53-9ce3-ab0cd8072b42",
+   "column": "display_name",
+   "old": null,
+   "new": "Hungry Panda Delight"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "97b6855c-5061-49cd-a3b4-46afd46feb9a",
+   "column": "display_name",
+   "old": null,
+   "new": "Belgian Choco Krusher"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "98372646-65fe-451d-9a7d-256b6f5b2241",
+   "column": "display_name",
+   "old": null,
+   "new": "Ice Cream Scoop Choco"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "98b0f774-4754-4515-8ed2-a1884408999d",
+   "column": "display_name",
+   "old": null,
+   "new": "Basant Fruit Ice Cream"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "99b20e85-80f8-4427-8894-a7e470df04e4",
+   "column": "display_name",
+   "old": null,
+   "new": "Chilli Garlic Ndls"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "99c46eb8-b7b3-4af8-9e9e-1e149db206ed",
+   "column": "display_name",
+   "old": null,
+   "new": "Channa Samosa + Chutney"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "99ce4e6a-d33f-425c-a063-215c1618f54b",
+   "column": "display_name",
+   "old": null,
+   "new": "Kaju Kishmish"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "99dd74d4-ed6d-421a-b69a-c8a46b0c38ff",
+   "column": "display_name",
+   "old": null,
+   "new": "Corn Capsicum 10-inch"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "99f875d4-e119-42e9-b639-1e51ce3c0bbc",
+   "column": "display_name",
+   "old": null,
+   "new": "4pc Veg Momo+Coke+Moburg"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "9ac06427-1498-4267-b3a4-5bbbd7320fb8",
+   "column": "display_name",
+   "old": null,
+   "new": "Masala Chicken + Roti"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "9b2a360a-0d85-4b39-89d3-847480ea14f4",
+   "column": "display_name",
+   "old": null,
+   "new": "Fresh Very Strawberry"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "9ba5cc10-b489-42dc-b8f9-11c306fcedbe",
+   "column": "display_name",
+   "old": null,
+   "new": "Channa Samosa + Chutney"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "9be4fc82-9430-44b6-9675-59e0955b7ec5",
+   "column": "display_name",
+   "old": null,
+   "new": "Corn Tomato Pizza"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "9bfc5698-99ac-432a-80d3-50dffc1b0893",
+   "column": "display_name",
+   "old": null,
+   "new": "Pop Corn Ice Cream"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "9cbdd3eb-5450-48ea-9974-b5a65a309d4b",
+   "column": "display_name",
+   "old": null,
+   "new": "Chinese Combo"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "9d32234f-ab15-46d0-82e3-19dade58eb91",
+   "column": "display_name",
+   "old": null,
+   "new": "Double Cheese Margherita"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "9d566534-3e4d-4a4d-9167-d4ead70621e9",
+   "column": "display_name",
+   "old": null,
+   "new": "Lemon Mint Iced Tea"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "9e4f9ee4-46b5-4833-94b3-1b1326a85849",
+   "column": "display_name",
+   "old": null,
+   "new": "Veg Platter"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "9e56abed-61fb-4ff2-bd53-aca438f4ce03",
+   "column": "display_name",
+   "old": null,
+   "new": "Spl Lemon Kadai Paneer"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "9f05c472-5be5-4e1e-ba62-7a9681f07ad6",
+   "column": "display_name",
+   "old": null,
+   "new": "Crispy Chkn Chaap Style"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "9f9128ab-466d-444a-b603-ec95e16c7e69",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer+Mushrm Bread"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
    "id": "9f97ee49-6cc7-4025-9dd2-55890696e4bf",
    "column": "display_name",
    "old": null,
@@ -10085,10 +10694,50 @@
   {
    "rule": "display_name",
    "table": "menu_items",
+   "id": "a4166e8e-bdbb-4941-8807-bc0242de9d82",
+   "column": "display_name",
+   "old": null,
+   "new": "Fried Rice Combo"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "a461bad9-f858-482c-b1c0-b8464198e1c3",
+   "column": "display_name",
+   "old": null,
+   "new": "Apple Carrot Lemonade"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "a586adc3-4e39-4e92-8a34-6b18244133c9",
+   "column": "display_name",
+   "old": null,
+   "new": "Double Decker Sandwi"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
    "id": "a64c4973-c5c6-4785-8ee9-d0ff764803b1",
    "column": "display_name",
    "old": null,
    "new": "Peri Peri Cheesy Fries"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "a65a9853-b18d-45f6-8903-679685809fec",
+   "column": "display_name",
+   "old": null,
+   "new": "CK Tikka Butter Masala"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "a78917ec-383a-40ff-9d47-d9d2cfff417d",
+   "column": "display_name",
+   "old": null,
+   "new": "Hazelnut Cold Boba"
   },
   {
    "rule": "display_name",
@@ -10109,386 +10758,74 @@
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "af8255ef-37c8-41d6-b2c7-d2142fa6d039",
+   "id": "a7f62b49-2c46-4d3c-b4be-75a02e051e29",
    "column": "display_name",
    "old": null,
-   "new": "Ferrero Rocher"
+   "new": "Parantha Stuffed Paneer"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "bb0da9a7-0e82-4060-bca4-00b55460cd37",
+   "id": "a8be63f6-4e25-4933-a9e9-cce174a5e0fe",
    "column": "display_name",
    "old": null,
-   "new": "Ferrero Rocher 2 Scoops"
+   "new": "Chilli Garlic Loaded"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "c4324493-da42-4dd6-87b1-4805349fb6fd",
+   "id": "a9d7eeec-0faa-4096-a2a8-1c2806f2242e",
    "column": "display_name",
    "old": null,
-   "new": "Delhi Ka Mash Hoor Soda"
+   "new": "Ndls + Mushroom Chilly"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "c5d47bcc-6e56-4c6a-9922-468d2dd40633",
+   "id": "aa0896ba-bfb5-4d66-946f-e7c10edaadbc",
    "column": "display_name",
    "old": null,
-   "new": "Paneer Makhani Pizza"
+   "new": "Fresh Nitrogen Sundae"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "cc1686e9-eb59-44fb-887f-b0484f300734",
+   "id": "aa23529e-ba6c-49bb-bd95-da32159c5fcc",
    "column": "display_name",
    "old": null,
-   "new": "Coffee 'n' Nut 1 Scoop"
+   "new": "Black Mutton+Butter Naan"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "d29f1ef8-d2a4-4045-b226-80adcfa7ce79",
+   "id": "aa4cac64-5d40-460d-b12c-22181c89271e",
    "column": "display_name",
    "old": null,
-   "new": "Amritsari Green Kulcha"
+   "new": "Samosa Chana Chaat"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "d81384a0-f55a-419f-99d9-408dd43ee448",
+   "id": "aa4df991-70b8-4f1c-abdd-110bf2504aba",
    "column": "display_name",
    "old": null,
-   "new": "BH Fry Chkn Biryani"
+   "new": "Deluxe Platter"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "de42b210-c8b3-490d-8b65-614fca104938",
+   "id": "aa91f4ed-5888-4dd6-bbb5-d51338606a5e",
    "column": "display_name",
    "old": null,
-   "new": "Flavoured Lemon Tomato"
+   "new": "Choco Brownie Sundae"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "e8b8f457-5a7b-473a-a046-a4c37ac0a2ee",
+   "id": "aaa1f941-aa0e-4d0b-862f-bb89ac53b3ca",
    "column": "display_name",
    "old": null,
-   "new": "Paneer Naan With Channa"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "f8b6adb3-8db0-42bf-84a6-f0f11dff500b",
-   "column": "display_name",
-   "old": null,
-   "new": "D'Lites Very Strawberry"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "fd361fde-832b-4e28-b84b-e475faf2de3d",
-   "column": "display_name",
-   "old": null,
-   "new": "D'Lites Very Strawberry"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "171397a2-f133-40a9-b96a-f35479c9db8a",
-   "column": "display_name",
-   "old": null,
-   "new": "Ndls+Chilli Potato+Momo"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "1afbb8f1-9179-4a3f-8cd0-5a2bd9438c62",
-   "column": "display_name",
-   "old": null,
-   "new": "Veg Triple Fried Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "1e263926-6269-4fbd-a4dd-115b2af44f69",
-   "column": "display_name",
-   "old": null,
-   "new": "Channa Samosa + Chutney"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "22da147b-7577-4b97-a1c9-ebe2c8864d91",
-   "column": "display_name",
-   "old": null,
-   "new": "Tandoori Plain Naan"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "32bc31a2-7a7f-4e5a-ab67-3005716beea3",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer Mint Sandwich"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "39dac082-a9f2-4b18-a929-303d0c04e396",
-   "column": "display_name",
-   "old": null,
-   "new": "Cheese & Tomato Pizza"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "3d79c31a-fef4-441c-9aa8-56dfd75f529a",
-   "column": "display_name",
-   "old": null,
-   "new": "Ndls+Honey Chilli+Pasta"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "47f61073-03a6-4b27-8ffc-513c12be6f94",
-   "column": "display_name",
-   "old": null,
-   "new": "Rajma Paratha/Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "4abc754c-d5cc-47b4-8c12-6472bc5aaaab",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer Plain Prantha"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "4cabcc26-9200-48e3-94db-37dd1231c5e4",
-   "column": "display_name",
-   "old": null,
-   "new": "Mushrm Tikka Plain Naan"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "4e9cfb89-0760-4a13-a5ed-0292ad2f06fb",
-   "column": "display_name",
-   "old": null,
-   "new": "Chz Fried Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "5867ff57-c11a-472e-90bd-61845d391af3",
-   "column": "display_name",
-   "old": null,
-   "new": "Onion & Paneer 10-inch"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "71e0eb8d-d698-4fbe-b6dd-06ee441f0e4b",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer Makhani 10-inch"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "78af021e-72a2-4fa4-aa31-80ceb0dbbc7d",
-   "column": "display_name",
-   "old": null,
-   "new": "Chilli Chz Mushrm"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "8d27568a-2f1d-4bba-85e7-e8a9c367ac45",
-   "column": "display_name",
-   "old": null,
-   "new": "Handi Chicken + Roti"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "99c46eb8-b7b3-4af8-9e9e-1e149db206ed",
-   "column": "display_name",
-   "old": null,
-   "new": "Channa Samosa + Chutney"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "9ba5cc10-b489-42dc-b8f9-11c306fcedbe",
-   "column": "display_name",
-   "old": null,
-   "new": "Channa Samosa + Chutney"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "9f9128ab-466d-444a-b603-ec95e16c7e69",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer+Mushrm Bread"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "b2976e69-e449-4762-8bae-a74785d099ea",
-   "column": "display_name",
-   "old": null,
-   "new": "5 Star Crunchy Sundae"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "bd320a28-e45c-416f-9f39-df15f6a435f6",
-   "column": "display_name",
-   "old": null,
-   "new": "Rara Chicken + Roti"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "bebfdec7-6de5-4fe5-9ebd-289cb6e5cf9b",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer Mint Sandwich"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "c0f190e1-848e-410c-b695-44108efcb972",
-   "column": "display_name",
-   "old": null,
-   "new": "Ndls+Honey Chilli+Fries"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "db1e8eec-e890-4a6a-8f41-dd24ed4b3e94",
-   "column": "display_name",
-   "old": null,
-   "new": "Veggie Sizzler Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "df5291a3-957f-4877-8372-da88f6d7f5a9",
-   "column": "display_name",
-   "old": null,
-   "new": "Channa Samosa + Chutney"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "0af6f6e8-8f63-4bd3-8e51-0e5efc44886d",
-   "column": "display_name",
-   "old": null,
-   "new": "Banana Shake Butter"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "1170f62e-4c7e-4075-a4ef-402ff18515bb",
-   "column": "display_name",
-   "old": null,
-   "new": "Ndls+Chilli Potato+Pasta"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "13cb265f-a408-4573-be51-c46419bd6069",
-   "column": "display_name",
-   "old": null,
-   "new": "Veggie Ndls in Garlic"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "1ce89e02-2562-4d13-8725-713828cc08f9",
-   "column": "display_name",
-   "old": null,
-   "new": "Chz Tomato Sliders"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "2f60f239-140a-4ebe-8429-feca9eec89a7",
-   "column": "display_name",
-   "old": null,
-   "new": "Masala Fried Chkn Bnls"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "44c55523-df82-4da3-8306-870fe2cc535c",
-   "column": "display_name",
-   "old": null,
-   "new": "Chilly Garlic Ndls Chkn"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "5da1299e-54dd-4042-b0e3-fd6f6122c56c",
-   "column": "display_name",
-   "old": null,
-   "new": "Chz & Tomato 10-inch"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "5f93a116-a438-40d6-9b59-b070aa850aad",
-   "column": "display_name",
-   "old": null,
-   "new": "Veggie Rice in Hot Sauce"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "776ee355-8453-441b-9eaa-c941d27ed1eb",
-   "column": "display_name",
-   "old": null,
-   "new": "Ndls+Chilli Potato+Fries"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "7bd0cd65-cb3c-4375-96de-f3ff21d084a3",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer Momos Steamed/Fry"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "80326ab0-d815-4b80-96c1-2c99395f3c43",
-   "column": "display_name",
-   "old": null,
-   "new": "American MUD PIE Schake"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "872d3d15-1e3f-46bf-8d5f-56f938d31cb2",
-   "column": "display_name",
-   "old": null,
-   "new": "Baked Mixed Sauce"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "9ac06427-1498-4267-b3a4-5bbbd7320fb8",
-   "column": "display_name",
-   "old": null,
-   "new": "Masala Chicken + Roti"
+   "new": "Smoked Chkn Garlic Bread"
   },
   {
    "rule": "display_name",
@@ -10509,162 +10846,58 @@
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "c341ac30-3c60-464c-b65b-8c120f00946b",
+   "id": "ad301948-44e3-4392-af96-c52d3ae7ba0a",
    "column": "display_name",
    "old": null,
-   "new": "Onion & Capsicum Pizza"
+   "new": "Gobi Naan With Channa"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "c5fe9ffd-faa0-4e5e-a9c1-33a2bea4f5ac",
+   "id": "ade6ad13-519f-4015-951a-04cd6f212667",
    "column": "display_name",
    "old": null,
-   "new": "Mix Veg+3 Roti+Salad"
+   "new": "Sweet Corn Pizza 8-inch"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "c6428bb4-f3fa-4d62-ba35-6a901bf521bc",
+   "id": "aded5b74-9621-4b53-8422-85d38b10c679",
    "column": "display_name",
    "old": null,
-   "new": "Chinese Bhel Tangy Style"
+   "new": "Double Topping 10-in"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "d059d9ee-f2e8-4514-b6b8-8d19a2931fa4",
+   "id": "aec2fbcf-05e8-4c63-b2c7-14696b1e1cc0",
    "column": "display_name",
    "old": null,
-   "new": "Crispy Chicken Spicy"
+   "new": "Nutella Butter Shake"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "d21805e6-620f-4437-8bf8-cabf94fc0946",
+   "id": "af8255ef-37c8-41d6-b2c7-d2142fa6d039",
    "column": "display_name",
    "old": null,
-   "new": "Plain Parantha"
+   "new": "Ferrero Rocher"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "de49e259-a0a9-4090-9add-7a5d983fd323",
+   "id": "b06c0766-bb5d-4507-80b4-6520d2812bb0",
    "column": "display_name",
    "old": null,
-   "new": "Baked White Sauce"
+   "new": "Tandoori Chkn Sandwich"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "00fe2c8f-1046-486d-8efc-2148ff00dcef",
+   "id": "b087b9fb-5ed2-4792-a2af-0f2d415a4407",
    "column": "display_name",
    "old": null,
-   "new": "Veg Manchurian w/ Gravy"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "0221df12-3a7f-46b0-a95f-2569a0a396a9",
-   "column": "display_name",
-   "old": null,
-   "new": "Butter Chicken + Roti"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "0541f266-5617-4b91-adb9-6f419e895329",
-   "column": "display_name",
-   "old": null,
-   "new": "Stuffed Bread Stick+DIP"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "09ccf297-2bbb-44f2-80dd-54e24c39f940",
-   "column": "display_name",
-   "old": null,
-   "new": "Single Sausage Croissant"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "1f2a6729-0495-4909-9097-bcd44cd40043",
-   "column": "display_name",
-   "old": null,
-   "new": "BH Egg Chkn Fried Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "31d439bd-7bf8-4d11-8d18-e60b5c743b16",
-   "column": "display_name",
-   "old": null,
-   "new": "Veggie Ndls in Sauce"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "3d19d7bc-bcd7-49a7-b5df-96df95b1cf20",
-   "column": "display_name",
-   "old": null,
-   "new": "Brownie Chocolate"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "40fed5bc-152e-4245-af53-e653455e5661",
-   "column": "display_name",
-   "old": null,
-   "new": "Campus Corn Chz Momo"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "44f02694-8143-40c9-a1d0-2233f9ae4cd4",
-   "column": "display_name",
-   "old": null,
-   "new": "Brownie Choco 2 Scoops"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "5ba19b63-dc08-4167-b9f1-f8f7d5e64e4e",
-   "column": "display_name",
-   "old": null,
-   "new": "Punjabi Paratha/Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "93a0afe6-4810-4a37-a50c-066aeee10af0",
-   "column": "display_name",
-   "old": null,
-   "new": "BH Egg Chkn Fried Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "94be8d64-3694-481c-8ab5-a1caa9ad55d9",
-   "column": "display_name",
-   "old": null,
-   "new": "Onion & Capsicum 10-inch"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "a4166e8e-bdbb-4941-8807-bc0242de9d82",
-   "column": "display_name",
-   "old": null,
-   "new": "Fried Rice Combo"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "aa0896ba-bfb5-4d66-946f-e7c10edaadbc",
-   "column": "display_name",
-   "old": null,
-   "new": "Fresh Nitrogen Sundae"
+   "new": "Masala Dosa / Uttapam"
   },
   {
    "rule": "display_name",
@@ -10677,98 +10910,114 @@
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "bff5c224-98f5-42a1-9602-27664bdaaec4",
+   "id": "b122522d-dc1a-4a46-bdaf-eb382ed8eb7c",
    "column": "display_name",
    "old": null,
-   "new": "Karahi Chicken + Roti"
+   "new": "Parantha Stuffed Paneer"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "f5b95496-fd53-4201-a808-e066ec61568f",
+   "id": "b2976e69-e449-4762-8bae-a74785d099ea",
    "column": "display_name",
    "old": null,
-   "new": "Chilly Chkn Bravo, Bnls"
+   "new": "5 Star Crunchy Sundae"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "2154ee41-be93-49f3-b33f-85c1c5662a98",
+   "id": "b3673d2f-cc15-4458-a25b-c8251001accd",
    "column": "display_name",
    "old": null,
-   "new": "Puttu + Kadala Curry"
+   "new": "D'Lites Bavarian Choco"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "2b3f58a7-3a1e-4571-90c3-5f75799eee7b",
+   "id": "b5315028-7f9c-4ea8-964c-f1a3cbcabe37",
    "column": "display_name",
    "old": null,
-   "new": "HOT Brownie w/ ICE Cream"
+   "new": "Idiyappam+Kadala/Veg."
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "3d5f2f58-e5e9-4fc7-bca6-c82a4a6f0dee",
+   "id": "b5372477-a7c3-408d-b44f-e14f8273b185",
    "column": "display_name",
    "old": null,
-   "new": "Dal/Channa/Karhi/Rajmah."
+   "new": "Gobi Naan With Paneer"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "4ddd3a6b-90f7-4bc5-af00-15e48af6b8e2",
+   "id": "b57d590a-b972-4b80-8da5-6b1c257a8c53",
    "column": "display_name",
    "old": null,
-   "new": "Red Velvet Chz Sundae"
+   "new": "Roasted Almond"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "709cbc35-c0a2-4622-9e73-c5f6d98e3ce9",
+   "id": "b5f1f8a8-ae66-4518-b145-c64bf2aef63f",
    "column": "display_name",
    "old": null,
-   "new": "Peanut Butter w/ Banana"
+   "new": "Veg Ndls Veg Manchurian"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "7f442ac7-8fed-41b4-80be-ad307d4254ce",
+   "id": "b658bcea-90ea-4ea8-84dd-238769e2e083",
    "column": "display_name",
    "old": null,
-   "new": "Spinach, Chz Sandwich"
+   "new": "Veggie Fried Rice Paneer"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "9bfc5698-99ac-432a-80d3-50dffc1b0893",
+   "id": "b6bf5dc2-2814-4ea2-90ee-99fe0c4881b0",
    "column": "display_name",
    "old": null,
-   "new": "Pop Corn Ice Cream"
+   "new": "Boom Boom Shake"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "9d32234f-ab15-46d0-82e3-19dade58eb91",
+   "id": "b79b138d-61e5-459a-acf0-887259289685",
    "column": "display_name",
    "old": null,
-   "new": "Double Cheese Margherita"
+   "new": "Veg Grilled Sandwich"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "aa4cac64-5d40-460d-b12c-22181c89271e",
+   "id": "b7f30ff6-07eb-48c7-ba8c-17bcd9fe08f7",
    "column": "display_name",
    "old": null,
-   "new": "Samosa Chana Chaat"
+   "new": "Farm House Pizza 8-inch"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "aa91f4ed-5888-4dd6-bbb5-d51338606a5e",
+   "id": "b9668962-2999-42ab-9c4a-464e3a6294ee",
    "column": "display_name",
    "old": null,
-   "new": "Choco Brownie Sundae"
+   "new": "Fresh Very Strawberry"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "ba3266ab-bd09-4ed4-b0fd-718498aec415",
+   "column": "display_name",
+   "old": null,
+   "new": "Cookie Cream Sundae"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "bb0da9a7-0e82-4060-bca4-00b55460cd37",
+   "column": "display_name",
+   "old": null,
+   "new": "Ferrero Rocher 2 Scoops"
   },
   {
    "rule": "display_name",
@@ -10781,10 +11030,282 @@
   {
    "rule": "display_name",
    "table": "menu_items",
+   "id": "bca6eab3-e877-4992-bf9d-6efae76715e7",
+   "column": "display_name",
+   "old": null,
+   "new": "Loaded Chz Fries"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "bce5a346-f4b4-4389-99d0-30a8b0b03671",
+   "column": "display_name",
+   "old": null,
+   "new": "Spicy Treat Pizza Slice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "bd108887-c5a9-4f18-8423-764f957e06bd",
+   "column": "display_name",
+   "old": null,
+   "new": "Black Currant 2 Scoops"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "bd320a28-e45c-416f-9f39-df15f6a435f6",
+   "column": "display_name",
+   "old": null,
+   "new": "Rara Chicken + Roti"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "bd6ddae8-8f21-4af2-9ec8-08acc7dfe0d3",
+   "column": "display_name",
+   "old": null,
+   "new": "Midnight Dark Chocolate"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "bde61be4-1922-4e98-b388-f554f4b63442",
+   "column": "display_name",
+   "old": null,
+   "new": "Chz Chilli Paneer Dosa"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "bebfdec7-6de5-4fe5-9ebd-289cb6e5cf9b",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer Mint Sandwich"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "bfdf78bd-0f65-49b9-b19d-c29b3352825c",
+   "column": "display_name",
+   "old": null,
+   "new": "Dal / / Kadhi / Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "bff5c224-98f5-42a1-9602-27664bdaaec4",
+   "column": "display_name",
+   "old": null,
+   "new": "Karahi Chicken + Roti"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c0c14142-f777-429b-97bb-7d48d73ab949",
+   "column": "display_name",
+   "old": null,
+   "new": "Aloo Puri Chana w/ Raita"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c0e6ea67-5166-4494-be99-2548ad644269",
+   "column": "display_name",
+   "old": null,
+   "new": "Flavoured Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c0f190e1-848e-410c-b695-44108efcb972",
+   "column": "display_name",
+   "old": null,
+   "new": "Ndls+Honey Chilli+Fries"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c0f21ccd-6dcb-48b8-80e6-59949558e966",
+   "column": "display_name",
+   "old": null,
+   "new": "BH Mutton Biryani"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c1bc47c9-654a-4259-bccd-ca604e6b0bed",
+   "column": "display_name",
+   "old": null,
+   "new": "Manchurian/Fried Combo"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c287ca73-dce4-4245-8b1b-a582fe5b40c8",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer Makhni Pizza Full"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c341ac30-3c60-464c-b65b-8c120f00946b",
+   "column": "display_name",
+   "old": null,
+   "new": "Onion & Capsicum Pizza"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c3425f2b-1ef5-48b2-90e9-b28c22352a24",
+   "column": "display_name",
+   "old": null,
+   "new": "4pc Chz Momo+Coke+Fries"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c3d35f69-5feb-4297-8643-906b8e65b43c",
+   "column": "display_name",
+   "old": null,
+   "new": "Jalebi 30 Rs / 100 gram"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c4324493-da42-4dd6-87b1-4805349fb6fd",
+   "column": "display_name",
+   "old": null,
+   "new": "Delhi Ka Mash Hoor Soda"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c5d47bcc-6e56-4c6a-9922-468d2dd40633",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer Makhani Pizza"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c5fe9ffd-faa0-4e5e-a9c1-33a2bea4f5ac",
+   "column": "display_name",
+   "old": null,
+   "new": "Mix Veg+3 Roti+Salad"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c628e5e0-1539-4505-a516-37952fed297d",
+   "column": "display_name",
+   "old": null,
+   "new": "Chz Chilly + Fried Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c6428bb4-f3fa-4d62-ba35-6a901bf521bc",
+   "column": "display_name",
+   "old": null,
+   "new": "Chinese Bhel Tangy Style"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c6936c91-d24c-4fc5-8c09-edabb8b4b1f0",
+   "column": "display_name",
+   "old": null,
+   "new": "Plain Parantha"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c6b10d42-ddda-4340-92da-2380209f6388",
+   "column": "display_name",
+   "old": null,
+   "new": "Samosa Chana Chaat 2pcs"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c711ff92-5297-4cde-bd72-98f0a0da157f",
+   "column": "display_name",
+   "old": null,
+   "new": "Chkn Tangri Masala Curry"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c751d447-c13c-481b-9ffb-8ec4b004c050",
+   "column": "display_name",
+   "old": null,
+   "new": "BH Spl Chicken Biryani"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c8ba374a-bcbb-40ca-a882-87f51324681c",
+   "column": "display_name",
+   "old": null,
+   "new": "Chilly Garlic Ndls - Veg"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "c97a6f2e-eb9c-4961-bc62-8301f41e832b",
+   "column": "display_name",
+   "old": null,
+   "new": "D'Lites Bavarian Choco"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "cb7dd231-4587-4dc7-a93a-e5273db39d48",
+   "column": "display_name",
+   "old": null,
+   "new": "Green Masala Paratha"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "cb8943bd-7beb-4a76-927f-15e7e04b448d",
+   "column": "display_name",
+   "old": null,
+   "new": "Cheese Burger + Fries"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "cc1686e9-eb59-44fb-887f-b0484f300734",
+   "column": "display_name",
+   "old": null,
+   "new": "Coffee 'n' Nut 1 Scoop"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "cc9cc3f7-96c3-4b92-ba3f-3f3af18c1793",
+   "column": "display_name",
+   "old": null,
+   "new": "Fresh Veg Pizza 10-inch"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
    "id": "cdde744c-f19f-4ea2-a2a1-bfaf00c18a30",
    "column": "display_name",
    "old": null,
    "new": "Campus Fried Paneer"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "ce188229-530c-4c3e-89d2-d6a0ba164d40",
+   "column": "display_name",
+   "old": null,
+   "new": "Espresso Hot Coffee"
   },
   {
    "rule": "display_name",
@@ -10797,10 +11318,114 @@
   {
    "rule": "display_name",
    "table": "menu_items",
+   "id": "ce7dddb7-9df1-4673-bb88-d124e5a05904",
+   "column": "display_name",
+   "old": null,
+   "new": "Vegitable Sooji Cakes"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "cf4a929b-2ec9-4986-8e88-b3297de8b66a",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer Masala Momo"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "d059d9ee-f2e8-4514-b6b8-8d19a2931fa4",
+   "column": "display_name",
+   "old": null,
+   "new": "Crispy Chicken Spicy"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "d07a808f-c970-404e-80e4-5e9dca9c3cff",
+   "column": "display_name",
+   "old": null,
+   "new": "Masala Chaap Plain Naan"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "d0e11f01-bf44-4e2f-83ce-2561d3afd231",
+   "column": "display_name",
+   "old": null,
+   "new": "Flavoured Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "d106afed-63a9-4415-bb8a-7e54d6631c0a",
+   "column": "display_name",
+   "old": null,
+   "new": "Mocha Crazy Coffee"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "d1f0a508-b8c7-43cf-9507-1252837f24a0",
+   "column": "display_name",
+   "old": null,
+   "new": "Aatta Naan With Paneer"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "d2172007-262e-4803-afd9-a30b0d2945ab",
+   "column": "display_name",
+   "old": null,
+   "new": "Pudina Chaap Plain Naan"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "d21805e6-620f-4437-8bf8-cabf94fc0946",
+   "column": "display_name",
+   "old": null,
+   "new": "Plain Parantha"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "d29f1ef8-d2a4-4045-b226-80adcfa7ce79",
+   "column": "display_name",
+   "old": null,
+   "new": "Amritsari Green Kulcha"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "d2f512a2-717b-4ac1-8217-9ebe58a20e68",
+   "column": "display_name",
+   "old": null,
+   "new": "Penne Alfredo"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
    "id": "d58b75b3-84e2-42c7-9536-fd381a057755",
    "column": "display_name",
    "old": null,
    "new": "Dal/Channa/Karhi/Rajmah."
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "d5df84cf-6e02-4c57-9e3a-400017877918",
+   "column": "display_name",
+   "old": null,
+   "new": "Manchurian/Fried Combo"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "d700fef0-2e12-43af-991a-906c1a37a94c",
+   "column": "display_name",
+   "old": null,
+   "new": "Veggie Rice in Sauce"
   },
   {
    "rule": "display_name",
@@ -10813,10 +11438,570 @@
   {
    "rule": "display_name",
    "table": "menu_items",
+   "id": "d81384a0-f55a-419f-99d9-408dd43ee448",
+   "column": "display_name",
+   "old": null,
+   "new": "BH Fry Chkn Biryani"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "d8ec1527-302b-4fec-8308-5a599af2bbb9",
+   "column": "display_name",
+   "old": null,
+   "new": "Cheese Butter Corn Full"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "d95292c5-c80b-49e4-9731-196c5058c9a6",
+   "column": "display_name",
+   "old": null,
+   "new": "Veggie Fried Rice Paneer"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "d96bd593-9c54-4168-9254-016d52917f05",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer Gravy+Plain Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "d9b54197-cc34-40fb-aa97-4bbbfd7a12f0",
+   "column": "display_name",
+   "old": null,
+   "new": "Achari Chaap Plain Naan"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "dad4f3f1-502f-4c78-82d6-577abbd88273",
+   "column": "display_name",
+   "old": null,
+   "new": "Bubble Gum Single Scoop"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "db1e8eec-e890-4a6a-8f41-dd24ed4b3e94",
+   "column": "display_name",
+   "old": null,
+   "new": "Veggie Sizzler Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "dccfe0a0-2ad1-47ae-b2ec-c0ebca2b3e68",
+   "column": "display_name",
+   "old": null,
+   "new": "BH Mughali Chkn Biryani"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "de0d44df-72e3-42be-b9cd-00b2907943a5",
+   "column": "display_name",
+   "old": null,
+   "new": "Special Thali"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "de2d0e47-1a41-4e3f-ab6d-354efea4bfc0",
+   "column": "display_name",
+   "old": null,
+   "new": "Fresh Very Strawberry"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "de42b210-c8b3-490d-8b65-614fca104938",
+   "column": "display_name",
+   "old": null,
+   "new": "Flavoured Lemon Tomato"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "de49e259-a0a9-4090-9add-7a5d983fd323",
+   "column": "display_name",
+   "old": null,
+   "new": "Baked White Sauce"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "de717194-fc5f-4b77-b78d-25a500052180",
+   "column": "display_name",
+   "old": null,
+   "new": "Parantha Stuffed Paneer"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "ded3baf2-bb5f-4913-a035-8a6fea37f39c",
+   "column": "display_name",
+   "old": null,
+   "new": "Kaju Kishmish 2 Scoops"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "df5291a3-957f-4877-8372-da88f6d7f5a9",
+   "column": "display_name",
+   "old": null,
+   "new": "Channa Samosa + Chutney"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "e0006f3d-e3ef-4633-a118-8201fb535693",
+   "column": "display_name",
+   "old": null,
+   "new": "Fresh Very Strawberry"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "e0665d13-2907-4193-a2dc-5478c5ee2f31",
+   "column": "display_name",
+   "old": null,
+   "new": "Belgian Choco Krusher"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "e0d041f7-b0ab-499f-9a4d-1c308ef0f913",
+   "column": "display_name",
+   "old": null,
+   "new": "Parantha Stuffed Paneer"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "e16651bd-9c7a-4bfd-8600-30353bd1d23b",
+   "column": "display_name",
+   "old": null,
+   "new": "Fried in Hot Veg Kimchi"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "e17e878d-2478-49a1-8449-0910a56cb866",
+   "column": "display_name",
+   "old": null,
+   "new": "Roasted Almond"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "e1fc77fb-82b6-4cf3-bdd6-fed5008535fe",
+   "column": "display_name",
+   "old": null,
+   "new": "3. South Indian Thali"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "e22a4d82-9ad4-471b-9bc9-44e6402c7af4",
+   "column": "display_name",
+   "old": null,
+   "new": "Plain 1pc / 2pc or Vada"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "e31260bb-a197-4b62-b2d8-072c1b69d794",
+   "column": "display_name",
+   "old": null,
+   "new": "Campus Garlic Manchurian"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "e330ff17-19d2-46eb-9f4d-01b7667d2a28",
+   "column": "display_name",
+   "old": null,
+   "new": "Onion Garlic Bread"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "e338cb76-464d-4aeb-954b-7f9cdc3c4840",
+   "column": "display_name",
+   "old": null,
+   "new": "Porotta+Kadala/Veg Curry"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "e41555cf-f779-43d7-aff8-c578b7352b90",
+   "column": "display_name",
+   "old": null,
+   "new": "Refreshing Mojito"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "e62c0c8b-701b-4332-8c48-618570d7015b",
+   "column": "display_name",
+   "old": null,
+   "new": "Chocolate Danish"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "e69ec5bf-a401-4b04-9460-e1be84f79297",
+   "column": "display_name",
+   "old": null,
+   "new": "Malai Chaap+Butter Naan"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "e80e5ed3-0e10-42b4-b13b-22a5eea2eed8",
+   "column": "display_name",
+   "old": null,
+   "new": "Irani Chaap Plain Naan"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "e858b30c-db74-42c7-baa8-e6c9fdbd2127",
+   "column": "display_name",
+   "old": null,
+   "new": "2. Normal Thali"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "e8b8f457-5a7b-473a-a046-a4c37ac0a2ee",
+   "column": "display_name",
+   "old": null,
+   "new": "Paneer Naan With Channa"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "e9f5c9b2-60be-4202-9d55-7e4f7b3bfc85",
+   "column": "display_name",
+   "old": null,
+   "new": "Pan Ice Cream 1 Scoop"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "eb19b180-a739-4abb-a8e2-896f12a4ac09",
+   "column": "display_name",
+   "old": null,
+   "new": "Malai Chaap Plain Naan"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "eb69809b-7478-4bc4-934c-ae5956376ffe",
+   "column": "display_name",
+   "old": null,
+   "new": "Poori / Kulcha Channa"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "ebf4788f-05f0-4524-88e0-098651f7188e",
+   "column": "display_name",
+   "old": null,
+   "new": "Basant Spl 2 Scoops"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "ec0c4154-f86e-41cf-99d9-66b16034b97f",
+   "column": "display_name",
+   "old": null,
+   "new": "Manchurian/Fried Combo"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "ec5c8984-06a7-4ffe-8980-9e60a8bb8b2c",
+   "column": "display_name",
+   "old": null,
+   "new": "Thali"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "ecc4aaef-6857-4bb6-a9a8-cccc6cd8b0b5",
+   "column": "display_name",
+   "old": null,
+   "new": "CK Tikka Masala+Rice"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
    "id": "ed0ff259-ec67-4524-8034-f1c402cb21d3",
    "column": "display_name",
    "old": null,
    "new": "Chz Hakka Ndls"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "ed829430-3196-4fd1-b886-8d7eb6cfc7b9",
+   "column": "display_name",
+   "old": null,
+   "new": "Flavoured Rice Tomato"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "eddaeae7-40d3-4a98-b643-01f283b15b2b",
+   "column": "display_name",
+   "old": null,
+   "new": "1. Special Thali"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "edf001e1-d984-4316-9fcc-6df002cc15dc",
+   "column": "display_name",
+   "old": null,
+   "new": "Poori Bhatura"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "ee979a4e-fb1c-4258-b50b-8726940bbf26",
+   "column": "display_name",
+   "old": null,
+   "new": "Manchurian Chilli Ndls"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "ef20c4be-455c-4be5-86c1-7aa992752889",
+   "column": "display_name",
+   "old": null,
+   "new": "Strawbelicious."
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "efac7e19-74e0-4531-ad84-0e0ce21b51ed",
+   "column": "display_name",
+   "old": null,
+   "new": "Gooey Fudgy Sundae"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "efd0c654-5ce1-4f70-9b01-133e7d314767",
+   "column": "display_name",
+   "old": null,
+   "new": "Cheese & Corn Pizza"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "efecc220-ab8e-443c-8038-191551b4c559",
+   "column": "display_name",
+   "old": null,
+   "new": "Double Chz 10-inch"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "f2c8f02d-598e-4402-a97a-12528389d637",
+   "column": "display_name",
+   "old": null,
+   "new": "Watermelon Mojito 300ML"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "f2ed41d9-5087-482d-b8eb-d039ccfcff76",
+   "column": "display_name",
+   "old": null,
+   "new": "Macaroni Samosa"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "f2fa4366-fb03-44df-9dc1-31c7bf339fe5",
+   "column": "display_name",
+   "old": null,
+   "new": "Portobello Sandwich"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "f3384a08-c4a3-45cb-bb10-94a38f16609d",
+   "column": "display_name",
+   "old": null,
+   "new": "Veggie Rice Regular"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "f3536378-728c-46fd-8009-65a817f80ee9",
+   "column": "display_name",
+   "old": null,
+   "new": "Aatta Naan With Chaap"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "f3d2fd40-bce0-4b61-b815-803944d48a64",
+   "column": "display_name",
+   "old": null,
+   "new": "Tandoori Chk Biryani"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "f427b819-d703-447b-a4da-0bdc64e08cf0",
+   "column": "display_name",
+   "old": null,
+   "new": "Single Chz Croissant"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "f50682b3-d19a-4bb1-a8ba-8c643262a3d8",
+   "column": "display_name",
+   "old": null,
+   "new": "Hungry Panda pizza"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "f5b95496-fd53-4201-a808-e066ec61568f",
+   "column": "display_name",
+   "old": null,
+   "new": "Chilly Chkn Bravo, Bnls"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "f767720e-3056-47d1-9279-547764960398",
+   "column": "display_name",
+   "old": null,
+   "new": "Parantha Aloo, Onion"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "f86b0366-1c5e-4c76-8e5d-356f68457717",
+   "column": "display_name",
+   "old": null,
+   "new": "Midnight Dark 2 Scoops"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "f8b6adb3-8db0-42bf-84a6-f0f11dff500b",
+   "column": "display_name",
+   "old": null,
+   "new": "D'Lites Very Strawberry"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "f8e32e5f-2f3b-41de-b305-c9e819a8fbaa",
+   "column": "display_name",
+   "old": null,
+   "new": "Punjabi Naan"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "f8f26aea-cf33-48e8-acb0-f7e88cbe8dc2",
+   "column": "display_name",
+   "old": null,
+   "new": "BH Chkn Lollipop Biryani"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "f9614c2b-3ef8-4988-9cd9-d8c0f5fb3a97",
+   "column": "display_name",
+   "old": null,
+   "new": "Penne Arrabiata"
+  },
+  {
+   "rule": "display_name_spelling",
+   "table": "menu_items",
+   "id": "f9c0da8c-dd71-4f1c-8e2e-d3a64cee705b",
+   "column": "display_name",
+   "old": null,
+   "new": "Mango Alphonso Krusher"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "fa5acbf4-60f0-47db-8518-d20ecd6636e3",
+   "column": "display_name",
+   "old": null,
+   "new": "Sweet Corn Double Pizza"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "fa5e5b26-71da-4f98-a2ab-09b325ce1540",
+   "column": "display_name",
+   "old": null,
+   "new": "Chilli Veg Manchurian"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "fa8d612e-a12f-401b-98b5-46bb2fb80045",
+   "column": "display_name",
+   "old": null,
+   "new": "D'Lites Bavarian Choco"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "fc8ecd6e-b07e-4663-866e-7d77f07e4387",
+   "column": "display_name",
+   "old": null,
+   "new": "Roasted Almond"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "fd083d90-b3fa-4db9-ae6a-8ec46e90b073",
+   "column": "display_name",
+   "old": null,
+   "new": "Veg Corn Plain Chips"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "fd361fde-832b-4e28-b84b-e475faf2de3d",
+   "column": "display_name",
+   "old": null,
+   "new": "D'Lites Very Strawberry"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "fd4a7b15-f5a2-46ed-9f69-930b6572e20a",
+   "column": "display_name",
+   "old": null,
+   "new": "Chz Stuffed Paneer Tikka"
+  },
+  {
+   "rule": "display_name",
+   "table": "menu_items",
+   "id": "fd69d607-78a3-4a1c-837a-fd28b69e87ac",
+   "column": "display_name",
+   "old": null,
+   "new": "Supreme Veg Pizza 8-inch"
   },
   {
    "rule": "display_name",
@@ -10837,578 +12022,42 @@
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "0417f388-787e-490e-878e-698276e6208c",
+   "id": "fef58ea6-990d-49ed-9f1e-869d590a666d",
    "column": "display_name",
    "old": null,
-   "new": "Malai Tikka Plain Naan"
+   "new": "Fried Rice+Paneer Chilly"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "08f269d9-989c-49ef-9d4a-38b4e30834e2",
+   "id": "ff4024fd-4b57-4561-b20d-acd0b81325a1",
    "column": "display_name",
    "old": null,
-   "new": "BH Mutton Biryani"
+   "new": "American Nut 1 Scoop"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "3caa9d57-d045-4953-9c68-d42b300fc274",
+   "id": "ff8f8836-b90d-499e-969a-e14bc4aac37b",
    "column": "display_name",
    "old": null,
-   "new": "Classic Cold ice cream"
+   "new": "Honey Chilly+Fried Rice"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "3f446cd9-303e-4aa8-9fa9-a46718d0b225",
+   "id": "ff8fd160-0f74-490a-be88-878710f6b07f",
    "column": "display_name",
    "old": null,
-   "new": "Classic Cold Ice Cream"
+   "new": "Blue Berry Single Scoop"
   },
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "6120020b-ed1d-4724-924a-5b2d34fc2d5f",
+   "id": "ff9bf12e-0346-4632-a535-15e34c1912fe",
    "column": "display_name",
    "old": null,
-   "new": "Veggie Chilli Garlic"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "7025d64c-1a0f-4a05-ba1e-342d30218f07",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer Butter Naan"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "7b056d8a-cbec-4c66-a5be-4c99533fedb1",
-   "column": "display_name",
-   "old": null,
-   "new": "Veggie Ndls in Hot Sauce"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "9f05c472-5be5-4e1e-ba62-7a9681f07ad6",
-   "column": "display_name",
-   "old": null,
-   "new": "Crispy Chkn Chaap Style"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "a461bad9-f858-482c-b1c0-b8464198e1c3",
-   "column": "display_name",
-   "old": null,
-   "new": "Apple Carrot Lemonade"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "c0f21ccd-6dcb-48b8-80e6-59949558e966",
-   "column": "display_name",
-   "old": null,
-   "new": "BH Mutton Biryani"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "d2f512a2-717b-4ac1-8217-9ebe58a20e68",
-   "column": "display_name",
-   "old": null,
-   "new": "Penne Alfredo"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "efecc220-ab8e-443c-8038-191551b4c559",
-   "column": "display_name",
-   "old": null,
-   "new": "Double Chz 10-inch"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "f427b819-d703-447b-a4da-0bdc64e08cf0",
-   "column": "display_name",
-   "old": null,
-   "new": "Single Chz Croissant"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "279c9d97-3344-412e-9071-89e3f40c26cc",
-   "column": "display_name",
-   "old": null,
-   "new": "Tealogy Spl Loaded Fries"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "3ca6a3d1-216a-46c6-89d0-990ca7725555",
-   "column": "display_name",
-   "old": null,
-   "new": "BH Chkn Lollipop Biryani"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "4aa9f941-c3a2-4e51-a305-9aadff5e92e3",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer Double Decker"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "735c406a-f3d1-4dc4-b204-387a988bfd8c",
-   "column": "display_name",
-   "old": null,
-   "new": "Fried Rice Chz Combo"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "75c85371-45c0-4a66-b491-3b3f8f07d720",
-   "column": "display_name",
-   "old": null,
-   "new": "Stuffed Parantha"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "83d0d11f-e819-4d7e-af7b-2127b9c06038",
-   "column": "display_name",
-   "old": null,
-   "new": "Methi Malai Paratha/Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "84c7009f-e6ee-4f88-918a-8fc56e18afab",
-   "column": "display_name",
-   "old": null,
-   "new": "Stuffed Parantha"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "9be4fc82-9430-44b6-9675-59e0955b7ec5",
-   "column": "display_name",
-   "old": null,
-   "new": "Corn Tomato Pizza"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "ecc4aaef-6857-4bb6-a9a8-cccc6cd8b0b5",
-   "column": "display_name",
-   "old": null,
-   "new": "CK Tikka Masala+Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "f8f26aea-cf33-48e8-acb0-f7e88cbe8dc2",
-   "column": "display_name",
-   "old": null,
-   "new": "BH Chkn Lollipop Biryani"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "026ecbca-040a-4d87-9940-ef30e8fba714",
-   "column": "display_name",
-   "old": null,
-   "new": "Signature Cold Ice Cream"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "4bee39e5-2d5a-425f-aeb2-dd812d92d487",
-   "column": "display_name",
-   "old": null,
-   "new": "Chipotle Paneer Sandwich"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "99dd74d4-ed6d-421a-b69a-c8a46b0c38ff",
-   "column": "display_name",
-   "old": null,
-   "new": "Corn Capsicum 10-inch"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "b658bcea-90ea-4ea8-84dd-238769e2e083",
-   "column": "display_name",
-   "old": null,
-   "new": "Veggie Fried Rice Paneer"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "d95292c5-c80b-49e4-9731-196c5058c9a6",
-   "column": "display_name",
-   "old": null,
-   "new": "Veggie Fried Rice Paneer"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "f9614c2b-3ef8-4988-9cd9-d8c0f5fb3a97",
-   "column": "display_name",
-   "old": null,
-   "new": "Penne Arrabiata"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "fd083d90-b3fa-4db9-ae6a-8ec46e90b073",
-   "column": "display_name",
-   "old": null,
-   "new": "Veg Corn Plain Chips"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "34180a97-3e53-4379-9d90-f9aaf73c2187",
-   "column": "display_name",
-   "old": null,
-   "new": "Smoked Chkn Sandwich"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "39f36288-46ba-4453-8735-1696647ce8cc",
-   "column": "display_name",
-   "old": null,
-   "new": "Tandoori Paneer Tikk"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "567bf6c3-dd35-4d22-8a96-b37a5a3bc6eb",
-   "column": "display_name",
-   "old": null,
-   "new": "Chipotle Paneer Sandwich"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "95f3aa8f-41bf-4ad9-a7b2-5628880197de",
-   "column": "display_name",
-   "old": null,
-   "new": "Hot Ndls Chilli Paneer"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "b5f1f8a8-ae66-4518-b145-c64bf2aef63f",
-   "column": "display_name",
-   "old": null,
-   "new": "Veg Ndls Veg Manchurian"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "45c37da0-ab1c-4b1d-92f2-b9d8ab7d1363",
-   "column": "display_name",
-   "old": null,
-   "new": "Plain Dosa / Vada / Idli"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "bd6ddae8-8f21-4af2-9ec8-08acc7dfe0d3",
-   "column": "display_name",
-   "old": null,
-   "new": "Midnight Dark Chocolate"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "f86b0366-1c5e-4c76-8e5d-356f68457717",
-   "column": "display_name",
-   "old": null,
-   "new": "Midnight Dark 2 Scoops"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "fa5e5b26-71da-4f98-a2ab-09b325ce1540",
-   "column": "display_name",
-   "old": null,
-   "new": "Chilli Veg Manchurian"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "21e23b68-0b56-4241-82c0-e5b5959d6a0d",
-   "column": "display_name",
-   "old": null,
-   "new": "CK Tikka Masala+Roti"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "71b449f8-ec33-492d-85e1-a5e489248f34",
-   "column": "display_name",
-   "old": null,
-   "new": "Flavoured Hot Choco"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "78c122d8-2b6b-4eb7-8bcc-6fcd8da852d2",
-   "column": "display_name",
-   "old": null,
-   "new": "Vanilla/Hazelnut/Carame."
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "a586adc3-4e39-4e92-8a34-6b18244133c9",
-   "column": "display_name",
-   "old": null,
-   "new": "Double Decker Sandwi"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "bfdf78bd-0f65-49b9-b19d-c29b3352825c",
-   "column": "display_name",
-   "old": null,
-   "new": "Dal / / Kadhi / Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "2ca642d2-ed32-4018-82e2-c256b2c69f57",
-   "column": "display_name",
-   "old": null,
-   "new": "Plain Parantha"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "3279a0bc-065d-4823-a2b1-c1e227fcce01",
-   "column": "display_name",
-   "old": null,
-   "new": "Vegitable Cakes Chz"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "3d3f4ccc-24d2-4040-bc11-9e157dd976bf",
-   "column": "display_name",
-   "old": null,
-   "new": "Chilly Fried Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "59f2026b-bf60-4930-9b29-b0615b60c358",
-   "column": "display_name",
-   "old": null,
-   "new": "Plain Dosa / Vada / Idli"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "72584feb-d10d-4a22-8a57-57be84702cf5",
-   "column": "display_name",
-   "old": null,
-   "new": "B/less + Chk Fried R"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "753a371d-4ece-47ff-b7ba-ea720ed30618",
-   "column": "display_name",
-   "old": null,
-   "new": "1pc, Without Butter"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "c6936c91-d24c-4fc5-8c09-edabb8b4b1f0",
-   "column": "display_name",
-   "old": null,
-   "new": "Plain Parantha"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "fa5acbf4-60f0-47db-8518-d20ecd6636e3",
-   "column": "display_name",
-   "old": null,
-   "new": "Sweet Corn Double Pizza"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "22f4908e-cdbf-4b48-bc99-92095025cf7d",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer Gravy"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "931b2ba8-c8f2-478c-bba6-304f6c587cd6",
-   "column": "display_name",
-   "old": null,
-   "new": "Paneer Gravy"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "99b20e85-80f8-4427-8894-a7e470df04e4",
-   "column": "display_name",
-   "old": null,
-   "new": "Chilli Garlic Ndls"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "aded5b74-9621-4b53-8422-85d38b10c679",
-   "column": "display_name",
-   "old": null,
-   "new": "Double Topping 10-in"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "03816768-b1f3-42a7-9dae-6f70afc90a56",
-   "column": "display_name",
-   "old": null,
-   "new": "Veggie Wow Cheesy Ndls"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "e31260bb-a197-4b62-b2d8-072c1b69d794",
-   "column": "display_name",
-   "old": null,
-   "new": "Campus Garlic Manchurian"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "ffc6ea38-a6c7-46a9-9629-6981fe5808de",
-   "column": "display_name",
-   "old": null,
-   "new": "Classic COLD ICE Cream"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "0dc889d8-e6c6-4f16-a384-1ea0c24da1b7",
-   "column": "display_name",
-   "old": null,
-   "new": "Chilly Hakka Ndls"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "126780e8-ef99-4731-b9fa-de58c84e9c11",
-   "column": "display_name",
-   "old": null,
-   "new": "B/less + Veg Hakka N"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "99f875d4-e119-42e9-b639-1e51ce3c0bbc",
-   "column": "display_name",
-   "old": null,
-   "new": "4pc Veg Momo+Coke+Moburg"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "1c1951db-a79b-42d9-b4ee-217a937f93cb",
-   "column": "display_name",
-   "old": null,
-   "new": "Chinese Combo"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "56ad8d0c-aa65-429b-b0d2-fa056d8ea356",
-   "column": "display_name",
-   "old": null,
-   "new": "Ndls + 4 balls Manch"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "9cbdd3eb-5450-48ea-9974-b5a65a309d4b",
-   "column": "display_name",
-   "old": null,
-   "new": "Chinese Combo"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "5fa3748e-8d10-4be7-8e49-a1a83f64e72e",
-   "column": "display_name",
-   "old": null,
-   "new": "Poori / / Channa Bhatura"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "98b0f774-4754-4515-8ed2-a1884408999d",
-   "column": "display_name",
-   "old": null,
-   "new": "Basant Fruit Ice Cream"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "ebf4788f-05f0-4524-88e0-098651f7188e",
-   "column": "display_name",
-   "old": null,
-   "new": "Basant Spl 2 Scoops"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "18080c69-bce4-408d-981d-b08c91ae2533",
-   "column": "display_name",
-   "old": null,
-   "new": "4pc Chz Momo+Coke+Moburg"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "46023f6b-73ff-4f53-9dbc-f2c02a860383",
-   "column": "display_name",
-   "old": null,
-   "new": "Mango / / / / Vanilla"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "486ac992-9c16-4de5-9c45-01d685a53d3d",
-   "column": "display_name",
-   "old": null,
-   "new": "Breakfast Combo"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "53ebf220-efe6-4383-b4a9-4736df6b77bd",
-   "column": "display_name",
-   "old": null,
-   "new": "4pc Veg Momo+Coke+Fries"
+   "new": "Veggie Burger w/ Chz"
   },
   {
    "rule": "display_name",
@@ -11421,114 +12070,10 @@
   {
    "rule": "display_name",
    "table": "menu_items",
-   "id": "02fa7076-2660-4572-9f64-327c5840b0f3",
+   "id": "ffc6ea38-a6c7-46a9-9629-6981fe5808de",
    "column": "display_name",
    "old": null,
-   "new": "Seasonal Dry Veg/Gravy."
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "0a5af768-8569-45ee-88d9-804b35614d51",
-   "column": "display_name",
-   "old": null,
-   "new": "Seasonal Dry Veg/Gravy."
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "332b39b6-5d40-4a33-b1b0-1202365ab70d",
-   "column": "display_name",
-   "old": null,
-   "new": "4pc Momo+Coke+Moburg"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "9e4f9ee4-46b5-4833-94b3-1b1326a85849",
-   "column": "display_name",
-   "old": null,
-   "new": "Veg Platter"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "de717194-fc5f-4b77-b78d-25a500052180",
-   "column": "display_name",
-   "old": null,
-   "new": "Parantha Stuffed Paneer"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "e0d041f7-b0ab-499f-9a4d-1c308ef0f913",
-   "column": "display_name",
-   "old": null,
-   "new": "Parantha Stuffed Paneer"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "1ed66ce4-2fd6-42ad-a802-de9ab85ba4d6",
-   "column": "display_name",
-   "old": null,
-   "new": "Fried Veg Veg Kimchi"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "c3425f2b-1ef5-48b2-90e9-b28c22352a24",
-   "column": "display_name",
-   "old": null,
-   "new": "4pc Chz Momo+Coke+Fries"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "12913527-9ab1-4279-accc-663f669eb5d9",
-   "column": "display_name",
-   "old": null,
-   "new": "Signature Cold ice cream"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "165941cd-db00-4335-987b-dd7fa1f9d6f6",
-   "column": "display_name",
-   "old": null,
-   "new": "4pc Veg Darjeeling"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "332ef75a-94e3-492f-8e23-3ea04fd57804",
-   "column": "display_name",
-   "old": null,
-   "new": "Chhole/Rajma+Yellow."
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "533bf011-c08f-4cff-b299-32c88f813f9c",
-   "column": "display_name",
-   "old": null,
-   "new": "Dal Tawa Roti+Salad"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "021d40dd-ef0c-4725-9f19-ac7808ce89a4",
-   "column": "display_name",
-   "old": null,
-   "new": "Hakka Veg Roll Kimchi"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "8483d732-c5f6-4b70-afd1-462ab16a8fb6",
-   "column": "display_name",
-   "old": null,
-   "new": "Seasonal / / / / Rajmah"
+   "new": "Classic Cold Ice Cream"
   },
   {
    "rule": "display_name",
@@ -11537,198 +12082,6 @@
    "column": "display_name",
    "old": null,
    "new": "Seasonal / / / / Rajmah"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "4d5c8f46-24de-456e-b208-b3a202c9f740",
-   "column": "display_name",
-   "old": null,
-   "new": "Masala Dosa / Uttapam"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "b087b9fb-5ed2-4792-a2af-0f2d415a4407",
-   "column": "display_name",
-   "old": null,
-   "new": "Masala Dosa / Uttapam"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "aa4df991-70b8-4f1c-abdd-110bf2504aba",
-   "column": "display_name",
-   "old": null,
-   "new": "Deluxe Platter"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "81f3bcb6-41fd-4b64-8631-a733fad2b26f",
-   "column": "display_name",
-   "old": null,
-   "new": "Parantha Aloo, Onion"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "f767720e-3056-47d1-9279-547764960398",
-   "column": "display_name",
-   "old": null,
-   "new": "Parantha Aloo, Onion"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "c0e6ea67-5166-4494-be99-2548ad644269",
-   "column": "display_name",
-   "old": null,
-   "new": "Flavoured Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "d0e11f01-bf44-4e2f-83ce-2561d3afd231",
-   "column": "display_name",
-   "old": null,
-   "new": "Flavoured Rice"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "37546c39-68b9-42db-860f-8d895bc4c016",
-   "column": "display_name",
-   "old": null,
-   "new": "4. Makki Di Roti+Sarso."
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "52cd6aa1-bdd1-41ff-a935-bb7dd385cc17",
-   "column": "display_name",
-   "old": null,
-   "new": "4. Makki Di Roti+Sarso."
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "e16651bd-9c7a-4bfd-8600-30353bd1d23b",
-   "column": "display_name",
-   "old": null,
-   "new": "Fried in Hot Veg Kimchi"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "74cd3392-0c23-477c-8976-dbcc020e2767",
-   "column": "display_name",
-   "old": null,
-   "new": "Thali"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "ec5c8984-06a7-4ffe-8980-9e60a8bb8b2c",
-   "column": "display_name",
-   "old": null,
-   "new": "Thali"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "250f5f4a-cb5b-4fb2-8c12-6968ccb8da15",
-   "column": "display_name",
-   "old": null,
-   "new": "3. South Indian Thali"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "e1fc77fb-82b6-4cf3-bdd6-fed5008535fe",
-   "column": "display_name",
-   "old": null,
-   "new": "3. South Indian Thali"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "35ba9699-7785-4c4d-9982-7a1bf7579a9e",
-   "column": "display_name",
-   "old": null,
-   "new": "2. Normal Thali"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "e858b30c-db74-42c7-baa8-e6c9fdbd2127",
-   "column": "display_name",
-   "old": null,
-   "new": "2. Normal Thali"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "4840554f-8f72-4ed1-a8f7-8edfd738b640",
-   "column": "display_name",
-   "old": null,
-   "new": "Special Thali"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "de0d44df-72e3-42be-b9cd-00b2907943a5",
-   "column": "display_name",
-   "old": null,
-   "new": "Special Thali"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "7bab7faa-2995-4ac7-9207-6c2e4b3033a6",
-   "column": "display_name",
-   "old": null,
-   "new": "Plain 1pc / 2pc or Vada"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "e22a4d82-9ad4-471b-9bc9-44e6402c7af4",
-   "column": "display_name",
-   "old": null,
-   "new": "Plain 1pc / 2pc or Vada"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "07f69eda-5c32-4cdc-9629-b24d81b9c862",
-   "column": "display_name",
-   "old": null,
-   "new": "1. Special Thali"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "eddaeae7-40d3-4a98-b643-01f283b15b2b",
-   "column": "display_name",
-   "old": null,
-   "new": "1. Special Thali"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "4af7c06b-bd17-4a1f-84e8-fecdef7a6ded",
-   "column": "display_name",
-   "old": null,
-   "new": "Poori Bhatura"
-  },
-  {
-   "rule": "display_name",
-   "table": "menu_items",
-   "id": "edf001e1-d984-4316-9fcc-6df002cc15dc",
-   "column": "display_name",
-   "old": null,
-   "new": "Poori Bhatura"
   }
  ]
 }

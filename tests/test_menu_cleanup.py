@@ -13,6 +13,7 @@ import pytest
 MIGRATION = pathlib.Path(__file__).resolve().parent.parent / "alembic" / "versions" / "0004_menu_cleanup.py"
 APPROVED_RULES = {
     "duplicate_category_copy", "same_category_duplicate", "trim_spaces", "all_caps_to_normal_case", "display_name",
+    "display_name_spelling",
 }
 
 
@@ -98,23 +99,60 @@ def test_trim_spaces_changes_only_whitespace(data):
         assert c["new"] == (re.sub(r"\s{2,}", " ", c["old"].strip()) or None)
 
 
-def test_all_caps_rule_keeps_short_words_and_only_changes_case(data):
-    for c in changes_of(data, rule="all_caps_to_normal_case"):
-        old, new = c["old"], c["new"]
-        assert re.sub(r"[^A-Za-z]", "", old).isupper()
-        assert old.lower() == new.lower()
-        for o_word, n_word in zip(old.split(" "), new.split(" ")):
-            if len(re.sub(r"[^A-Za-z]", "", o_word)) <= 4:
-                assert n_word == o_word
+def test_all_caps_changes_follow_the_migrations_normal_case_rule(cleanup, data):
+    caps = changes_of(data, rule="all_caps_to_normal_case")
+    assert caps
+    for c in caps:
+        assert cleanup.is_all_caps(c["old"])
+        assert c["new"] == cleanup.normal_case(c["old"])
+        assert c["old"].lower() == c["new"].lower()  # only the case changes
 
 
-def test_display_names_fit_and_are_unique_in_their_category(data, final_items):
+@pytest.mark.parametrize("before, after", [
+    ("GREEN TEA (200ML)", "Green Tea (200ML)"),
+    ("CHAT TIKKI", "Chat Tikki"),
+    ("MAKHANI PANNER SUB", "Makhani Panner Sub"),  # spelling is fixed in display_name only
+    ("POPCORN SALTED (HALF)", "Popcorn Salted (Half)"),
+    ("KFC STYLE BBQ WINGS (2PC)", "KFC Style BBQ Wings (2PC)"),
+    ("BH CHICKEN 65", "BH Chicken 65"),
+    ("COLA 1L", "Cola 1L"),
+    ("PANEER 500G", "Paneer 500G"),
+    ("SALT-PEPPER FRIES", "Salt-Pepper Fries"),
+])
+def test_normal_case_examples(cleanup, before, after):
+    assert cleanup.normal_case(before) == after
+
+
+@pytest.mark.parametrize("before, after", [
+    ("Makhani Panner Sub", "Makhani Paneer Sub"),
+    ("SPICEY PANNER", "SPICY PANEER"),
+    ("veg sandwhich", "veg sandwich"),
+    ("Pannerkebab", "Pannerkebab"),  # whole words only
+    ("Biriyani", "Biriyani"),        # regional spellings are not "fixed"
+])
+def test_fix_spelling_examples(cleanup, before, after):
+    assert cleanup.fix_spelling(before) == after
+
+
+def test_full_names_are_never_respelled(data):
+    # name changes are only whitespace or letter case; spelling fixes go to display_name
+    for c in changes_of(data, column="name"):
+        assert re.sub(r"\s+", " ", c["old"].strip()).lower() == c["new"].lower()
+
+
+def test_display_names_fit_and_are_unique_in_their_category(cleanup, data, final_items):
     names = changes_of(data, column="display_name")
     assert names
+    assert {c["rule"] for c in names} == {"display_name", "display_name_spelling"}
     for c in names:
         assert c["old"] is None
         assert 0 < len(c["new"]) <= 24
-        assert len(final_items[c["id"]]["name"]) > 24
+        name = final_items[c["id"]]["name"]
+        if c["rule"] == "display_name":
+            assert len(name) > 24
+        else:
+            assert len(name) <= 24
+            assert c["new"] == cleanup.fix_spelling(name) != name
     shown = defaultdict(list)
     for item in final_items.values():
         if item["is_active"]:

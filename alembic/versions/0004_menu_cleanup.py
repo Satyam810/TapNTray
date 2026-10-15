@@ -9,9 +9,12 @@ production, with 0003 already taken into account):
 - same_category_duplicate: deactivate extra rows that repeat name + variant + price in the
   same category (the most-ordered row is kept). Nothing is ever deleted.
 - trim_spaces: trim / collapse spaces in names and variants.
-- all_caps_to_normal_case: ALL CAPS names to normal case; words of 4 letters or fewer are kept as is.
+- all_caps_to_normal_case: ALL CAPS names to normal case (see normal_case(): every word
+  capitalised, except known short codes in KEEP_UPPER_CODES and units such as 200ML, 1L, 2PC).
 - display_name: new nullable menu_items.display_name (max 24 chars, the WhatsApp list row limit)
   filled with a suggested short name for names longer than 24 characters.
+- display_name_spelling: display_name with a certain spelling fix (SPELLING_FIXES, e.g.
+  Panner -> Paneer) for names of 24 chars or less. The full name is never respelled.
 
 Every change is written to menu_cleanup_log, so downgrade restores exactly the old values.
 A pre-flight compares every referenced row with the expected values and aborts (changing
@@ -27,6 +30,7 @@ Create Date: 2026-10-16
 import json
 import logging
 import pathlib
+import re
 from typing import Sequence, Union
 
 from alembic import context, op
@@ -53,6 +57,55 @@ ALLOWED_COLUMNS = {
     ("menu_items", "display_name"),
 }
 BOOLEAN_COLUMNS = {"is_active"}
+
+# ── Rules used to build the change set (kept here as the single source of truth) ──
+
+# Short codes that stay in capitals when an ALL CAPS name is converted to normal case
+KEEP_UPPER_CODES = frozenset({
+    "KFC", "BBQ", "BH", "CK", "BLT", "RR", "DB", "OG", "NY", "XL", "XXL", "CCD", "MRP", "USA", "UK",
+})
+# Units stay as written: 200ML, 1L, 1LTR, 500G, 250GM, 1KG, 2PC, 5PCS, 8INCH, 12OZ
+UNIT_TOKEN = re.compile(r"^\d+(?:\.\d+)?(?:ML|L|LTR|G|GM|GMS|KG|PC|PCS|INCH|OZ)$", re.IGNORECASE)
+
+# Certain misspellings, fixed in display_name only (the full name is left as the vendor wrote it)
+SPELLING_FIXES = {
+    "panner": "paneer", "spicey": "spicy", "blackcruent": "blackcurrant", "sandwhich": "sandwich",
+    "cappucino": "cappuccino", "expresso": "espresso", "choclate": "chocolate", "chochlate": "chocolate",
+    "macroni": "macaroni", "schake": "shake", "bluebery": "blueberry", "alphanso": "alphonso",
+    "uttpam": "uttapam", "scoth": "scotch",
+}
+
+
+def is_all_caps(name: str) -> bool:
+    letters = re.sub(r"[^A-Za-z]", "", name or "")
+    return len(letters) >= 4 and letters.isupper()
+
+
+def normal_case(name: str) -> str:
+    """'GREEN TEA (200ML)' -> 'Green Tea (200ML)'; known codes (KFC, BBQ, ...) and units stay as written."""
+    def fix(match):
+        token = match.group(0)
+        if token.upper() in KEEP_UPPER_CODES:
+            return token.upper()
+        if UNIT_TOKEN.match(token) or not token.isalpha():
+            return token
+        return token[0].upper() + token[1:].lower()
+    return re.sub(r"[A-Za-z0-9]+", fix, name)
+
+
+def fix_spelling(text: str) -> str:
+    """Replaces whole words from SPELLING_FIXES, keeping the original capitalisation style."""
+    def fix(match):
+        word = match.group(0)
+        right = SPELLING_FIXES.get(word.lower())
+        if right is None:
+            return word
+        if word.isupper():
+            return right.upper()
+        if word[0].isupper():
+            return right[0].upper() + right[1:]
+        return right
+    return re.sub(r"[A-Za-z]+", fix, text)
 
 
 def load_data() -> dict:
