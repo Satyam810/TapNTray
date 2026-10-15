@@ -22,7 +22,7 @@ Together, duplicate webhooks, concurrent taps and two app instances cannot doubl
 
 **Spec:** this document. Sections 1 to 6 are the design, section 7 is the task list, and section 8 records the founder's decisions and the few questions still open.
 
-**Status:** Tasks 1 to 3 are implemented on `phase-2-bot`. Tasks 4 to 14 are planned only.
+**Status:** Tasks 1 to 5 are implemented on `phase-2-bot`. Tasks 6 to 14 are planned only.
 
 ---
 
@@ -135,9 +135,6 @@ Unique on `(shop_id, slot_date, starts_at)`. The row is the lock for auto-accept
 | `payment_expires_at` | timestamptz null | `accepted_at + PAYMENT_WINDOW_MINUTES`. |
 | `paid_at` | timestamptz null | |
 | `razorpay_payment_id` | text null | Unique where not null. |
-| `refund_status` | varchar(20) not null default `'none'` | `CHECK IN ('none','pending','processed','failed')` |
-| `razorpay_refund_id` | text null | |
-| `refund_reason` | varchar(40) null | `late_payment`, `duplicate_payment`, `student_cancelled`, `vendor_cancelled`, `admin_cancelled` |
 | `reminder_sent_at` | timestamptz null | Replaces `reminder_sent` for v2 orders. |
 | `cancel_reason` | varchar(40) null | For example `payment_link_failed`, `student_cancelled`, `vendor_rejected`. |
 
@@ -297,7 +294,7 @@ It runs in the same transaction as the order insert. If the counter is behind th
 | Vendor answer | request created | `request_expires_at` | `pending_vendor → vendor_expired`, then message V2 with suggestions |
 | Payment | order accepted (auto or manual) | `payment_expires_at` | `awaiting_payment → payment_expired`, cancel the link (best effort), message E1. The spot is freed by the status change. |
 
-- **Razorpay backstop:** the payment link is also created with Razorpay `expire_by = max(payment_expires_at, now + 16 min)`. Razorpay requires at least 15 minutes; Task 4 checks this against current docs. Our job enforces the 2-minute window; a payment that slips through in the gap is handled as a late payment.
+- **Razorpay backstop:** the payment link is also created with Razorpay `expire_by = max(payment_expires_at, now + 16 min)`. Razorpay's create-link API rejects anything sooner ("timestamp must be atleast 15 minutes in future"; checked in Task 4), so the link can't expire with a 2-minute window by itself. Our job enforces the 2-minute window; a payment that slips through in the gap is handled as a late payment.
 - **Races at the boundary** are settled by `transition_order`:
   - vendor Accept vs the request-expiry job: one wins, and the loser gets 409 "This request has expired";
   - student cancel vs vendor Accept: one wins;
@@ -328,18 +325,21 @@ The old path (`scheduled_awaiting_payment → scheduled`) stays for old orders u
 
 A rejected or unanswered request is never charged, so it is never refunded. No-shows are not refunded (decision Q4).
 
+As built (Task 4): refunds live in their own table, `payment_refunds`, one row per refunded Razorpay payment, instead of refund columns on `orders`. A second payment for a paid order needs its own refund, which a single set of order columns can't hold.
+
 ```
-start_refund(db, order_id, amount, reason) -> bool
-  UPDATE orders SET refund_status='pending', refund_amount=:amount, refund_reason=:reason
-   WHERE id=:id AND refund_status='none' RETURNING id          -- one caller wins
-  commit; if won: execute_refund(order_id)                       -- Razorpay call outside the transaction
-execute_refund: create the refund with notes={order_id, reason}, then mark processed
-                (on error: mark failed)
+start_refund(db, order_id, payment_id, amount, reason) -> PaymentRefund | None
+  INSERT INTO payment_refunds (...) ON CONFLICT (razorpay_payment_id) DO NOTHING RETURNING id
+  -- unique payment id: a second claim for the same payment inserts nothing
+execute_refund(db, refund_id) -> RefundOutcome         -- Razorpay call outside the claim's transaction
+  find_refund(payment_id, refund_ref) or create_refund(payment_id, amount, notes={order_id, refund_ref, reason})
+  accepted -> status 'processed' + razorpay_refund_id; error -> stays 'pending', attempts+1, last_error
+  ('failed' after 5 attempts: needs a person)
 ```
 
-- **Retry:** the `retry_refunds` job retries `pending` rows older than 2 minutes and `failed` rows, at most 5 times.
-- **Before each retry:** look up `GET /payments/{id}/refunds` and reuse an existing refund whose notes carry this order id. This covers "refunded, then crashed before saving".
-- **Over-refund guard:** the existing `CHECK refund_amount <= checkout_amount` still applies.
+- **Retry:** `retry_pending_refunds` (scheduled every 2 min) retries `pending` rows untouched for 2 minutes. When one goes through, the student gets "the refund has now started".
+- **What the student is told:** "a refund has been started (refund ID …)" only when Razorpay accepted it. Otherwise "is being processed, and we'll message you as soon as it has started".
+- **Before each attempt:** Razorpay is asked for an existing refund carrying our `refund_ref`, so "refunded, then crashed before saving" can't refund twice.
 
 ### 3.5 Student cancel
 
@@ -604,7 +604,7 @@ Even without the lock, each order changes and is messaged at most once.
 | `expire_unpaid` | 15 s | `awaiting_payment` and `payment_expires_at < now` | → `payment_expired`; cancel link (best effort) | E1 |
 | `send_reminders` | 60 s | `confirmed`, `preparing` or `ready`; `reminder_sent_at IS NULL`; `ready_by − 10 min <= now < pickup_deadline` | `SET reminder_sent_at = now WHERE … AND reminder_sent_at IS NULL RETURNING` | M1 (fixes the repeat bug) |
 | `mark_no_shows` | 60 s | `confirmed`, `preparing` or `ready`, and `pickup_deadline < now` | → `abandoned` | N1 |
-| `retry_refunds` | 5 min | `refund_status IN ('pending' older than 2 min, 'failed')`, fewer than 5 attempts | `execute_refund` | – |
+| `retry_refunds` | 2 min (scheduled since Task 4) | `payment_refunds.status = 'pending'`, untouched for 2 min | `execute_refund` | "refund has now started" once Razorpay accepts |
 | `cleanup` | 12 h | `processed_whatsapp_messages` and `payment_events` older than 2 days; rate-limit cleanup (existing) | delete | – |
 | legacy (until Task 14) | 30 s | old `scheduled` orders and old orders without `pickup_slot_id` | existing logic, through `transition_order` | existing texts |
 
@@ -637,7 +637,7 @@ Job lock keys are fixed integers in `app/jobs/locks.py`.
 
 1. **Two students taking the last spot at once:** one is auto-accepted and the other becomes a request (Q1 message). Test: `test_last_spot_race_one_auto_one_request_postgres` (Task 3).
 2. **Vendor taps Accept just as the request expires, or the student withdraws it:** exactly one outcome, one message, and the vendor sees 409 if they lost. Test: `test_accept_vs_expiry_vs_withdraw_one_wins` (Task 6).
-3. **Payment lands after the 2-minute window or twice:** one refund, no order revived, one message. Test: `test_late_and_duplicate_payment_refund_once` (Task 5).
+3. **Payment lands after the 2-minute window or twice:** one refund, no order revived, one message. Tests: `test_late_payment_reported_twice_is_refunded_once`, `test_second_payment_for_a_paid_order_refunds_the_extra` and the Postgres race tests (Task 5).
 4. **Vendor taps "+" / "−" or "+5 busy" twice quickly, or two staff at once:** both taps count, and limits stay within bounds. Test: `test_controls_concurrent_taps_postgres` (Task 12).
 5. **Clock edges:** before 6:00 AM, prep lead pushing past closing, a lunch break, a cancel exactly at `cancel_deadline`. The student gets the right message, never an error. Tests: `test_slots_edges_open_close_lead_break` (Task 2) and `test_cancel_at_deadline_boundary` (Task 11).
 
@@ -744,39 +744,26 @@ Behaviour is unchanged for students and vendors. Only concurrent requests now re
 - [x] **Step 4:** Run (SQLite, then Postgres via `TEST_POSTGRES_URL`). Expect PASS.
 - [x] **Step 5:** Commit: `feat(slots): slot views and book_order with atomic auto-accept`.
 
-### Task 4: Payment link expiry and refund primitives
+### Task 4: Razorpay client, payment links after acceptance, refund primitives (done)
 
-**Files:**
-- Modify: `app/services/payment.py`
-- Create: `app/orders/refunds.py`
-- Test: `tests/test_refunds.py`
+**Files (as built):**
+- Create: `app/services/razorpay_client.py`, `app/orders/payment_links.py`, `app/orders/refunds.py`, `app/models/payment_refund.py`, `tests/fake_razorpay.py`
+- Modify: `app/services/payment.py` (old helpers wrap the client), `app/api/orders.py` (accept, then link), `app/main.py` (refund retry job), migration 0005 (`payment_refunds`; order refund columns dropped)
+- Test: `tests/test_razorpay_client.py`, `tests/test_payment_links.py`, `tests/test_refunds.py`
 
-**Interfaces:**
-- `create_razorpay_payment_link(..., expire_by: datetime | None = None)`. Check Razorpay's minimum `expire_by` and record it in the docstring.
-- `async def find_existing_refund(payment_id: str, order_id) -> str | None`
-- `async def start_refund(db, order_id, amount: Decimal, reason: str) -> bool`
-- `async def execute_refund(db, order_id) -> None`
+**Interfaces (as built):**
+- `get_razorpay_client()` gives `HttpRazorpayClient` with real keys, or `DevMockRazorpayClient` only with `ENV=development` and placeholder keys; otherwise it raises `PaymentConfigError`. Methods: `create_payment_link(order_id, amount, phone, expire_by)`, `cancel_payment_link`, `create_refund(payment_id, amount, notes)`, `find_refund(payment_id, refund_ref)`. All of them raise `RazorpayError`.
+- `issue_payment_link(db, order_id, now_utc) -> short_url`: only for `awaiting_payment` with `accepted_at` set, inside the pay window, and with no link yet. Raises `PaymentLinkNotAllowed`.
+- `start_refund(db, order_id, payment_id, amount, reason) -> PaymentRefund | None`, `execute_refund(db, refund_id) -> RefundOutcome`, `retry_pending_refunds(db, now_utc) -> int`.
 
-- [ ] **Step 1: Write the failing tests**
-  - `test_start_refund_only_once`: one Razorpay call
-  - `test_execute_refund_failure_then_retry`
-  - `test_execute_refund_reuses_existing_refund`
-  - `test_refund_reason_must_be_one_of_four_cases`: any other reason raises `ValueError`
-- [ ] **Step 2 to 5:** Run (FAIL), implement, run (PASS), commit: `feat(payment): link expiry and idempotent refunds`.
+- [x] **Steps:** tests written first and seen failing, implemented, all passing; commit `f1d39e2`.
 
-### Task 5: Payment webhook for accepted orders
+### Task 5: Payment webhook for accepted orders (done)
 
-**Files:**
-- Modify: `app/api/razorpay_webhook.py`, `app/bot/messages.py` (P1, P5, P6)
-- Test: `tests/test_razorpay_webhook.py` (extend)
+**Files (as built):** `app/orders/payment_events.py` (`parse_payment_event`, `record_payment`, `after_payment`, `handle_payment_event`), `app/api/razorpay_webhook.py` (signature check plus routing), `app/bot/messages.py` (`payment_confirmed`, `late_payment_refund`, `extra_payment_refund`, `refund_started`).
+**Tests:** `tests/test_payment_webhook.py` (SQLite) and `tests/test_payment_webhook_postgres.py` (CI: two events for one payment at once confirm exactly once; the same event twice at once is processed once; a late payment reported twice at once is refunded once). `tests/test_razorpay_webhook.py` is unchanged and passes.
 
-- [ ] **Step 1: Write the failing tests** (signed payloads with `X-Razorpay-Event-Id`)
-  - `test_paid_confirms_awaiting_payment`: `paid_at` and `razorpay_payment_id` stored, one P1
-  - `test_duplicate_event_ignored`
-  - `test_late_and_duplicate_payment_refund_once` (Review Focus 3): expired order paid → P5 and one refund; a second, different payment on a confirmed order → P6 and one refund
-  - `test_paid_event_for_request_is_refunded`: a payment for a `pending_vendor` order can't come from our link, but if it does it is treated as late
-  - The existing 6 tests still pass, including the old scheduled path
-- [ ] **Step 2 to 5:** Run (FAIL), implement section 3.3, run (PASS), commit: `feat(payment): webhook dedup, confirm on pay, late and duplicate refunds`.
+- [x] **Steps:** tests written first and seen failing, implemented, all passing.
 
 ### Task 6: Vendor request actions
 
