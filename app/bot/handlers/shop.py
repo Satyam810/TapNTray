@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import select
 
+from app.admin.platform import ordering_paused
 from app.bot import messages
 from app.bot.catalog import list_area_shops, list_areas, list_categories
 from app.bot.context import Reply, Turn, list_message, unknown, update_state
@@ -49,6 +50,8 @@ def shop_list(area_name: str, shops, open_ids, page: int = 0, body: str | None =
 
 async def shop_unavailable(db, shop: Shop) -> str | None:
     """Why the student can't order from this shop right now, or None."""
+    if await ordering_paused(db):
+        return messages.ORDERING_PAUSED
     if not shop.is_accepting_orders:
         return messages.shop_closed(shop.name)
     now = datetime.now(timezone.utc)

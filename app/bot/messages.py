@@ -224,6 +224,10 @@ def shop_rows(shops, open_ids, page: int = 0) -> List[dict]:
     return rows
 
 
+# The admin paused ordering on the whole campus (admin panel, Settings)
+ORDERING_PAUSED = "Ordering is paused for now. Try again later."
+
+
 def shop_closed(shop_name: str, opens_at: str | None = None) -> str:
     return f"{shop_name} is closed. Opens {opens_at}." if opens_at else f"{shop_name} is closed."
 
