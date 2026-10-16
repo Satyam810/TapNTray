@@ -33,6 +33,7 @@ standard that file follows. Tests in `tests/bot/test_copy_rules.py` and the repl
 | Search prompt | `Type a dish or shop name, e.g. dosa.` |
 | Search results | `Results for "{words}"` (+ ` at {shop}` inside a shop) / `Tap one to order.`; rows: shops `Shop · Open`, items `{shop} · ₹120` (inside a shop just the price), at most 10 |
 | No results | `No match for "{words}". Try another word.` [Browse] [Menu]; inside a shop: `No match for "{words}" at {shop}.` / `{shop}: pick a category` with the categories |
+| Reorder | `Pick an order to repeat. Today's prices apply.`, rows `#12 Alpha Cafe` / `15 Jan · 2× Samosa, Tea · ₹140` (last 5 paid orders); then the Cart message, with `{shop} · Samosa not available today` when something isn't sold today |
 | Time list | `Pickup today · 🟢 open 🟡 few left` / `Or type a time, e.g. 1:15 pm` |
 | Accepted | `Order #12 accepted · Pickup 1:15–1:30 PM` / `Pay ₹120 within 2 min: {link}` |
 | Slot full | `1:15 PM is full. Asked {shop} to fit you in. Answer within 2 min.` |

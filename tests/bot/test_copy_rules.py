@@ -69,6 +69,8 @@ SAMPLES = {
     "search_results": ("x" * 40, "Shop With A Really Long Name"),
     "no_search_results": ("x" * 40,),
     "no_search_results_in_shop": ("x" * 40, "Alpha Cafe"),
+    "not_available_today": (["Samosa", "Masala Dosa With Extra Chutney"],),
+    "reorder_nothing_available": (12, "Alpha Cafe"),
     "variant_prompt": ("Coffee",),
     "topping_prompt": ("Margherita (Large)",),
     "pickup_choice": ("Alpha Cafe", ["2× Masala Dosa ₹120", "1× Tea ₹15", "1× Vada ₹30", "1× Coffee ₹25"],
@@ -110,7 +112,8 @@ NOT_MESSAGES = {
     "asap_button", "pickup_buttons", "book_button", "picker_rows", "pick_pages", "shop_rows",
     "shop_page_bounds", "shop_pages", "main_menu_buttons",
     "menu_rows", "cart_count", "cart_line_row",
-    "search_shop_row", "search_item_row", "_sizes_and_price", "variant_buttons", "variant_rows", "topping_rows", "cart_line", "slot_row",
+    "search_shop_row", "search_item_row", "_sizes_and_price",
+    "reorder_row", "day_label", "variant_buttons", "variant_rows", "topping_rows", "cart_line", "slot_row",
     "earlier_times_row", "more_times_row",
 }
 
@@ -157,6 +160,8 @@ def all_rows() -> list[dict]:
             + [m.cart_line_row("x" * 36, "Masala Dosa With Extra Chutney (Large)", 2, Decimal("240"), False),
                m.cart_line_row("y" * 36, "Tea", 1, 0, True)] + m.CART_ROWS_END
             + search_rows()
+            + [m.reorder_row(uuid.uuid4(), 1234, "Shop With A Really Long Name", "15 Jan",
+                             [f"2× Item With A Very Long Menu Name {n}" for n in range(5)], Decimal("1234.50"))]
             + m.topping_rows([item(name="Double Mozzarella Cheese Burst")] * 12)
             + [m.slot_row(time(11, 45), time(12, 0), 2, True), m.earlier_times_row(time(11, 45)),
                m.more_times_row(time(16, 45))])

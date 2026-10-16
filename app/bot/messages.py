@@ -414,6 +414,34 @@ def search_item_row(hit, is_open: bool, with_shop: bool) -> dict:
             "description": short(description, MAX_ROW_DESCRIPTION)}
 
 
+# ── reorder: the last paid orders, rebuilt at today's prices ──
+
+REORDER_BODY = "Pick an order to repeat. Today's prices apply."
+REORDER_LIST_BUTTON, REORDER_SECTION = "Past orders", "Past orders"
+REORDER_PREFIX = "re_"
+
+
+def day_label(dt_utc: datetime) -> str:
+    """A UTC instant as its IST day, e.g. 15 Jan."""
+    if dt_utc.tzinfo is None:
+        dt_utc = dt_utc.replace(tzinfo=timezone.utc)
+    day = dt_utc.astimezone(IST)
+    return f"{day.day} {day.strftime('%b')}"
+
+
+def reorder_row(order_id, order_ref, shop_name: str, day: str, lines: List[str], total) -> dict:
+    return {"id": f"{REORDER_PREFIX}{order_id}", "title": short(f"#{order_ref} {shop_name}", MAX_ROW_TITLE),
+            "description": short(f"{day} · {', '.join(lines)} · {format_inr(total)}", MAX_ROW_DESCRIPTION)}
+
+
+def not_available_today(names: List[str]) -> str:
+    return f"{', '.join(names)} not available today"
+
+
+def reorder_nothing_available(order_ref, shop_name: str) -> str:
+    return f"Nothing from order #{order_ref} is available today.\n{category_list(shop_name)}"
+
+
 # ── sizes ──
 
 VARIANT_LIST_BUTTON = "See sizes"

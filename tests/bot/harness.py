@@ -43,6 +43,7 @@ _RANDOM_IDS = [
     (re.compile(r"https://rzp\.io/i/mock_[0-9a-f]{8}"), "<payment-url>"),
     (re.compile(r"rfnd_mock_[0-9a-f]{12}"), "<refund-id>"),
     (re.compile(r"/orders/receipt/[0-9a-f-]{36}"), "/orders/receipt/<order-id>"),
+    (re.compile(r"(?<![a-z])re_[0-9a-f-]{36}"), "re_<order-id>"),   # Reorder rows
 ]
 
 
