@@ -280,3 +280,38 @@ async def test_other_shops_staff_cannot_act_on_a_request(make_client, factory, d
 
 def _utc(dt):
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+# ── orders without a phone number ──
+
+async def _request_without_phone(db, shop, item) -> Order:
+    request = await a_request(db, shop, item)
+    request.phone_number = None
+    request.request_expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)   # the endpoint uses the real clock
+    await db.commit()
+    return request
+
+
+async def test_accept_endpoint_without_phone_is_200_and_sends_nothing(make_client, factory, db_session, shop, thali,
+                                                                       fake_razorpay, sent_whatsapp):
+    request = await _request_without_phone(db_session, shop, thali)
+    staff = await factory.staff(shop)
+
+    resp = await (await make_client()).post(f"/orders/{request.id}/accept", headers=factory.staff_headers(staff))
+
+    assert resp.status_code == 200, resp.text
+    assert (await fresh(db_session, request.id)).status == OrderStatus.awaiting_payment
+    assert len(fake_razorpay.links) == 1
+    assert sent_whatsapp == []
+
+
+async def test_reject_endpoint_without_phone_is_200_and_sends_nothing(make_client, factory, db_session, shop, thali,
+                                                                       fake_razorpay, sent_whatsapp):
+    request = await _request_without_phone(db_session, shop, thali)
+    staff = await factory.staff(shop)
+
+    resp = await (await make_client()).post(f"/orders/{request.id}/reject", headers=factory.staff_headers(staff))
+
+    assert resp.status_code == 200, resp.text
+    assert (await fresh(db_session, request.id)).status == OrderStatus.rejected
+    assert sent_whatsapp == []

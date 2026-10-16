@@ -59,3 +59,6 @@ scratch/
 # Tooling caches
 .pytest_cache/
 .ruff_cache/
+
+# Local UI screenshots (scripts in the PR description)
+docs/screenshots/

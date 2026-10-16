@@ -14,6 +14,7 @@ class OrderItemResponse(BaseModel):
     id: UUID
     qty: int
     price_at_order_time: Decimal
+    variant_name: str | None = None
     menu_item: MenuItemResponse
 
     class Config:
@@ -28,6 +29,9 @@ class OrderResponse(BaseModel):
     order_number: int | None
     pickup_code: str | None
     pickup_time: datetime | None
+    ready_by: datetime | None = None
+    pickup_deadline: datetime | None = None
+    paid_at: datetime | None = None
     razorpay_payment_link_id: str | None
     checkout_amount: Decimal | None
     created_at: datetime

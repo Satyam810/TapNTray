@@ -55,8 +55,8 @@ WITH_IDS = {
     ("POST", "/menu/bulk/price"): 404,
     ("POST", "/menu/bulk/stock"): 404,
 }
-# Request actions on shop B's order (existing routes, transition_order inside)
-ORDER_ACTIONS = ["/orders/{order}/accept", "/orders/{order}/reject"]
+# Order actions on shop B's order (transition_order inside)
+ORDER_ACTIONS = ["/orders/{order}/accept", "/orders/{order}/reject", "/orders/{order}/start-preparing"]
 
 
 def shape(path: str) -> str:

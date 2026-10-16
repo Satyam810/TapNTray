@@ -27,6 +27,8 @@ logger = logging.getLogger("app.bot.notify")
 
 
 async def _waiting_state(db: AsyncSession, order: Order) -> ConversationState | None:
+    if not order.phone_number:   # no conversation to look up
+        return None
     state = await load_state(db, order.phone_number)
     if (state is not None and state.current_step == "awaiting_vendor_decision"
             and (state.cart_json or {}).get("pending_order_id") == str(order.id)):
@@ -35,6 +37,10 @@ async def _waiting_state(db: AsyncSession, order: Order) -> ConversationState | 
 
 
 async def _send(order: Order, message: Text | Buttons) -> None:
+    # Called after the caller's commit: a missing number must never turn a done action into an error
+    if not order.phone_number:
+        logger.error(f"Order {order.id} has no phone number; skipping WhatsApp message.")
+        return
     try:
         if isinstance(message, Buttons):
             await send_whatsapp_interactive_buttons(order.phone_number, message.body, message.buttons)

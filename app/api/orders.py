@@ -186,6 +186,55 @@ async def get_ready_orders(
     orders = res.scalars().all()
     return orders
 
+@router.get("/preparing", response_model=list[OrderResponse])
+async def get_preparing_orders(
+    staff: Staff = Depends(get_current_staff),
+    db: AsyncSession = Depends(get_db)
+):
+    """Paid orders the shop has started cooking, oldest first."""
+    stmt = (
+        select(Order)
+        .where(Order.shop_id == staff.shop_id, Order.status == OrderStatus.preparing)
+        .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
+        .order_by(Order.created_at.asc())
+    )
+    return (await db.execute(stmt)).scalars().all()
+
+@router.post("/{order_id}/start-preparing", response_model=OrderResponse)
+async def start_preparing_order(
+    order_id: uuid.UUID,
+    staff: Staff = Depends(get_current_staff),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Moves a paid order from New (confirmed) to Preparing. Dashboard only: the student gets no
+    message for this step (docs/bot-copy.md, one message per step that matters to them).
+    """
+    stmt = (
+        select(Order)
+        .where(Order.id == order_id)
+        .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
+    )
+    order = (await db.execute(stmt)).scalar_one_or_none()
+    if not order:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+    verify_order_ownership(order, staff)
+
+    detail = "Cannot start preparing. Current status is {status}."
+    if order.status != OrderStatus.confirmed:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail.format(status=order.status.value))
+    await move_order_or_400(db, order, OrderStatus.preparing, expected={OrderStatus.confirmed},
+                            detail=detail, staff_id=staff.id, action="started_preparing")
+    await db.commit()
+    manager.notify(order.shop_id, "refresh")
+
+    stmt = (
+        select(Order)
+        .where(Order.id == order.id)
+        .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
+    )
+    return (await db.execute(stmt)).scalar_one()
+
 @router.post("/{order_id}/accept", response_model=OrderResponse)
 async def accept_order(
     order_id: uuid.UUID,
@@ -330,7 +379,7 @@ async def mark_order_ready(
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Marks a confirmed order as ready, updating its status to ready.
+    Marks a confirmed or preparing order as ready, updating its status to ready.
     Records an audit log and notifies the customer that their order is ready for pickup.
     """
     stmt = (
@@ -348,14 +397,14 @@ async def mark_order_ready(
         
     verify_order_ownership(order, staff)
     
-    if order.status != OrderStatus.confirmed:
+    if order.status not in (OrderStatus.confirmed, OrderStatus.preparing):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Cannot mark order as ready. Current status is {order.status.value}."
         )
         
     await move_order_or_400(
-        db, order, OrderStatus.ready, expected={OrderStatus.confirmed},
+        db, order, OrderStatus.ready, expected={OrderStatus.confirmed, OrderStatus.preparing},
         detail="Cannot mark order as ready. Current status is {status}.", staff_id=staff.id, action="marked_ready",
     )
     await db.commit()
