@@ -16,6 +16,7 @@ from app.bot.cart import safe_float_price
 from app.bot.catalog import has_sellable_items
 from app.menu.stock import available
 from app.models import Area, Category, MenuItem, Shop, SubArea
+from app.shops.visibility import shop_visible
 
 WORD_SIMILARITY = 0.45   # pg_trgm word_similarity: "biriyani" vs "Chicken Biryani" is 0.67
 MIN_QUERY, MAX_QUERY = 3, 40
@@ -66,7 +67,7 @@ def _match(columns, query: str, postgres: bool):
 
 
 def _sellable_shop():
-    return (Shop.is_active == True, SubArea.is_active == True, Area.is_active == True)
+    return (Shop.is_active == True, shop_visible(), SubArea.is_active == True, Area.is_active == True)
 
 
 async def _shops(db: AsyncSession, query: str, postgres: bool) -> list[Shop]:

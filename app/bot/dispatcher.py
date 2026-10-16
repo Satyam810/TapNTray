@@ -40,6 +40,7 @@ from app.services.whatsapp import (
     send_whatsapp_interactive_list,
     send_whatsapp_message,
 )
+from app.shops.visibility import viewing_as
 
 logger = logging.getLogger("app.bot.dispatcher")
 
@@ -81,6 +82,11 @@ def is_silent_ack(turn: Turn) -> bool:
 
 
 async def route(turn: Turn) -> Reply:
+    with viewing_as(turn.phone_number):   # demo shops only for test phones (app/shops/visibility.py)
+        return await _route(turn)
+
+
+async def _route(turn: Turn) -> Reply:
     if is_greeting(turn.message_text):
         return await start_welcome(turn.db, turn.phone_number)
 
