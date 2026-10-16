@@ -1,0 +1,426 @@
+[
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Welcome to Tap N Tray!\n\nSelect an Area by replying with its number:\n\n1. North Campus\n2. South Campus\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Great! Select a Block/Sub-Area in North Campus by replying with its number:\n\n1. Block A\n2. Block Empty\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Select a shop in Block A:\n\n1. Alpha Cafe\n2. Beta Pizza\n3. Closed Corner (closed)\n4. Delta Empty\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Welcome to Alpha Cafe! Select a Category:\n\n1. Beverages\n2. Snacks\n3. Empty Cat\n"
+      }
+    ]
+  },
+  {
+    "in": "2",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Menu for Snacks (Page 1 of 2):\nReply item # and optional quantity (e.g. '1' or '1 x2'), 'next' / 'n' for next page, or 'done' to confirm order:\n\n1. Snack 01 - Rs. 11.50\n2. Snack 02 - Rs. 12.50\n3. Snack 03 - Rs. 13.50\n4. Snack 04 - Rs. 14.50\n5. Snack 05 - Rs. 15.50\n6. Snack 06 - Rs. 16.50\n7. Snack 07 - Rs. 17.50\n8. Snack 08 - Rs. 18.50\n9. Snack 09 - Rs. 19.50\n10. Snack 10 - Rs. 20.50\n11. Snack 11 - Rs. 21.50\n12. Snack 12 - Rs. 22.50\n13. Snack 13 - Rs. 23.50\n14. Snack 14 - Rs. 24.50\n15. Snack 15 - Rs. 25.50\n\n--- Page 1/2 --- (Reply 'next' or 'n' for more)"
+      }
+    ]
+  },
+  {
+    "in": "1 x2",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Added 2 x Snack 01 at Rs. 11.50 to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+      }
+    ]
+  },
+  {
+    "in": "done",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "Your order from Alpha Cafe:\n2 x Snack 01 - Rs. 23.00\nItems total: Rs. 23.00\n\n⚡ ASAP: ready by 10:15 AM\n⏰ Or choose a later pickup time.",
+        "buttons": [
+          {
+            "id": "when_asap",
+            "title": "⚡ ASAP"
+          },
+          {
+            "id": "when_choose",
+            "title": "⏰ Choose a time"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "[button] when_choose",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Pickup times at Alpha Cafe today:\n🟢 Available · 🟡 Few left · 🔴 Full (can't be picked)\nOr type a time, like 1:15 pm.",
+        "button": "See times",
+        "rows": [
+          {
+            "id": "slot_1015",
+            "title": "10:15 AM–10:30 AM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1030",
+            "title": "10:30 AM–10:45 AM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1045",
+            "title": "10:45 AM–11:00 AM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1100",
+            "title": "11:00 AM–11:15 AM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1115",
+            "title": "11:15 AM–11:30 AM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1130",
+            "title": "11:30 AM–11:45 AM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1145",
+            "title": "11:45 AM–12:00 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1200",
+            "title": "12:00 PM–12:15 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slots_after_1200",
+            "title": "More times",
+            "description": "After 12:00 PM"
+          }
+        ],
+        "section": "Pickup times"
+      }
+    ]
+  },
+  {
+    "in": "[list] slots_after_1200",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Pickup times at Alpha Cafe today:\n🟢 Available · 🟡 Few left · 🔴 Full (can't be picked)\nOr type a time, like 1:15 pm.",
+        "button": "See times",
+        "rows": [
+          {
+            "id": "slots_before_1215",
+            "title": "Earlier times",
+            "description": "Before 12:15 PM"
+          },
+          {
+            "id": "slot_1215",
+            "title": "12:15 PM–12:30 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1230",
+            "title": "12:30 PM–12:45 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1245",
+            "title": "12:45 PM–1:00 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1300",
+            "title": "1:00 PM–1:15 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1315",
+            "title": "1:15 PM–1:30 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1330",
+            "title": "1:30 PM–1:45 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1345",
+            "title": "1:45 PM–2:00 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1400",
+            "title": "2:00 PM–2:15 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slots_after_1400",
+            "title": "More times",
+            "description": "After 2:00 PM"
+          }
+        ],
+        "section": "Pickup times"
+      }
+    ]
+  },
+  {
+    "in": "[list] slots_before_1215",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Pickup times at Alpha Cafe today:\n🟢 Available · 🟡 Few left · 🔴 Full (can't be picked)\nOr type a time, like 1:15 pm.",
+        "button": "See times",
+        "rows": [
+          {
+            "id": "slot_1015",
+            "title": "10:15 AM–10:30 AM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1030",
+            "title": "10:30 AM–10:45 AM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1045",
+            "title": "10:45 AM–11:00 AM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1100",
+            "title": "11:00 AM–11:15 AM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1115",
+            "title": "11:15 AM–11:30 AM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1130",
+            "title": "11:30 AM–11:45 AM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1145",
+            "title": "11:45 AM–12:00 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1200",
+            "title": "12:00 PM–12:15 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slots_after_1200",
+            "title": "More times",
+            "description": "After 12:00 PM"
+          }
+        ],
+        "section": "Pickup times"
+      }
+    ]
+  },
+  {
+    "in": "[list] slots_after_1200",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Pickup times at Alpha Cafe today:\n🟢 Available · 🟡 Few left · 🔴 Full (can't be picked)\nOr type a time, like 1:15 pm.",
+        "button": "See times",
+        "rows": [
+          {
+            "id": "slots_before_1215",
+            "title": "Earlier times",
+            "description": "Before 12:15 PM"
+          },
+          {
+            "id": "slot_1215",
+            "title": "12:15 PM–12:30 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1230",
+            "title": "12:30 PM–12:45 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1245",
+            "title": "12:45 PM–1:00 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1300",
+            "title": "1:00 PM–1:15 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1315",
+            "title": "1:15 PM–1:30 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1330",
+            "title": "1:30 PM–1:45 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1345",
+            "title": "1:45 PM–2:00 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1400",
+            "title": "2:00 PM–2:15 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slots_after_1400",
+            "title": "More times",
+            "description": "After 2:00 PM"
+          }
+        ],
+        "section": "Pickup times"
+      }
+    ]
+  },
+  {
+    "in": "[list] slots_after_1400",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Pickup times at Alpha Cafe today:\n🟢 Available · 🟡 Few left · 🔴 Full (can't be picked)\nOr type a time, like 1:15 pm.",
+        "button": "See times",
+        "rows": [
+          {
+            "id": "slots_before_1415",
+            "title": "Earlier times",
+            "description": "Before 2:15 PM"
+          },
+          {
+            "id": "slot_1415",
+            "title": "2:15 PM–2:30 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1430",
+            "title": "2:30 PM–2:45 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1445",
+            "title": "2:45 PM–3:00 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1500",
+            "title": "3:00 PM–3:15 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1515",
+            "title": "3:15 PM–3:30 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1530",
+            "title": "3:30 PM–3:45 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1545",
+            "title": "3:45 PM–4:00 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1600",
+            "title": "4:00 PM–4:15 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slots_after_1600",
+            "title": "More times",
+            "description": "After 4:00 PM"
+          }
+        ],
+        "section": "Pickup times"
+      }
+    ]
+  },
+  {
+    "in": "[list] slots_after_1600",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Pickup times at Alpha Cafe today:\n🟢 Available · 🟡 Few left · 🔴 Full (can't be picked)\nOr type a time, like 1:15 pm.",
+        "button": "See times",
+        "rows": [
+          {
+            "id": "slots_before_1615",
+            "title": "Earlier times",
+            "description": "Before 4:15 PM"
+          },
+          {
+            "id": "slot_1615",
+            "title": "4:15 PM–4:30 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1630",
+            "title": "4:30 PM–4:45 PM",
+            "description": "🟢 Available"
+          },
+          {
+            "id": "slot_1645",
+            "title": "4:45 PM–5:00 PM",
+            "description": "🟢 Available"
+          }
+        ],
+        "section": "Pickup times"
+      }
+    ]
+  }
+]

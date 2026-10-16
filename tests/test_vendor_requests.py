@@ -13,6 +13,7 @@ from sqlalchemy import func, select
 
 from app.core.config import settings
 from app.models import AuditLog, Order, OrderStatus, PaymentRefund
+from app.bot.notify import notify_request_declined
 from app.orders.vendor_actions import (
     NotARequest, RequestExpired, accept_request, after_vendor_cancel, cancel_by_vendor, decline_request,
 )
@@ -107,24 +108,27 @@ async def test_accept_something_that_is_not_a_request_is_refused(db_session, sho
 async def test_reject_charges_nothing_and_offers_the_nearest_free_times(db_session, shop, thali, fake_razorpay):
     request = await a_request(db_session, shop, thali)
 
-    text = await decline_request(db_session, request.id, timed_out=False, staff_id=None, now_utc=NOW)
+    declined = await decline_request(db_session, request.id, timed_out=False, staff_id=None, now_utc=NOW)
     await db_session.commit()
+    message = await notify_request_declined(db_session, declined, timed_out=False, now_utc=NOW)
 
     assert (await fresh(db_session, request.id)).status == OrderStatus.rejected
-    assert text == ("Sorry, Slot Cafe couldn't accept your order for 12:30 PM. Nothing was charged.\n"
-                    "Free times now: 12:45 PM, 1:00 PM. Reply 'hi' to order again.")
+    # no waiting conversation in this test, so plain text rather than "Book" buttons
+    assert message.text == ("The shop couldn't take this order. Nothing was charged.\n"
+                            "Free times now: 12:45 PM, 1:00 PM. Reply 'hi' to order again.")
     assert fake_razorpay.links == [] and fake_razorpay.refunds == []
 
 
 async def test_timeout_message_and_status(db_session, shop, thali, fake_razorpay):
     request = await a_request(db_session, shop, thali)
 
-    text = await decline_request(db_session, request.id, timed_out=True, staff_id=None, now_utc=NOW)
+    declined = await decline_request(db_session, request.id, timed_out=True, staff_id=None, now_utc=NOW)
     await db_session.commit()
+    message = await notify_request_declined(db_session, declined, timed_out=True, now_utc=NOW)
 
     assert (await fresh(db_session, request.id)).status == OrderStatus.vendor_expired
-    assert text.startswith("Slot Cafe didn't reply in 2 minutes, so your order for 12:30 PM was not placed. "
-                           "Nothing was charged.\nFree times now: 12:45 PM, 1:00 PM.")
+    assert message.text.startswith("The shop couldn't take this order. Nothing was charged.\n"
+                                   "Free times now: 12:45 PM, 1:00 PM.")
 
 
 async def test_no_free_times_when_auto_accept_is_paused(db_session, shop, thali, fake_razorpay):
@@ -132,9 +136,10 @@ async def test_no_free_times_when_auto_accept_is_paused(db_session, shop, thali,
     shop.auto_accept_enabled = False
     await db_session.commit()
 
-    text = await decline_request(db_session, request.id, timed_out=False, staff_id=None, now_utc=NOW)
+    declined = await decline_request(db_session, request.id, timed_out=False, staff_id=None, now_utc=NOW)
+    message = await notify_request_declined(db_session, declined, timed_out=False, now_utc=NOW)
 
-    assert text.endswith("Nothing was charged.\nNo free times at Slot Cafe right now. Reply 'hi' to choose another shop.")
+    assert message.text.endswith("Nothing was charged.\nNo free times at Slot Cafe right now. Reply 'hi' to order again.")
 
 
 async def test_decline_after_accept_does_nothing(db_session, shop, thali, fake_razorpay):
@@ -232,7 +237,7 @@ async def test_reject_endpoint_on_a_request(make_client, factory, db_session, sh
     assert resp.status_code == 200
     assert (await fresh(db_session, request.id)).status == OrderStatus.rejected
     [(_, text)] = sent_whatsapp
-    assert text.startswith("Sorry, Slot Cafe couldn't accept your order for 12:30 PM. Nothing was charged.")
+    assert text.startswith("The shop couldn't take this order. Nothing was charged.")
     assert fake_razorpay.refunds == []
 
 

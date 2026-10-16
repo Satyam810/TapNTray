@@ -34,6 +34,7 @@ class ListMessage:
     body: str
     button_label: str
     rows: list[dict]
+    section_title: str = "Options"
 
 
 @dataclass
@@ -63,8 +64,9 @@ def buttons(body: str, button_list: list[dict], commit: bool = False) -> Reply:
     return Reply(messages=[Buttons(body, button_list)], commit=commit)
 
 
-def list_message(body: str, button_label: str, rows: list[dict], commit: bool = False) -> Reply:
-    return Reply(messages=[ListMessage(body, button_label, rows)], commit=commit)
+def list_message(body: str, button_label: str, rows: list[dict], commit: bool = False,
+                 section_title: str = "Options") -> Reply:
+    return Reply(messages=[ListMessage(body, button_label, rows, section_title)], commit=commit)
 
 
 def update_state(state: ConversationState, **fields) -> None:

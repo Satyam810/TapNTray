@@ -44,7 +44,16 @@ async def prompt_topping_if_pizza(turn: Turn, cart: dict, item: MenuItem, qty: i
         messages.TOPPING_LIST_BUTTON,
         messages.topping_rows(toppings),
         commit=True,
+        section_title=messages.TOPPING_SECTION,
     )
+
+
+def size_choice(prompt: str, variants: list, commit: bool) -> Reply:
+    """Up to 3 sizes as buttons; more as a list, so every size can be tapped (bug #8)."""
+    if len(variants) > 3:
+        return list_message(prompt, messages.VARIANT_LIST_BUTTON, messages.variant_rows(variants), commit=commit,
+                            section_title=messages.VARIANT_SECTION)
+    return buttons(prompt, messages.variant_buttons(variants), commit=commit)
 
 
 def add_item(cart: dict, item: MenuItem, qty: int) -> None:
@@ -95,10 +104,11 @@ async def handle(turn: Turn) -> Reply:
         cart["pending_item_name"] = selected_entry["name"]
         cart["pending_qty"] = qty
         update_state(state, cart_json=cart, current_step="awaiting_variant_selection")
-        return buttons(messages.variant_prompt(selected_entry["name"]), messages.variant_buttons(variants), commit=True)
+        return size_choice(messages.variant_prompt(selected_entry["name"]), variants, commit=True)
 
     selected_item = variants[0]
-    topping_reply = await prompt_topping_if_pizza(turn, cart, selected_item, qty, item_label=selected_item.name)
+    topping_reply = await prompt_topping_if_pizza(
+        turn, cart, selected_item, qty, item_label=messages.item_label(selected_item.name, selected_item.variant))
     if topping_reply:
         return topping_reply
 

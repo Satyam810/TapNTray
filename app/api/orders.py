@@ -23,6 +23,8 @@ from app.schemas.order import OrderResponse
 from app.services.whatsapp import send_order_whatsapp
 from app.services.payment import calculate_checkout_amount, create_razorpay_refund
 from app.core.events import manager
+from app.bot import messages
+from app.bot.notify import notify_request_accepted, notify_request_declined
 from app.orders.vendor_actions import (
     NotARequest, RequestExpired, accept_request, after_vendor_cancel, cancel_by_vendor, decline_request,
 )
@@ -257,7 +259,11 @@ async def accept_order(
     )
     order = (await db.execute(stmt)).scalar_one()
     
-    # Notify student
+    if order.pickup_slot_id is not None:
+        await notify_request_accepted(db, order, short_url)
+        return order
+
+    # Notify student (orders from the old flow)
     breakout = ""
     for oi in order.order_items:
         breakout += f"{oi.qty} x {oi.menu_item.name} (Rs. {float(oi.price_at_order_time) * oi.qty:.2f})\n"
@@ -304,8 +310,9 @@ async def reject_order(
         )
         
     # Nothing has been charged for a request, so there is nothing to refund.
-    msg = await decline_request(db, order.id, timed_out=False, staff_id=staff.id, now_utc=datetime.now(timezone.utc))
-    if msg is None:
+    now = datetime.now(timezone.utc)
+    declined = await decline_request(db, order.id, timed_out=False, staff_id=staff.id, now_utc=now)
+    if declined is None:
         current = await db.scalar(select(Order.status).where(Order.id == order.id))
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
                             detail=f"Cannot reject order. Current status is {current.value}.")
@@ -321,9 +328,9 @@ async def reject_order(
         .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
     )
     order = (await db.execute(stmt)).scalar_one()
-    
-    await send_order_whatsapp(order, msg)
-    
+
+    await notify_request_declined(db, order, timed_out=False, now_utc=now)
+
     return order
 
 @router.post("/{order_id}/mark-ready", response_model=OrderResponse)
@@ -376,10 +383,13 @@ async def mark_order_ready(
     
     # Notify student
     receipt_url = f"https://tapntray.onrender.com/orders/receipt/{order.id}"
-    msg = (
-        f"Your order #{order.order_number} is ready!\n"
-        f"Show this QR code to collect your food:\n{receipt_url}"
-    )
+    if order.pickup_deadline is not None:
+        msg = messages.order_ready(order.order_number, messages.clock(order.pickup_deadline), receipt_url)
+    else:
+        msg = (
+            f"Your order #{order.order_number} is ready!\n"
+            f"Show this QR code to collect your food:\n{receipt_url}"
+        )
     await send_order_whatsapp(order, msg)
     
     return order

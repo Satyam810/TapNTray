@@ -1,0 +1,52 @@
+[
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Welcome to Tap N Tray!\n\nSelect an Area by replying with its number:\n\n1. North Campus\n2. South Campus\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Great! Select a Block/Sub-Area in North Campus by replying with its number:\n\n1. Block A\n2. Block Empty\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Select a shop in Block A:\n\n1. Alpha Cafe\n2. Beta Pizza\n3. Closed Corner (closed)\n4. Delta Empty\n"
+      }
+    ]
+  },
+  {
+    "in": "4",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "No menu categories found for Delta Empty."
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Welcome to Alpha Cafe! Select a Category:\n\n1. Beverages\n2. Snacks\n3. Empty Cat\n"
+      }
+    ]
+  }
+]

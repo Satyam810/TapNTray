@@ -138,7 +138,8 @@ async def send_whatsapp_interactive_list(
     phone_number: str,
     body_text: str,
     button_label: str,
-    rows: List[Dict[str, str]]
+    rows: List[Dict[str, str]],
+    section_title: str = "Options",
 ) -> None:
     """
     Sends an Interactive List message (up to 10 rows) via Meta WhatsApp Cloud API.
@@ -187,7 +188,7 @@ async def send_whatsapp_interactive_list(
                 "button": button_label[:20],
                 "sections": [
                     {
-                        "title": "Select Size/Variant",
+                        "title": section_title[:24],
                         "rows": formatted_rows
                     }
                 ]

@@ -4,23 +4,26 @@ import copy
 from app.bot import messages
 from app.bot.cart import PENDING_KEYS, add_to_cart, safe_float_price
 from app.bot.catalog import get_shop_topping_items
-from app.bot.context import Reply, Turn, text, update_state
+from app.bot.context import Reply, Turn, list_message, text, update_state
 from app.bot.parsing import parse_item_selection
 
 SKIP_ID = "top_skip"
+UNRECOGNISED = object()
 
 
 def pick_topping(message_text: str, toppings: list):
-    """A topping by list tap (top_<id>) or number; None for skip or anything unrecognised."""
+    """A topping by list tap (top_<id>) or number; None for skip; UNRECOGNISED for anything else."""
     if message_text == SKIP_ID:
         return None
     if message_text.startswith("top_"):
         top_id = message_text.replace("top_", "")
-        return next((t for t in toppings if str(t.id) == top_id), None)
+        return next((t for t in toppings if str(t.id) == top_id), UNRECOGNISED)
     selection = parse_item_selection(message_text)
     if selection and 1 <= selection[0] <= len(toppings):
         return toppings[selection[0] - 1]
-    return None
+    if selection and selection[0] == len(toppings) + 1:
+        return None
+    return UNRECOGNISED
 
 
 async def handle(turn: Turn) -> Reply:
@@ -34,6 +37,10 @@ async def handle(turn: Turn) -> Reply:
 
     toppings = await get_shop_topping_items(state.selected_shop_id, turn.db)
     selected_topping = pick_topping(turn.message_text, toppings)
+    if selected_topping is UNRECOGNISED:
+        prompt = messages.topping_prompt(messages.item_label(p_name, p_var), toppings)
+        return list_message(messages.topping_reprompt(prompt), messages.TOPPING_LIST_BUTTON,
+                            messages.topping_rows(toppings), section_title=messages.TOPPING_SECTION)
 
     add_to_cart(cart, p_item_id, p_name, p_var, p_price, p_qty)
 

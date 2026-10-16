@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     
     # ── Tunable Operational Timeouts & Limits ──────────────────
     VENDOR_ACCEPT_TIMEOUT_MINUTES: int = 2
-    PAYMENT_WINDOW_MINUTES: int = 3
+    PAYMENT_WINDOW_MINUTES: int = 2  # time to pay after an order is accepted
     ORDER_PICKUP_TIMEOUT_MINUTES: int = 30
     MENU_PAGINATION_PAGE_SIZE: int = 15
     SESSION_STALENESS_TIMEOUT_MINUTES: int = 15

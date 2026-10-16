@@ -51,8 +51,9 @@ def is_stale(state: ConversationState) -> bool:
 
 
 async def start_welcome(db: AsyncSession, phone_number: str) -> Reply:
-    """Resets (or creates) the conversation at the ordering-mode question."""
-    if not await list_areas(db):
+    """Resets (or creates) the conversation at the area list."""
+    areas = await list_areas(db)
+    if not areas:
         return text(messages.NO_ACTIVE_AREAS)
 
     states = await _states_for_phone(db, phone_number)
@@ -64,7 +65,7 @@ async def start_welcome(db: AsyncSession, phone_number: str) -> Reply:
         update_state(
             state,
             updated_at=now,
-            current_step="awaiting_mode",
+            current_step="awaiting_area",
             selected_area_id=None,
             selected_sub_area_id=None,
             selected_shop_id=None,
@@ -74,7 +75,7 @@ async def start_welcome(db: AsyncSession, phone_number: str) -> Reply:
     else:
         db.add(ConversationState(
             phone_number=phone_number,
-            current_step="awaiting_mode",
+            current_step="awaiting_area",
             selected_area_id=None,
             selected_sub_area_id=None,
             selected_shop_id=None,
@@ -82,4 +83,4 @@ async def start_welcome(db: AsyncSession, phone_number: str) -> Reply:
             cart_json={},
             updated_at=now,
         ))
-    return text(messages.WELCOME, commit=True)
+    return text(messages.welcome(areas), commit=True)

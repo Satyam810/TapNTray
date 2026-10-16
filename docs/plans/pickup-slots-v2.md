@@ -22,7 +22,7 @@ Together, duplicate webhooks, concurrent taps and two app instances cannot doubl
 
 **Spec:** this document. Sections 1 to 6 are the design, section 7 is the task list, and section 8 records the founder's decisions and the few questions still open.
 
-**Status:** Tasks 1 to 7 are implemented on `phase-2-bot`. Task 7b and Tasks 8 to 14 are planned only.
+**Status:** Tasks 1 to 9 are implemented on `phase-2-bot`. Task 7b and Tasks 10 to 14 are planned only (Task 10's lifecycle replays came with Task 9).
 
 ---
 
@@ -838,48 +838,52 @@ Decided by the founder: vendors are paid through Razorpay Route. Off by default;
 
 ---
 
-### Task 8: Bot test campus gets slot settings (no behaviour change)
+### Task 8: Bot test campus gets slot settings (done)
 
-- [ ] Modify `tests/bot/campus.py`:
-  - opening hours 09:00–17:00;
-  - `max_orders_per_slot = 3` for Alpha Cafe, so capacity cases are short;
-  - one shop with `auto_accept_enabled = false`.
-- [ ] Run `pytest tests/bot`: all existing snapshots still pass.
-- [ ] Commit: `test(bot): seed slot settings`.
+`tests/bot/campus.py` seeds:
+- Alpha Cafe: 09:00–17:00, 3 orders per slot.
+- Beta Pizza: 09:00–13:00 and 14:00–17:00, auto-accept paused.
+- Delta Empty: no rows, so the default hours apply.
 
-### Task 9: Bot checkout with auto-accept or request
+The 39 replays were unchanged. Commit `044cfea`.
 
-**Files:**
-- Create: `app/bot/handlers/pickup.py` (`awaiting_pickup_choice`), `slot_choice.py` (`awaiting_slot_choice`), `vendor_wait.py` (`awaiting_vendor_decision`)
-- Modify:
-  - `app/bot/handlers/checkout.py`: "done" sends P0; the exact-phone re-query is removed (#2)
-  - `app/bot/handlers/shop.py`: `shop_has_slots_today` (#6)
-  - `app/bot/dispatcher.py`: step table; the mode step is removed and the welcome goes straight to areas
-  - `app/bot/messages.py`: P0 and its exceptions, S1, S3, A1, Q1, Q2, W1, L1
-  - `app/bot/slots.py`: add `parse_pickup_time`
-- Delete: `app/bot/handlers/mode.py`, `app/bot/handlers/slot.py`
-- Test: `tests/bot/test_pickup_slots.py`, `tests/bot/test_whatsapp_limits.py`; re-recorded snapshots
+### Task 9: Bot checkout with ASAP / Choose a time, accept first then pay (done)
 
-**Interfaces:**
-- Consumes: Task 3 `slots_for_today`, `book_order`, `ShopClosed`; Task 4 link; Task 1 `transition_order`.
+**As built:**
+- `app/bot/ordering.py`: pickup prompt, slot list paging, typed times, `place_order` (accept, or request), and the honest payment-link failure.
+- New steps: `awaiting_pickup_choice` (`handlers/pickup.py`), `awaiting_slot_choice` (`handlers/slot_choice.py`) and `awaiting_vendor_decision` (`handlers/vendor_wait.py`).
+- `app/bot/notify.py`: tells the student when the shop accepts or declines, including "Book" buttons for free times.
+- The mode question and the old instant/scheduled checkout are removed (`handlers/mode.py`, `handlers/slot.py`). "hi" goes straight to the areas.
+- `PAYMENT_WINDOW_MINUTES` is now 2.
 
-- [ ] **Step 1: Write the failing replay tests** (frozen 12:07 IST; Alpha Cafe 09:00–17:00, 15-minute slots, lead 10, limit 3)
-  - `test_done_offers_asap_choose_more`: the exact P0 payload, with the button `ASAP, ready 12:30`
-  - `test_asap_with_room_auto_accepts_and_sends_a1`: `awaiting_payment` for 12:30–12:45; A1 text exact; `pickup_deadline` 13:05; `cancel_deadline` 12:20
-  - `test_asap_when_all_full_sends_q1_request`
-  - `test_choose_time_lists_rows_with_fill`: 8 slot rows and `Later times`; 🟢/🟡/🔴 descriptions; full rows selectable
-  - `test_pick_full_slot_sends_q1_and_waits`, then `test_message_while_waiting_gets_w1`
-  - `test_auto_accept_paused_sends_q2`
-  - `test_typed_time_exact_and_closest` (#3):
-    - with 13:15 an existing slot, "1:15 pm", "13:15" and "1:15" all book 1:15 PM, never row 1;
-    - "1:20" gives S3 with "Book 1:15 PM".
-  - `test_before_6am_and_closed_and_no_slots_messages` (#4)
-  - `test_link_failure_cancels_and_keeps_cart` (#11): the L1 text
-  - `test_every_outgoing_payload_within_whatsapp_limits`
-- [ ] **Step 2:** Run. Expect FAIL.
-- [ ] **Step 3:** Implement. Re-record snapshots and read the diff: only the welcome and checkout snapshots may change. Remove the old scheduled-flow tests and their snapshots in this commit.
-- [ ] **Step 4:** Run `pytest -q`. Expect PASS.
-- [ ] **Step 5:** Commit: `feat(bot): pickup slots at checkout with auto-accept or vendor request`.
+**Copy differences from section 4.3** (chosen with the founder's wording in mind):
+- **Pickup buttons:** two buttons, "⚡ ASAP" and "⏰ Choose a time", with "⚡ ASAP: ready by HH:MM" in the body. No third "Add more items" button. When ASAP would be a request, the body adds ", if the shop approves".
+- **Accepted:** `Order #N accepted · Pickup HH:MM–HH:MM · Pay ₹X within 2 minutes: <link>`, the same text for auto and manual accept.
+- **Request:** the founder's sentence when the slot is full. When auto-accept is paused, the text says the shop is approving orders by hand, because "this slot's limit is full" would not be true then.
+- **Rejected or timed out:** "The shop couldn't take this order. Nothing was charged." plus up to 2 free times as "Book …" buttons and "Other shops".
+- **Slot list:** full slots are named in the text ("🔴 Full now: …") and are not rows, so they can't be picked. A slot that fills up between the list and the tap becomes a request. Paging uses "More times" and "Earlier times".
+
+**Bugs fixed:**
+- #1: invalid input still saves `updated_at`.
+- #2: the exact-phone re-query is gone, and phones are normalised.
+- #3: typed times are never list rows; ids are the only way to tap.
+- #4: today only, in IST, from opening hours.
+- #5: menu prices at checkout.
+- #6: shop availability from opening hours and limits.
+- #7: an unrecognised topping reply asks again.
+- #8: sizes sorted, and more than 3 sizes come as a list.
+- #9: no "(None)" in item names.
+- #10: cancel finds every spelling of the number and resets the conversation.
+- #11: an honest message when the payment link fails.
+- #12: an unknown step restarts.
+
+Not fixed: #13 (in-memory WhatsApp dedup), left for Task 11.
+
+**Tests:**
+- `tests/bot/test_pickup_slots.py` replaces `test_scheduled.py`; each replaced test is mapped in its docstring.
+- `tests/bot/test_order_lifecycle.py`: sample conversations (a) to (f).
+- Updated `test_navigation.py`, `test_menu_and_cart.py` and `test_resets_and_cancel.py`, each listing what changed and why.
+- Every outgoing payload is checked against WhatsApp limits in the harness.
 
 ### Task 10: Lifecycle replays
 

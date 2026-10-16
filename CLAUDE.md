@@ -29,7 +29,7 @@ Tap N Tray is campus food pre-ordering over WhatsApp. Students order and pay thr
 - Use `logging`, not `print`, and mask phone numbers in logs.
 - Don't create one-off debug scripts in the repo root or `scratch/`. Write a test instead.
 - Keep UI copy plain and honest: no fake badges, no "enterprise-grade", no emoji as icons.
-  - One approved exception: the WhatsApp slot list uses 🟢 / 🟡 / 🔴, always next to words ("🟢 Available", "🟡 Only 2 left", "🔴 Full"). Nowhere else.
+  - Approved exceptions, WhatsApp bot only, always next to words: the slot list's 🟢 / 🟡 / 🔴 ("🟢 Available", "🟡 Only 2 left", "🔴 Full") and the checkout buttons "⚡ ASAP" / "⏰ Choose a time". Nowhere else.
 
 ## Commands
 - Run: `uvicorn app.main:app --reload`

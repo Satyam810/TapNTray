@@ -105,7 +105,10 @@ def fake_razorpay(monkeypatch):
 
 @pytest.fixture
 def sent_whatsapp(monkeypatch):
-    """Records WhatsApp texts sent to students (send_order_whatsapp), wherever it was imported."""
+    """
+    Records WhatsApp messages sent to students as (phone, text), wherever the senders were
+    imported: send_order_whatsapp, send_whatsapp_message and reply buttons (their body text).
+    """
     import app.services.whatsapp as whatsapp_module
     from tests.bot.harness import patch_everywhere
 
@@ -114,5 +117,13 @@ def sent_whatsapp(monkeypatch):
     async def fake_order_msg(order, text):
         messages.append((order.phone_number, text))
 
+    async def fake_text(phone_number, text):
+        messages.append((phone_number, text))
+
+    async def fake_buttons(phone_number, body_text, buttons):
+        messages.append((phone_number, body_text))
+
     patch_everywhere(monkeypatch, whatsapp_module.send_order_whatsapp, fake_order_msg)
+    patch_everywhere(monkeypatch, whatsapp_module.send_whatsapp_message, fake_text)
+    patch_everywhere(monkeypatch, whatsapp_module.send_whatsapp_interactive_buttons, fake_buttons)
     return messages

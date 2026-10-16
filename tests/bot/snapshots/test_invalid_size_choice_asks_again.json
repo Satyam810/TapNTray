@@ -1,0 +1,174 @@
+[
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Welcome to Tap N Tray!\n\nSelect an Area by replying with its number:\n\n1. North Campus\n2. South Campus\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Great! Select a Block/Sub-Area in North Campus by replying with its number:\n\n1. Block A\n2. Block Empty\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Select a shop in Block A:\n\n1. Alpha Cafe\n2. Beta Pizza\n3. Closed Corner (closed)\n4. Delta Empty\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Welcome to Alpha Cafe! Select a Category:\n\n1. Beverages\n2. Snacks\n3. Empty Cat\n"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Menu for Beverages (Page 1 of 1):\nReply item # and optional quantity (e.g. '1' or '1 x2'), or 'done' to confirm order:\n\n1. Coffee [4 sizes] - Rs. 20.00 - Rs. 35.00\n2. Tea - Rs. 15.00"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Please select a variant/size for Coffee:",
+        "button": "See sizes",
+        "rows": [
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000501",
+            "title": "Small",
+            "description": "Rs. 20.00"
+          },
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000502",
+            "title": "Medium",
+            "description": "Rs. 25.00"
+          },
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000503",
+            "title": "Large",
+            "description": "Rs. 30.00"
+          },
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000504",
+            "title": "Extra Large Mug",
+            "description": "Rs. 35.00"
+          }
+        ],
+        "section": "Sizes"
+      }
+    ]
+  },
+  {
+    "in": "9",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Invalid choice. Please select a variant for Coffee:",
+        "button": "See sizes",
+        "rows": [
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000501",
+            "title": "Small",
+            "description": "Rs. 20.00"
+          },
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000502",
+            "title": "Medium",
+            "description": "Rs. 25.00"
+          },
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000503",
+            "title": "Large",
+            "description": "Rs. 30.00"
+          },
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000504",
+            "title": "Extra Large Mug",
+            "description": "Rs. 35.00"
+          }
+        ],
+        "section": "Sizes"
+      }
+    ]
+  },
+  {
+    "in": "[list] var_not-a-real-id",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Invalid choice. Please select a variant for Coffee:",
+        "button": "See sizes",
+        "rows": [
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000501",
+            "title": "Small",
+            "description": "Rs. 20.00"
+          },
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000502",
+            "title": "Medium",
+            "description": "Rs. 25.00"
+          },
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000503",
+            "title": "Large",
+            "description": "Rs. 30.00"
+          },
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000504",
+            "title": "Extra Large Mug",
+            "description": "Rs. 35.00"
+          }
+        ],
+        "section": "Sizes"
+      }
+    ]
+  },
+  {
+    "in": "2",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Added 1 x Coffee (Medium) at Rs. 25.00 to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+      }
+    ]
+  },
+  {
+    "in": "2",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Added 1 x Tea at Rs. 15.00 to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+      }
+    ]
+  }
+]

@@ -1,4 +1,8 @@
-"""Pickup slot grid, open-slot calculation and slot parsing for scheduled orders."""
+"""
+The old fixed 30-minute grid and its capacity check, still used by the vendor reschedule
+endpoint and the scheduled-orders view in app/api/orders.py for orders from the old flow
+(removed in plan Task 14). New orders use app/slots/.
+"""
 import logging
 import re
 import uuid
@@ -7,7 +11,6 @@ from datetime import datetime, timezone, timedelta, time
 from sqlalchemy import select, func, cast, String
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.bot.parsing import parse_item_selection
 from app.models import MenuItem, Order, OrderItem, ItemSlotOverride
 
 logger = logging.getLogger("app.bot.slots")
@@ -197,95 +200,3 @@ async def get_open_slots_for_cart(
             open_slots.append((slot_start, slot_end))
 
     return open_slots
-
-
-async def is_shop_has_scheduled_availability(db: AsyncSession, shop_id: uuid.UUID) -> bool:
-    """
-    Early Gatekeeper Check: Returns True if the shop has at least 1 open pickup slot.
-    Daytime (7 AM - 5 PM): Checks Today's remaining slots.
-    Nighttime (5 PM - 7 AM): Checks Tomorrow's slots.
-    """
-    try:
-        item_stmt = select(MenuItem.id).where(MenuItem.shop_id == shop_id, MenuItem.is_active == True)
-        items = (await db.execute(item_stmt)).scalars().all()
-        if not items:
-            return False
-        # Create a dummy cart entry with the shop's first item to check shop slot opening
-        dummy_cart = {str(items[0]): {"menu_item_id": str(items[0]), "qty": 1}}
-
-        ist = timezone(timedelta(hours=5, minutes=30))
-        now_ist = datetime.now(ist)
-        now_mins = now_ist.hour * 60 + now_ist.minute
-        is_night_time = (now_mins >= (17 * 60) or now_mins < (7 * 60))
-
-        if is_night_time:
-            target_dt = now_ist.date() + timedelta(days=1) if now_mins >= (17 * 60) else now_ist.date()
-        else:
-            target_dt = now_ist.date()
-
-        slots = await get_open_slots_for_cart(db, shop_id, dummy_cart, target_date=target_dt)
-        return len(slots or []) > 0
-    except Exception as ex:
-        logger.warning(f"Error checking shop scheduled availability: {ex}")
-        return True
-
-
-IST_OFFSET = timezone(timedelta(hours=5, minutes=30))
-
-
-async def compute_checkout_slots(db: AsyncSession, shop_id: uuid.UUID, active_items: dict) -> list[dict]:
-    """
-    Slots offered at checkout. Day time (7 AM to 5 PM): today's remaining slots only.
-    Night time (5 PM to 7 AM): the next service day's slots, labelled "Tomorrow".
-    """
-    now_ist = datetime.now(IST_OFFSET)
-    now_mins = now_ist.hour * 60 + now_ist.minute
-    is_night_time = (now_mins >= (17 * 60) or now_mins < (7 * 60))
-
-    if is_night_time:
-        target_date = now_ist.date() + timedelta(days=1) if now_mins >= (17 * 60) else now_ist.date()
-        date_label = "Tomorrow"
-    else:
-        target_date = now_ist.date()
-        date_label = "Today"
-
-    open_slots = await get_open_slots_for_cart(db, shop_id, active_items, target_date=target_date)
-    return [
-        {
-            "date_str": target_date.strftime("%Y-%m-%d"),
-            "date_label": date_label,
-            "slot_start": s_start,
-            "slot_end": s_end,
-        }
-        for s_start, s_end in (open_slots or [])
-    ]
-
-
-def offered_slots(cart: dict) -> list[dict]:
-    """Slots stored in the cart at checkout; also reads the older "open_slots" cart format."""
-    all_slots = cart.get("open_slots_data", [])
-    if not all_slots and "open_slots" in cart:
-        t_str = cart.get("scheduled_date_str", datetime.now(IST_OFFSET).strftime("%Y-%m-%d"))
-        all_slots = [{"date_str": t_str, "date_label": "Today", "slot_start": s[0], "slot_end": s[1]} for s in cart["open_slots"]]
-    return all_slots
-
-
-def pick_slot(message_text: str, clean_text: str, all_slots: list[dict]) -> dict | None:
-    """A slot number from the list, else the slot whose start is nearest to a typed time."""
-    selection = parse_item_selection(message_text)
-    if selection and 1 <= selection[0] <= len(all_slots):
-        return all_slots[selection[0] - 1]
-
-    input_mins = parse_time_to_minutes(clean_text)
-    if input_mins is None or not all_slots:
-        return None
-    best_item = None
-    min_diff = float("inf")
-    for s_item in all_slots:
-        s_mins = parse_time_to_minutes(s_item["slot_start"])
-        if s_mins is not None:
-            diff = abs(s_mins - input_mins)
-            if diff < min_diff:
-                min_diff = diff
-                best_item = s_item
-    return best_item

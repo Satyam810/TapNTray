@@ -44,7 +44,7 @@ async def list_item_variants(db: AsyncSession, category_id: uuid.UUID, item_name
         MenuItem.category_id == category_id,
         MenuItem.name == item_name,
         MenuItem.is_active == True
-    )
+    ).order_by(MenuItem.current_price, MenuItem.variant)
     return unique_variants((await db.execute(stmt)).scalars().all())
 
 
@@ -69,6 +69,9 @@ def get_grouped_distinct_items(items: List[MenuItem]) -> List[dict]:
             if var_key not in seen[name]["seen_var_keys"]:
                 seen[name]["seen_var_keys"].add(var_key)
                 seen[name]["variants"].append(item)
+    for entry in grouped:
+        # Sizes always in the same order: cheapest first, then by name (bug #8)
+        entry["variants"].sort(key=lambda v: (safe_float_price(v.current_price), (v.variant or "")))
     return grouped
 
 

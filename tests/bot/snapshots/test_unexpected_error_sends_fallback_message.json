@@ -5,17 +5,7 @@
       {
         "to": "919876500001",
         "kind": "text",
-        "text": "Welcome to Tap N Tray!\n\nHow would you like to order today?\n\n1. Order Now (Instant)\n2. Schedule for Later (Select Slot)"
-      }
-    ]
-  },
-  {
-    "in": "2",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "text",
-        "text": "Schedule Order - Select an Area by replying with its number:\n\n1. North Campus\n2. South Campus\n"
+        "text": "Welcome to Tap N Tray!\n\nSelect an Area by replying with its number:\n\n1. North Campus\n2. South Campus\n"
       }
     ]
   },
@@ -35,7 +25,7 @@
       {
         "to": "919876500001",
         "kind": "text",
-        "text": "Select a shop in Block A:\n\n1. Alpha Cafe\n2. Beta Pizza\n3. Closed Corner\n4. Delta Empty\n"
+        "text": "Select a shop in Block A:\n\n1. Alpha Cafe\n2. Beta Pizza\n3. Closed Corner (closed)\n4. Delta Empty\n"
       }
     ]
   },
@@ -60,12 +50,12 @@
     ]
   },
   {
-    "in": "1",
+    "in": "1 x2",
     "out": [
       {
         "to": "919876500001",
         "kind": "text",
-        "text": "Added 1 x Snack 01 at Rs. 11.50 to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+        "text": "Added 2 x Snack 01 at Rs. 11.50 to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
       }
     ]
   },
@@ -74,13 +64,23 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Available pickup slots:\n\n--- Today (15 Jan) ---\n1. 10:30 AM - 11:00 AM\n2. 11:00 AM - 11:30 AM\n3. 11:30 AM - 12:00 PM\n4. 12:00 PM - 12:30 PM\n5. 12:30 PM - 1:00 PM\n6. 1:00 PM - 1:30 PM\n7. 1:30 PM - 2:00 PM\n8. 2:00 PM - 2:30 PM\n9. 2:30 PM - 3:00 PM\n10. 3:00 PM - 3:30 PM\n11. 3:30 PM - 4:00 PM\n12. 4:00 PM - 4:30 PM\n13. 4:30 PM - 5:00 PM\n\nReply with slot # (e.g. '1'), or reply with a specific time (e.g. '1:15' or '13:15')."
+        "kind": "buttons",
+        "text": "Your order from Alpha Cafe:\n2 x Snack 01 - Rs. 23.00\nItems total: Rs. 23.00\n\n⚡ ASAP: ready by 10:15 AM\n⏰ Or choose a later pickup time.",
+        "buttons": [
+          {
+            "id": "when_asap",
+            "title": "⚡ ASAP"
+          },
+          {
+            "id": "when_choose",
+            "title": "⏰ Choose a time"
+          }
+        ]
       }
     ]
   },
   {
-    "in": "2",
+    "in": "[button] when_asap",
     "out": [
       {
         "to": "919876500001",

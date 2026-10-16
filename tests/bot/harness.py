@@ -11,20 +11,29 @@ the bot code lives in.
 
 Transcripts are compared with JSON snapshots in tests/bot/snapshots/. To re-record after an
 intended copy change: BOT_SNAPSHOT_UPDATE=1 pytest tests/bot
+
+Besides the student's own messages, a transcript can include what the shop and Razorpay do
+(vendor accept/reject, a payment webhook, a background job run), so a whole order can be
+replayed. Every outgoing WhatsApp payload is checked against Meta's limits as it is recorded.
 """
 import datetime as dt
+import hashlib
+import hmac
 import json
 import os
 import re
 import sys
 import uuid
+from decimal import Decimal
 from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 import app.api.webhook as webhook_module
-from app.models import AuditLog, ConversationState, Order
+from app.core.config import settings
+from app.core.security import create_access_token
+from app.models import AuditLog, ConversationState, Order, Staff
 
 PHONE = "919876500001"
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
@@ -33,7 +42,34 @@ SNAPSHOT_DIR = Path(__file__).parent / "snapshots"
 _RANDOM_IDS = [
     (re.compile(r"https://rzp\.io/i/mock_[0-9a-f]{8}"), "<payment-url>"),
     (re.compile(r"rfnd_mock_[0-9a-f]{12}"), "<refund-id>"),
+    (re.compile(r"/orders/receipt/[0-9a-f-]{36}"), "/orders/receipt/<order-id>"),
 ]
+
+
+# Meta WhatsApp Cloud API limits for what we send
+MAX_TEXT, MAX_BODY, MAX_BUTTONS, MAX_BUTTON_TITLE = 4096, 1024, 3, 20
+MAX_ROWS, MAX_ROW_TITLE, MAX_ROW_DESCRIPTION, MAX_LIST_BUTTON, MAX_SECTION_TITLE = 10, 24, 72, 20, 24
+
+
+def check_whatsapp_limits(message: dict) -> None:
+    kind = message["kind"]
+    if kind in ("text", "order_message"):
+        assert len(message["text"]) <= MAX_TEXT, message
+        return
+    assert len(message["text"]) <= MAX_BODY, ("body too long", len(message["text"]))
+    if kind == "buttons":
+        assert 1 <= len(message["buttons"]) <= MAX_BUTTONS, message["buttons"]
+        for b in message["buttons"]:
+            assert len(b["title"]) <= MAX_BUTTON_TITLE, ("button title too long", b["title"])
+        assert len({b["id"] for b in message["buttons"]}) == len(message["buttons"]), "duplicate button ids"
+    elif kind == "list":
+        assert 1 <= len(message["rows"]) <= MAX_ROWS, len(message["rows"])
+        assert len(message["button"]) <= MAX_LIST_BUTTON, message["button"]
+        assert len(message.get("section") or "") <= MAX_SECTION_TITLE, message.get("section")
+        for r in message["rows"]:
+            assert len(r["title"]) <= MAX_ROW_TITLE, ("row title too long", r["title"])
+            assert len(r.get("description") or "") <= MAX_ROW_DESCRIPTION, ("row description too long", r)
+        assert len({r["id"] for r in message["rows"]}) == len(message["rows"]), "duplicate row ids"
 
 
 def patch_everywhere(monkeypatch, original, replacement, packages=("app.",)):
@@ -89,13 +125,22 @@ def whatsapp_payload(phone: str, message: dict | None) -> dict:
 
 
 class Bot:
-    def __init__(self, client, session_factory, frozen_cls, request):
+    def __init__(self, client, session_factory, frozen_cls, request, razorpay=None):
         self.client = client
         self.session_factory = session_factory
         self.frozen_cls = frozen_cls
         self.request = request
+        self.razorpay = razorpay
         self.outbox: list[dict] = []
         self.transcript: list[dict] = []
+        self._staff_headers: dict = {}
+
+    def _record(self, label: str, before: int) -> list[dict]:
+        out = self.outbox[before:]
+        for message in out:
+            check_whatsapp_limits(message)
+        self.transcript.append({"in": label, "out": out})
+        return out
 
     # ── time ──
     def set_now(self, moment: dt.datetime):
@@ -114,9 +159,7 @@ class Bot:
         while not queue.empty():
             payload = queue.get_nowait()
             await webhook_module.process_whatsapp_payload_background(payload)
-        out = self.outbox[before:]
-        self.transcript.append({"in": label, "out": out})
-        return out
+        return self._record(label, before)
 
     async def say(self, *texts: str, phone: str = PHONE) -> list[dict]:
         out = []
@@ -130,6 +173,73 @@ class Bot:
 
     def last_text(self) -> str:
         return self.outbox[-1]["text"]
+
+    # ── the shop, Razorpay and the background jobs ──
+    async def _headers_for_shop(self, shop_id) -> dict:
+        if shop_id not in self._staff_headers:
+            staff = Staff(id=uuid.uuid4(), shop_id=shop_id, username=f"staff{uuid.uuid4().hex[:6]}",
+                          password_hash="not-used")
+            await self.add(staff)
+            token = create_access_token({"staff_id": str(staff.id), "shop_id": str(shop_id)})
+            self._staff_headers[shop_id] = {"Authorization": f"Bearer {token}"}
+        return self._staff_headers[shop_id]
+
+    async def vendor(self, action: str, order: Order) -> dict:
+        """The shop taps accept / reject / mark-ready / cancel on the dashboard."""
+        before = len(self.outbox)
+        resp = await self.client.post(f"/orders/{order.id}/{action}",
+                                      headers=await self._headers_for_shop(order.shop_id))
+        self._record(f"[shop {action}]", before)
+        return {"status": resp.status_code, "body": resp.json()}
+
+    async def pay(self, order: Order, payment_id: str = "pay_1", amount: Decimal | None = None,
+                  event_id: str | None = None) -> dict:
+        """Razorpay reports the student's payment (payment_link.paid webhook)."""
+        fresh = await self.order(order.id)
+        paise = int((amount or fresh.checkout_amount) * 100)
+        body = {"event": "payment_link.paid", "payload": {
+            "payment_link": {"entity": {"id": fresh.razorpay_payment_link_id, "reference_id": str(fresh.id)}},
+            "payment": {"entity": {"id": payment_id, "amount": paise, "notes": {"order_id": str(fresh.id)}}},
+        }}
+        raw = json.dumps(body).encode()
+        sig = hmac.new(settings.RAZORPAY_WEBHOOK_SECRET.encode(), raw, hashlib.sha256).hexdigest()
+        before = len(self.outbox)
+        resp = await self.client.post("/webhook/razorpay", content=raw, headers={
+            "X-Razorpay-Signature": sig, "Content-Type": "application/json",
+            "X-Razorpay-Event-Id": event_id or f"evt_{payment_id}"})
+        self._record(f"[Razorpay: paid Rs. {paise / 100:.2f}]", before)
+        return resp.json()
+
+    async def run_job(self, name: str) -> int:
+        """One run of a background job (app/jobs/orders.py) at the frozen time."""
+        from app.jobs import orders as jobs
+        before = len(self.outbox)
+        changed = await getattr(jobs, name)(self.session_factory, self.now.astimezone(dt.timezone.utc))
+        self._record(f"[job {name}]", before)
+        return changed
+
+    async def order(self, order_id) -> Order:
+        async with self.session_factory() as s:
+            return (await s.execute(select(Order).where(Order.id == order_id)
+                                    .options(selectinload(Order.order_items)))).scalar_one()
+
+    async def last_order(self, phone: str = PHONE) -> Order:
+        async with self.session_factory() as s:
+            return (await s.execute(select(Order).where(Order.phone_number == phone)
+                                    .options(selectinload(Order.order_items))
+                                    .order_by(Order.order_number.desc()))).scalars().first()
+
+    async def fill_slot(self, shop_id, start: str, end: str, item_id, n: int = 1):
+        """Other students take n spots in a slot (auto-accepted orders, not part of the transcript)."""
+        from app.slots.booking import book_order
+        from app.slots.engine import SlotTime
+        slot = SlotTime(dt.time.fromisoformat(start), dt.time.fromisoformat(end))
+        async with self.session_factory() as s:
+            for _ in range(n):
+                phone = f"91980{uuid.uuid4().int % 10**7:07d}"
+                await book_order(s, shop_id=shop_id, slot=slot, phone=phone, cart={item_id: 1},
+                                 now_utc=self.now.astimezone(dt.timezone.utc))
+                await s.commit()
 
     # ── db ──
     async def state(self, phone: str = PHONE) -> ConversationState | None:

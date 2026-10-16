@@ -81,8 +81,8 @@ async def test_expire_requests_after_two_minutes_once(sessions, db_session, fact
     assert "auto_expired" in await actions(db_session, expired.id)
     [(phone, text)] = sent_whatsapp
     assert phone == "919876500001"
-    assert text.startswith("Job Cafe didn't reply in 2 minutes, so your order for 12:30 PM was not placed. "
-                           "Nothing was charged.")
+    assert text == ("The shop couldn't take this order. Nothing was charged.\n"
+                    "Free times now: 12:45 PM, 1:00 PM. Reply 'hi' to order again.")
     assert fake_razorpay.refunds == [] and fake_razorpay.links == []
 
 
@@ -107,11 +107,11 @@ async def test_one_failing_message_does_not_stop_the_rest(sessions, db_session, 
                          request_expires_at=NOW - timedelta(seconds=1))
     delivered = []
 
-    async def flaky(order, text):
-        if order.phone_number == "919800000001":
+    async def flaky(phone_number, text):
+        if phone_number == "919800000001":
             raise RuntimeError("WhatsApp down")
-        delivered.append(order.phone_number)
-    patch_everywhere(monkeypatch, whatsapp_module.send_order_whatsapp, flaky)
+        delivered.append(phone_number)
+    patch_everywhere(monkeypatch, whatsapp_module.send_whatsapp_message, flaky)
 
     assert await jobs.expire_requests(sessions, NOW) == 2
     assert {await status_of(db_session, a.id), await status_of(db_session, b.id)} == {OrderStatus.vendor_expired}
@@ -133,7 +133,7 @@ async def test_expire_unpaid_after_the_pay_window_closes_link_and_messages_once(
     assert await status_of(db_session, paying.id) == OrderStatus.awaiting_payment
     assert fake_razorpay.cancelled == ["plink_fake_7"]
     assert sent_whatsapp == [("919876500001",
-                              "You didn't pay for order #1 within 3 minutes, so it was not confirmed and the 12:30 PM "
+                              "You didn't pay for order #1 within 2 minutes, so it was not confirmed and the 12:30 PM "
                               "pickup time was released. Nothing was charged. Reply 'hi' to order again.")]
 
 

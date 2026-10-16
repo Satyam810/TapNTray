@@ -4,8 +4,8 @@ Vendor actions on accept-first orders (docs/plans/pickup-slots-v2.md, sections 3
 - accept_request: a request (pending_vendor) becomes an accepted order (awaiting_payment) with a
   payment link and the pay window starting now. No slot-limit check: going over is the
   vendor's call. Refused once the 2 minutes for answering have passed, even before the job ran.
-- decline_request: reject (vendor) or time out (job). Nothing was charged; the student gets the
-  nearest free times, or is pointed to other shops.
+- decline_request: reject (vendor) or time out (job). Nothing was charged; app/bot/notify.py
+  offers the student the nearest free times, or other shops.
 - cancel_by_vendor / after_vendor_cancel: a paid order is cancelled with a full refund through
   app/orders/refunds.py; an unpaid accepted order just has its payment link closed.
 Every status change is a transition_order, so two actions racing on one order can't both win.
@@ -21,14 +21,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot import messages
 from app.core.config import settings
-from app.models import Order, OrderItem, OrderStatus, PickupSlot, Shop
+from app.models import Order, OrderStatus, Shop
 from app.orders.payment_links import issue_payment_link
 from app.orders.refunds import execute_refund, start_refund
 from app.orders.transitions import transition_order
 from app.services.payment import cancel_razorpay_payment_link
 from app.services.whatsapp import send_order_whatsapp
-from app.slots.engine import SlotTime
-from app.slots.suggest import free_slots_near
 
 logger = logging.getLogger("app.orders.vendor_actions")
 
@@ -75,34 +73,15 @@ async def accept_request(db: AsyncSession, order_id: uuid.UUID, *, staff_id: uui
     return await issue_payment_link(db, order_id, now_utc=now_utc)
 
 
-async def decline_text(db: AsyncSession, order: Order, *, timed_out: bool, now_utc: datetime) -> str:
-    """What the student is told when a request is rejected or not answered in time."""
-    ref = order_ref(order)
-    if order.pickup_slot_id is None:   # orders from the old flow keep their old wording
-        if timed_out:
-            return f"Your order #{ref} has expired as the shop did not accept it within 2 minutes."
-        return f"Sorry, your order #{ref} has been rejected by the vendor."
-    shop = await db.get(Shop, order.shop_id)
-    slot_row = await db.get(PickupSlot, order.pickup_slot_id)
-    lines = (await db.execute(select(OrderItem.menu_item_id, OrderItem.qty).where(OrderItem.order_id == order.id))).all()
-    free = await free_slots_near(db, shop, SlotTime(slot_row.starts_at, slot_row.ends_at),
-                                 {item_id: qty for item_id, qty in lines}, now_utc)
-    return messages.request_declined(
-        shop.name, messages.clock(order.ready_by),
-        [messages.format_slot_time_ampm(s.start.strftime("%H:%M")) for s in free],
-        timed_out=timed_out, minutes=settings.VENDOR_ACCEPT_TIMEOUT_MINUTES,
-    )
-
-
 async def decline_request(db: AsyncSession, order_id: uuid.UUID, *, timed_out: bool,
-                          staff_id: uuid.UUID | None, now_utc: datetime) -> str | None:
-    """Rejects (or expires) a request. Returns the student's message, or None if it was no longer a request."""
+                          staff_id: uuid.UUID | None, now_utc: datetime) -> Order | None:
+    """
+    Rejects (or expires) a request. Returns the order, or None if it was no longer a request.
+    Nothing was charged. The caller commits, then tells the student (app/bot/notify.py).
+    """
     to = OrderStatus.vendor_expired if timed_out else OrderStatus.rejected
-    moved = await transition_order(db, order_id, to, expected={OrderStatus.pending_vendor}, staff_id=staff_id,
-                                   action="auto_expired" if timed_out else "rejected")
-    if moved is None:
-        return None
-    return await decline_text(db, moved, timed_out=timed_out, now_utc=now_utc)
+    return await transition_order(db, order_id, to, expected={OrderStatus.pending_vendor}, staff_id=staff_id,
+                                  action="auto_expired" if timed_out else "rejected")
 
 
 @dataclass

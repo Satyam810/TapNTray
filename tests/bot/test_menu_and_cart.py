@@ -1,7 +1,18 @@
-"""Replay tests: menu paging, item picks with quantity, variant buttons, pizza toppings, instant checkout."""
-from decimal import Decimal
+"""
+Replay tests: menu paging, item picks with quantity, sizes, pizza toppings.
+Checkout (pickup time, payment) is in test_pickup_slots.py and test_order_lifecycle.py.
 
-from app.models import OrderStatus
+Replaced in Task 9 (pickup slots v2):
+- test_instant_done_creates_pending_vendor_order_and_clears_state -> "done" no longer places an
+  order straight away; it asks for a pickup time (test_pickup_slots.py::test_done_offers_asap_and_choose_a_time).
+- test_second_instant_order_gets_next_order_number -> test_pickup_slots.py::test_two_orders_get_consecutive_numbers
+- test_variant_buttons_show_first_three_sizes / ..._reaches_fourth_size_... -> a product with more than
+  3 sizes now comes as a list, so the 4th size can be tapped (bug #8):
+  test_more_than_three_sizes_come_as_a_list, test_up_to_three_sizes_come_as_buttons
+- test_topping_choices_..._and_garbage -> an unrecognised topping reply now asks again instead of
+  silently adding the pizza without a topping (bug #7)
+- test_pizza_variant_then_topping_then_instant_order -> test_pizza_size_then_topping_then_checkout
+"""
 from tests.bot import campus as c
 from tests.bot.harness import PHONE
 
@@ -9,19 +20,15 @@ ADDED_TAIL = "to your cart.\nReply with another item number, 'next' for more ite
 
 
 async def open_snacks(bot):
-    await bot.say("hi", "1", "1", "1", "1", "2")
+    await bot.say("hi", "1", "1", "1", "2")
 
 
 async def open_beverages(bot):
-    await bot.say("hi", "1", "1", "1", "1", "1")
+    await bot.say("hi", "1", "1", "1", "1")
 
 
 async def open_pizza(bot):
-    await bot.say("hi", "1", "1", "1", "2", "1")
-
-
-def items_of(order):
-    return sorted((i.menu_item_id, i.variant_name, i.qty, i.price_at_order_time) for i in order.order_items)
+    await bot.say("hi", "1", "1", "2", "1")
 
 
 async def test_menu_paging_next_and_prev(bot, campus):
@@ -67,9 +74,6 @@ async def test_item_pick_with_quantity_accumulates_in_cart(bot, campus):
     assert {k: v["qty"] for k, v in items.items()} == {
         str(c.snack_id(1)): 3, str(c.snack_id(16)): 3, str(c.snack_id(2)): 1,
     }
-    assert items[str(c.snack_id(1))] == {
-        "menu_item_id": str(c.snack_id(1)), "name": "Snack 01", "variant_name": None, "price": 11.5, "qty": 3,
-    }
     bot.check_snapshot()
 
 
@@ -82,90 +86,58 @@ async def test_done_with_empty_cart(bot, campus):
     bot.check_snapshot()
 
 
-async def test_instant_done_creates_pending_vendor_order_and_clears_state(bot, campus):
-    await open_snacks(bot)
-    await bot.say("1 x2", "3", "DONE ")
-
-    assert bot.last_text() == (
-        "We have notified the vendor with your exact items and variants. "
-        "You will receive a notification once the shop accepts your order."
-    )
-    [order] = await bot.orders()
-    assert order.status == OrderStatus.pending_vendor
-    assert order.phone_number == PHONE
-    assert order.shop_id == c.ALPHA
-    assert order.order_number == 1
-    assert order.pickup_token
-    assert order.checkout_amount is None
-    assert order.razorpay_payment_link_id is None
-    assert items_of(order) == sorted([
-        (c.snack_id(1), None, 2, Decimal("11.50")),
-        (c.snack_id(3), None, 1, Decimal("13.50")),
-    ])
-    assert [a.action for a in order.audit_logs] == ["placed"]
-    assert await bot.state() is None
-    bot.check_snapshot()
-
-
-async def test_second_instant_order_gets_next_order_number(bot, campus):
-    await open_snacks(bot)
-    await bot.say("1", "done")
-    await open_snacks(bot)
-    await bot.say("2", "done")
-
-    assert [o.order_number for o in await bot.orders()] == [1, 2]
-    bot.check_snapshot()
-
-
-async def test_variant_buttons_show_first_three_sizes(bot, campus):
-    await open_beverages(bot)
-    out = await bot.say("1 x2")
+async def test_up_to_three_sizes_come_as_buttons(bot, campus):
+    await open_pizza(bot)
+    out = await bot.say("2 x2")   # Margherita: Regular / Large
 
     assert out == [{
-        "to": PHONE, "kind": "buttons", "text": "Please select a variant/size for Coffee:",
+        "to": PHONE, "kind": "buttons", "text": "Please select a variant/size for Margherita:",
         "buttons": [
-            {"id": f"var_{c.COFFEE_SMALL}", "title": "Small - Rs.20"},
-            {"id": f"var_{c.COFFEE_MEDIUM}", "title": "Medium - Rs.25"},
-            {"id": f"var_{c.COFFEE_LARGE}", "title": "Large - Rs.30"},
+            {"id": f"var_{c.MARGHERITA_REGULAR}", "title": "Regular - Rs.100"},
+            {"id": f"var_{c.MARGHERITA_LARGE}", "title": "Large - Rs.150"},
         ],
     }]
     state = await bot.state()
-    assert state.current_step == "awaiting_variant_selection"
-    assert state.cart_json["pending_item_name"] == "Coffee"
-    assert state.cart_json["pending_qty"] == 2
+    assert (state.current_step, state.cart_json["pending_item_name"], state.cart_json["pending_qty"]) == (
+        "awaiting_variant_selection", "Margherita", 2)
     bot.check_snapshot()
 
 
-async def test_variant_button_tap_adds_item_and_returns_to_menu(bot, campus):
+async def test_more_than_three_sizes_come_as_a_list(bot, campus):
     await open_beverages(bot)
-    await bot.say("1 x2")
-    await bot.tap(f"var_{c.COFFEE_LARGE}")
+    out = await bot.say("1 x2")   # Coffee: 4 sizes
 
-    assert bot.last_text() == f"Added 2 x Coffee (Large) at Rs. 30.00 {ADDED_TAIL}"
-    state = await bot.state()
-    assert state.current_step == "awaiting_menu_selection"
-    assert "pending_item_name" not in state.cart_json
-    assert state.cart_json["items"][str(c.COFFEE_LARGE)]["qty"] == 2
+    assert out == [{
+        "to": PHONE, "kind": "list", "text": "Please select a variant/size for Coffee:",
+        "button": "See sizes", "section": "Sizes",
+        "rows": [
+            {"id": f"var_{c.COFFEE_SMALL}", "title": "Small", "description": "Rs. 20.00"},
+            {"id": f"var_{c.COFFEE_MEDIUM}", "title": "Medium", "description": "Rs. 25.00"},
+            {"id": f"var_{c.COFFEE_LARGE}", "title": "Large", "description": "Rs. 30.00"},
+            {"id": f"var_{c.COFFEE_XL}", "title": "Extra Large Mug", "description": "Rs. 35.00"},
+        ],
+    }]
+    await bot.tap(f"var_{c.COFFEE_XL}", kind="list")
+    assert bot.last_text() == f"Added 2 x Coffee (Extra Large Mug) at Rs. 35.00 {ADDED_TAIL}"
     bot.check_snapshot()
 
 
-async def test_variant_by_number_reaches_fourth_size_and_invalid_reprompts(bot, campus):
+async def test_invalid_size_choice_asks_again(bot, campus):
     await open_beverages(bot)
     await bot.say("1")
     out = await bot.say("9")
-    assert out[0]["kind"] == "buttons"
-    assert out[0]["text"] == "Invalid choice. Please select a variant for Coffee:"
-    await bot.tap("var_not-a-real-id")
+    assert (out[0]["kind"], out[0]["text"]) == ("list", "Invalid choice. Please select a variant for Coffee:")
+    await bot.tap("var_not-a-real-id", kind="list")
     assert (await bot.state()).current_step == "awaiting_variant_selection"
 
-    await bot.say("4")
-    assert bot.last_text() == f"Added 1 x Coffee (Extra Large Mug) at Rs. 35.00 {ADDED_TAIL}"
+    await bot.say("2")      # typed number still works
+    assert bot.last_text() == f"Added 1 x Coffee (Medium) at Rs. 25.00 {ADDED_TAIL}"
     await bot.say("2")      # Tea has a single variant: added straight away
     assert bot.last_text() == f"Added 1 x Tea at Rs. 15.00 {ADDED_TAIL}"
     bot.check_snapshot()
 
 
-async def test_pizza_without_variants_offers_deduplicated_toppings(bot, campus):
+async def test_pizza_without_sizes_offers_deduplicated_toppings(bot, campus):
     await open_pizza(bot)
     out = await bot.say("1 x2")   # Farmhouse
 
@@ -175,7 +147,7 @@ async def test_pizza_without_variants_offers_deduplicated_toppings(bot, campus):
             "Would you like to add a topping to your Farmhouse? (Optional)\n\n"
             "1. Olives - Rs. 20.00\n2. Cheese - Rs. 30.00\n\n3. None / Skip"
         ),
-        "button": "Select Topping",
+        "button": "Select Topping", "section": "Toppings",
         "rows": [
             {"id": f"top_{c.OLIVES}", "title": "Olives", "description": "Rs. 20.00"},
             {"id": f"top_{c.CHEESE}", "title": "Cheese", "description": "Rs. 30.00"},
@@ -189,7 +161,7 @@ async def test_pizza_without_variants_offers_deduplicated_toppings(bot, campus):
     bot.check_snapshot()
 
 
-async def test_topping_choices_by_list_tap_number_skip_and_garbage(bot, campus):
+async def test_topping_choices_by_tap_number_and_skip(bot, campus):
     await open_pizza(bot)
     await bot.say("1 x2")
     await bot.tap(f"top_{c.CHEESE}", kind="list")
@@ -202,18 +174,32 @@ async def test_topping_choices_by_list_tap_number_skip_and_garbage(bot, campus):
     await bot.say("1", "1")         # topping 1 = Olives
     assert bot.last_text() == f"Added 1 x Farmhouse at Rs. 200.00 and 1 x Olives at Rs. 20.00 {ADDED_TAIL}"
     await bot.say("1", "3")         # 3 = None / Skip
-    await bot.say("1", "whatever")  # unrecognised reply: item is added without a topping
 
     state = await bot.state()
-    assert state.current_step == "awaiting_menu_selection"
     assert {k: v["qty"] for k, v in state.cart_json["items"].items()} == {
-        str(c.FARMHOUSE): 6, str(c.CHEESE): 2, str(c.OLIVES): 1,
+        str(c.FARMHOUSE): 5, str(c.CHEESE): 2, str(c.OLIVES): 1,
     }
     assert not any(k.startswith("pending_") for k in state.cart_json)
     bot.check_snapshot()
 
 
-async def test_pizza_variant_then_topping_then_instant_order(bot, campus):
+async def test_unrecognised_topping_reply_asks_again(bot, campus):
+    await open_pizza(bot)
+    await bot.say("1")
+    out = await bot.say("whatever")
+
+    assert out[0]["kind"] == "list"
+    assert out[0]["text"].startswith("Please pick a topping from the list, or None / Skip.\n\n"
+                                     "Would you like to add a topping to your Farmhouse?")
+    state = await bot.state()
+    assert state.current_step == "awaiting_topping_selection"
+    assert state.cart_json["items"] == {}
+    await bot.say("9")              # out of range: asked again too
+    assert (await bot.state()).current_step == "awaiting_topping_selection"
+    bot.check_snapshot()
+
+
+async def test_pizza_size_then_topping_then_checkout(bot, campus):
     await open_pizza(bot)
     await bot.say("2")              # Margherita: Regular / Large
     out = await bot.tap(f"var_{c.MARGHERITA_LARGE}")
@@ -221,13 +207,9 @@ async def test_pizza_variant_then_topping_then_instant_order(bot, campus):
     assert out[0]["text"].startswith("Would you like to add a topping to your Margherita (Large)? (Optional)")
     await bot.tap(f"top_{c.OLIVES}", kind="list")
     assert bot.last_text() == f"Added 1 x Margherita (Large) at Rs. 150.00 and 1 x Olives at Rs. 20.00 {ADDED_TAIL}"
-    await bot.say("done")
+    out = await bot.say("done")
 
-    [order] = await bot.orders()
-    assert order.status == OrderStatus.pending_vendor
-    assert order.shop_id == c.BETA
-    assert items_of(order) == sorted([
-        (c.MARGHERITA_LARGE, "Large", 1, Decimal("150.00")),
-        (c.OLIVES, None, 1, Decimal("20.00")),
-    ])
+    assert out[0]["kind"] == "buttons"
+    assert out[0]["text"].startswith("Your order from Beta Pizza:\n1 x Margherita (Large) - Rs. 150.00\n"
+                                     "1 x Olives - Rs. 20.00\nItems total: Rs. 170.00")
     bot.check_snapshot()

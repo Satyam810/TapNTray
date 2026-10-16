@@ -3,8 +3,8 @@ import copy
 
 from app.bot import messages
 from app.bot.catalog import list_item_variants
-from app.bot.context import Reply, Turn, buttons, text, update_state
-from app.bot.handlers.menu import add_item, added_message, prompt_topping_if_pizza
+from app.bot.context import Reply, Turn, text, update_state
+from app.bot.handlers.menu import add_item, added_message, prompt_topping_if_pizza, size_choice
 from app.bot.parsing import parse_item_selection
 
 
@@ -25,10 +25,10 @@ async def handle(turn: Turn) -> Reply:
             selected_item = variants[selection[0] - 1]
 
     if not selected_item:
-        return buttons(messages.invalid_variant(item_name), messages.variant_buttons(variants))
+        return size_choice(messages.invalid_variant(item_name), variants, commit=False)
 
     topping_reply = await prompt_topping_if_pizza(
-        turn, cart, selected_item, qty, item_label=f"{selected_item.name} ({selected_item.variant})"
+        turn, cart, selected_item, qty, item_label=messages.item_label(selected_item.name, selected_item.variant)
     )
     if topping_reply:
         return topping_reply

@@ -4,7 +4,7 @@ Every text the bot sends to students. Handlers never build user-facing strings t
 Wording here is pinned by the replay snapshots in tests/bot/snapshots/; a copy change means
 re-recording them (BOT_SNAPSHOT_UPDATE=1 pytest tests/bot) and reviewing the diff.
 """
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 from typing import List
 
 from app.bot.cart import safe_float_price
@@ -15,14 +15,13 @@ from app.slots.engine import IST
 
 PAGE_SIZE = settings.MENU_PAGINATION_PAGE_SIZE
 
-# ── welcome and mode ──
+# ── welcome ──
 
 NO_ACTIVE_AREAS = "Welcome to Tap N Tray! Currently, there are no active areas on campus."
-WELCOME = (
-    "Welcome to Tap N Tray!\n\nHow would you like to order today?\n\n"
-    "1. Order Now (Instant)\n2. Schedule for Later (Select Slot)"
-)
-INVALID_MODE = "Invalid choice. Please reply:\n1. Order Now (Instant)\n2. Schedule for Later (Select Slot)"
+
+
+def welcome(areas) -> str:
+    return "Welcome to Tap N Tray!\n\n" + area_list(areas)
 
 # ── errors ──
 
@@ -38,9 +37,8 @@ def numbered(names) -> str:
 
 # ── area / sub-area / shop / category ──
 
-def area_list(areas, scheduled: bool) -> str:
-    mode_hdr = "Schedule Order - " if scheduled else ""
-    return f"{mode_hdr}Select an Area by replying with its number:\n\n" + numbered(a.name for a in areas)
+def area_list(areas) -> str:
+    return "Select an Area by replying with its number:\n\n" + numbered(a.name for a in areas)
 
 
 def invalid_area(areas) -> str:
@@ -69,26 +67,31 @@ def sub_area_has_no_shops(sub_area_name: str, sub_areas) -> str:
     return f"No active shops found in {sub_area_name}. Select another sub-area:\n\n" + numbered(s.name for s in sub_areas)
 
 
+def shop_label(shop) -> str:
+    return f"{shop.name} (closed)" if not shop.is_accepting_orders else shop.name
+
+
 def shop_list(sub_area_name: str, shops) -> str:
-    return f"Select a shop in {sub_area_name}:\n\n" + numbered(s.name for s in shops)
+    return f"Select a shop in {sub_area_name}:\n\n" + numbered(shop_label(s) for s in shops)
 
 
 def invalid_shop(shops) -> str:
-    return "Invalid shop selection. Please reply with a valid number from the list:\n\n" + numbered(s.name for s in shops)
+    return "Invalid shop selection. Please reply with a valid number from the list:\n\n" + numbered(
+        shop_label(s) for s in shops)
 
 
-def shop_paused(shop_name: str, shops) -> str:
-    return (
-        f"Sorry, {shop_name} is currently paused and not accepting new orders. Please select another shop:\n\n"
-        + numbered(s.name for s in shops)
-    )
+def shop_closed(shop_name: str, shops) -> str:
+    return (f"{shop_name} isn't taking online orders right now. Please choose another shop:\n\n"
+            + numbered(shop_label(s) for s in shops))
 
 
-def shop_has_no_slots(shop_name: str, shops) -> str:
-    return (
-        f"Sorry, {shop_name} has no open pickup slots available for scheduled orders today or tomorrow. "
-        "Please select another shop:\n\n" + numbered(s.name for s in shops)
-    )
+def shop_no_times_left(shop_name: str, shops) -> str:
+    return (f"Sorry, {shop_name} has no pickup times left today. Please choose another shop:\n\n"
+            + numbered(shop_label(s) for s in shops))
+
+
+def booking_not_open(opens_at: str) -> str:
+    return f"Online ordering for today opens at {opens_at}. Please message us again then."
 
 
 def shop_has_no_categories(shop_name: str) -> str:
@@ -177,16 +180,38 @@ def invalid_variant(item_name: str) -> str:
 
 
 def variant_buttons(variants: List[MenuItem]) -> List[dict]:
-    """WhatsApp allows 3 reply buttons; titles are capped at 20 characters."""
+    """Up to 3 sizes: reply buttons (titles at most 20 characters)."""
     return [
         {"id": f"var_{v.id}", "title": f"{(v.variant or 'Regular')[:15]} - Rs.{safe_float_price(v.current_price):.0f}"[:20]}
         for v in variants[:3]
     ]
 
 
+VARIANT_LIST_BUTTON = "See sizes"
+VARIANT_SECTION = "Sizes"
+
+
+def variant_rows(variants: List[MenuItem]) -> List[dict]:
+    """More than 3 sizes: a list (at most 10 rows), so every size can be tapped."""
+    return [
+        {"id": f"var_{v.id}", "title": (v.variant or "Regular")[:24],
+         "description": f"Rs. {safe_float_price(v.current_price):.2f}"}
+        for v in variants[:10]
+    ]
+
+
+def item_label(name: str, variant: str | None) -> str:
+    return f"{name} ({variant})" if variant else name
+
+
 # ── toppings ──
 
 TOPPING_LIST_BUTTON = "Select Topping"
+TOPPING_SECTION = "Toppings"
+
+
+def topping_reprompt(prompt: str) -> str:
+    return "Please pick a topping from the list, or None / Skip.\n\n" + prompt
 
 
 def topping_prompt(item_label: str, toppings: List[MenuItem]) -> str:
@@ -209,62 +234,146 @@ def topping_rows(toppings: List[MenuItem]) -> List[dict]:
     return rows
 
 
-# ── checkout ──
+# ── checkout: pickup time, then accept, then pay ──
 
 EMPTY_CART = "Your cart is empty! Select at least one item first."
-SLOTS_FULL = (
-    "Sorry, all pickup slots are currently at full capacity for your selected items! "
-    "You can reply 'hi' to start over or select another shop."
-)
-INSTANT_ORDER_PLACED = (
-    "We have notified the vendor with your exact items and variants. "
-    "You will receive a notification once the shop accepts your order."
-)
+ASAP_ID = "when_asap"
+CHOOSE_ID = "when_choose"
+OTHER_SHOPS_ID = "other_shops"
+PICKUP_BUTTONS = [{"id": ASAP_ID, "title": "⚡ ASAP"}, {"id": CHOOSE_ID, "title": "⏰ Choose a time"}]
+SEE_ALL_TIMES_BUTTON = {"id": CHOOSE_ID, "title": "See all times"}
+OTHER_SHOPS_BUTTON = {"id": OTHER_SHOPS_ID, "title": "Other shops"}
+SLOT_LIST_BUTTON = "See times"
+SLOT_SECTION = "Pickup times"
 
 
-def _slot_label(s_item: dict) -> str:
-    return f"{format_slot_time_ampm(s_item['slot_start'])} - {format_slot_time_ampm(s_item['slot_end'])}"
+def time_label(t: time) -> str:
+    """09:05 -> 9:05 AM"""
+    return format_slot_time_ampm(t.strftime("%H:%M"))
 
 
-def slot_list(all_slots: List[dict]) -> str:
-    reply = "Available pickup slots:\n\n"
-    current_label = None
-    for idx, s_item in enumerate(all_slots, 1):
-        if s_item["date_label"] != current_label:
-            current_label = s_item["date_label"]
-            d_fmt = datetime.strptime(s_item["date_str"], "%Y-%m-%d").strftime("%d %b")
-            reply += f"--- {current_label} ({d_fmt}) ---\n"
-        reply += f"{idx}. {_slot_label(s_item)}\n"
-    reply += "\nReply with slot # (e.g. '1'), or reply with a specific time (e.g. '1:15' or '13:15')."
-    return reply
+def hhmm(t: time) -> str:
+    return t.strftime("%H%M")
 
 
-def invalid_slot(all_slots: List[dict]) -> str:
-    reply = "Invalid slot choice. Please reply with a valid slot number or a time like '1:15' or '13:15':\n\n"
-    current_label = None
-    for idx, s_item in enumerate(all_slots, 1):
-        if s_item["date_label"] != current_label:
-            current_label = s_item["date_label"]
-            reply += f"--- {current_label} ---\n"
-        reply += f"{idx}. {_slot_label(s_item)}\n"
-    return reply
+def slot_range(start: time, end: time) -> str:
+    return f"{time_label(start)}–{time_label(end)}"
 
 
-PAYMENT_SETUP_FAILED = "Your slot is saved but payment setup failed. Please reply 'hi' to try again."
+def cart_line(qty: int, name: str, variant: str | None, line_total) -> str:
+    return f"{qty} x {item_label(name, variant)} - Rs. {line_total:.2f}"
 
 
-def scheduled_payment_link(slot_start: str, slot_end: str, checkout_amount, short_url: str) -> str:
-    slot_fmt = f"{format_slot_time_ampm(slot_start)} - {format_slot_time_ampm(slot_end)}"
-    return (
-        f"Slot: {slot_fmt}\n"
-        f"Total: Rs. {checkout_amount:.2f}\n"
-        f"Pay to confirm: {short_url} (expires in {settings.PAYMENT_WINDOW_MINUTES} mins)"
-    )
+def pickup_choice(shop_name: str, lines: list[str], item_total, asap_time: str, needs_approval: bool) -> str:
+    asap = f"⚡ ASAP: ready by {asap_time}" + (", if the shop approves" if needs_approval else "")
+    return (f"Your order from {shop_name}:\n" + "\n".join(lines) + f"\nItems total: Rs. {item_total:.2f}\n\n"
+            f"{asap}\n⏰ Or choose a later pickup time.")
+
+
+PICKUP_CHOICE_INVALID = "Please tap ⚡ ASAP or ⏰ Choose a time, or type a pickup time like 1:15 pm."
+SLOT_CHOICE_INVALID = "Please tap a time from the list, or type one like 1:15 pm."
+
+
+def slot_list_body(shop_name: str, full_times: list[str], auto_accept: bool) -> str:
+    lines = [f"Pickup times at {shop_name} today:", "🟢 Available · 🟡 Few left · 🔴 Full (can't be picked)"]
+    if full_times:
+        shown = full_times[:6] + (["and more"] if len(full_times) > 6 else [])
+        lines.append("🔴 Full now: " + ", ".join(shown))
+    if not auto_accept:
+        lines.append(f"{shop_name} is approving every order by hand right now, so it can take up to "
+                     f"{settings.VENDOR_ACCEPT_TIMEOUT_MINUTES} minutes to confirm.")
+    lines.append("Or type a time, like 1:15 pm.")
+    return "\n".join(lines)
+
+
+def slot_row(start: time, end: time, remaining: int, few_left: bool) -> dict:
+    return {"id": f"slot_{hhmm(start)}", "title": slot_range(start, end),
+            "description": f"🟡 Only {remaining} left" if few_left else "🟢 Available"}
+
+
+def earlier_times_row(before: time) -> dict:
+    return {"id": f"slots_before_{hhmm(before)}", "title": "Earlier times", "description": f"Before {time_label(before)}"}
+
+
+def more_times_row(after: time) -> dict:
+    return {"id": f"slots_after_{hhmm(after)}", "title": "More times", "description": f"After {time_label(after)}"}
+
+
+def all_times_full(shop_name: str) -> str:
+    return (f"All pickup times at {shop_name} today are full for this order. "
+            "Tap ⚡ ASAP and we'll ask the shop to fit you in.")
+
+
+def typed_time_unavailable(typed: str, alternatives: list[str]) -> str:
+    if len(alternatives) == 1:
+        return f"{typed} isn't available. The closest free time is {alternatives[0]}."
+    return f"{typed} isn't available. The closest free times are {alternatives[0]} and {alternatives[1]}."
+
+
+def no_free_times_today(shop_name: str) -> str:
+    return f"There are no free pickup times left today at {shop_name}. Reply 'hi' to choose another shop."
+
+
+def book_button(start: time) -> dict:
+    return {"id": f"slot_{hhmm(start)}", "title": f"Book {time_label(start)}"}
+
+
+def order_accepted_pay(order_ref, start: time, end: time, total, url: str) -> str:
+    return (f"Order #{order_ref} accepted · Pickup {slot_range(start, end)} · "
+            f"Pay ₹{total:.2f} within {settings.PAYMENT_WINDOW_MINUTES} minutes: {url}")
+
+
+def request_sent_full() -> str:
+    return ("This slot's limit is full. We've sent your order to the shop for approval "
+            f"— please wait up to {settings.VENDOR_ACCEPT_TIMEOUT_MINUTES} minutes.")
+
+
+def request_sent_by_hand(shop_name: str) -> str:
+    return (f"{shop_name} is approving orders by hand right now. We've sent your order for approval "
+            f"— please wait up to {settings.VENDOR_ACCEPT_TIMEOUT_MINUTES} minutes.")
+
+
+def waiting_for_shop(order_ref, shop_name: str) -> str:
+    return (f"Your order #{order_ref} is waiting for {shop_name} to accept it. You'll hear back within "
+            f"{settings.VENDOR_ACCEPT_TIMEOUT_MINUTES} minutes. Reply 'cancel' to withdraw it.")
+
+
+REQUEST_DECLINED = "The shop couldn't take this order. Nothing was charged."
+
+
+def request_declined(shop_name: str, free_times: list[str], can_book_here: bool) -> str:
+    second = f"Free times now: {', '.join(free_times)}." if free_times else f"No free times at {shop_name} right now."
+    text = f"{REQUEST_DECLINED}\n{second}"
+    return text if can_book_here else f"{text} Reply 'hi' to order again."
+
+
+PAYMENT_LINK_FAILED = ("We couldn't create the payment link, so the order was not placed and nothing was charged. "
+                       "Your cart is still here: reply 'done' to try again.")
+TIME_NO_LONGER_BOOKABLE = "That pickup time can't be booked any more. Please pick another one."
+CART_ITEMS_GONE = "Some items in your cart are no longer available. Reply 'hi' to start a new order."
+
+
+def shop_closed_now(shop_name: str) -> str:
+    return f"{shop_name} isn't taking online orders right now. Reply 'hi' to choose another shop."
+
+
+def order_ready(order_ref, deadline_time: str, receipt_url: str) -> str:
+    return f"Your order #{order_ref} is ready! Please pick up by {deadline_time}.\nShow this QR code at the counter:\n{receipt_url}"
 
 
 # ── cancel ──
 
 NO_ACTIVE_ORDER = "You do not have any active orders to cancel. Reply 'hi' to start a new order."
+
+
+def student_cancelled_paid(order_ref, amount, refund_id: str | None) -> str:
+    refund = _refund_started_line(amount, refund_id) if refund_id else _refund_pending_line(amount)
+    return f"Order #{order_ref} is cancelled. {refund}"
+
+
+def cancel_too_late(order_ref, shop_name: str, cancel_by: str, deadline_time: str) -> str:
+    return (f"Sorry, order #{order_ref} can't be cancelled now because {shop_name} has started preparing it. "
+            f"Cancellations closed at {cancel_by}. Please pick it up by {deadline_time}.")
 
 
 def order_cancelled(ref_str, cancellation_type: str, refund_amount, refund_id: str) -> str:
@@ -331,24 +440,13 @@ def refund_started(order_ref, amount, refund_id: str) -> str:
             "It usually reaches your account in 5-7 working days.")
 
 
-# ── accept-first order notices (simple wording; final copy in Task 9) ──
+# ── accept-first order notices ──
 
 def clock(dt_utc: datetime) -> str:
     """A UTC instant as an IST wall-clock time, e.g. 12:30 PM (naive values from SQLite are UTC)."""
     if dt_utc.tzinfo is None:
         dt_utc = dt_utc.replace(tzinfo=timezone.utc)
     return format_slot_time_ampm(dt_utc.astimezone(IST).strftime("%H:%M"))
-
-
-def request_declined(shop_name: str, ready_time: str, free_times: list[str], timed_out: bool, minutes: int) -> str:
-    if timed_out:
-        first = (f"{shop_name} didn't reply in {minutes} minutes, so your order for {ready_time} was not placed. "
-                 "Nothing was charged.")
-    else:
-        first = f"Sorry, {shop_name} couldn't accept your order for {ready_time}. Nothing was charged."
-    if free_times:
-        return f"{first}\nFree times now: {', '.join(free_times)}. Reply 'hi' to order again."
-    return f"{first}\nNo free times at {shop_name} right now. Reply 'hi' to choose another shop."
 
 
 def order_cancelled_unpaid(order_ref) -> str:

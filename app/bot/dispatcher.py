@@ -2,26 +2,34 @@
 Entry point for one incoming WhatsApp message.
 
 Order of checks for every message:
-  1. greeting ("hi", "menu", ...)          -> restart at the ordering-mode question
+  1. greeting ("hi", "menu", ...)          -> restart at the area list
   2. cancel keyword                        -> cancel the latest active order
   3. no state, or a finished conversation  -> restart
   4. state older than the staleness window -> restart
-  5. otherwise the handler for state.current_step
+  5. otherwise the handler for state.current_step (unknown or retired steps restart, bug #12)
 
 One session per message. The handler returns a Reply; this module commits or rolls back,
-then sends. Any exception rolls back and sends a generic apology.
+then sends. Any exception rolls back and sends a generic apology. Even when nothing else is
+saved (an invalid reply), the session's updated_at is, so mistyping doesn't let it expire
+(bug #1). Phone numbers are normalised once here (bug #2).
 """
 import logging
 from datetime import datetime, timezone
 from typing import Awaitable, Callable
 
+from sqlalchemy import update
+
 from app.bot import messages
 from app.bot.context import Buttons, ListMessage, Reply, Text, Turn, update_state
-from app.bot.handlers import area, cancel, category, menu, mode, shop, slot, sub_area, topping, variant
+from app.bot.handlers import (
+    area, cancel, category, menu, pickup, shop, slot_choice, sub_area, topping, variant, vendor_wait,
+)
 from app.bot.parsing import CANCEL_COMMANDS, GREETINGS, parse_whatsapp_payload
 from app.bot.state import is_stale, load_state, start_welcome
 from app.core.database import AsyncSessionLocal
 from app.core.logging_utils import mask_phone
+from app.core.phone import normalize_phone
+from app.models import ConversationState
 from app.services.whatsapp import (
     send_whatsapp_interactive_buttons,
     send_whatsapp_interactive_list,
@@ -33,7 +41,6 @@ logger = logging.getLogger("app.bot.dispatcher")
 Handler = Callable[[Turn], Awaitable[Reply]]
 
 STEP_HANDLERS: dict[str, Handler] = {
-    "awaiting_mode": mode.handle,
     "awaiting_area": area.handle,
     "awaiting_sub_area": sub_area.handle,
     "awaiting_shop": shop.handle,
@@ -41,7 +48,9 @@ STEP_HANDLERS: dict[str, Handler] = {
     "awaiting_menu_selection": menu.handle,
     "awaiting_variant_selection": variant.handle,
     "awaiting_topping_selection": topping.handle,
-    "awaiting_slot_selection": slot.handle,
+    "awaiting_pickup_choice": pickup.handle,
+    "awaiting_slot_choice": slot_choice.handle,
+    "awaiting_vendor_decision": vendor_wait.handle,
 }
 
 
@@ -60,7 +69,7 @@ async def route(turn: Turn) -> Reply:
 
     handler = STEP_HANDLERS.get(state.current_step)
     if handler is None:
-        return Reply()
+        return await start_welcome(turn.db, turn.phone_number)
     return await handler(turn)
 
 
@@ -71,17 +80,27 @@ async def send_reply(phone_number: str, reply: Reply) -> None:
         elif isinstance(message, Buttons):
             await send_whatsapp_interactive_buttons(phone_number, message.body, message.buttons)
         elif isinstance(message, ListMessage):
-            await send_whatsapp_interactive_list(phone_number, message.body, message.button_label, message.rows)
+            await send_whatsapp_interactive_list(phone_number, message.body, message.button_label, message.rows,
+                                                 section_title=message.section_title)
+
+
+async def _touch(db, state_key: str) -> None:
+    """An unanswered or invalid message is still activity: keep the session alive."""
+    await db.execute(update(ConversationState).where(ConversationState.phone_number == state_key)
+                     .values(updated_at=datetime.now(timezone.utc)))
+    await db.commit()
 
 
 async def process_whatsapp_payload_background(payload: dict):
     phone_number, message_text, _ = parse_whatsapp_payload(payload)
+    phone_number = normalize_phone(phone_number)
     if not phone_number or message_text is None:
         return
 
     async with AsyncSessionLocal() as db:
         try:
             state = await load_state(db, phone_number)
+            state_key = state.phone_number if state is not None else None
             turn = Turn(db, phone_number, message_text, message_text.strip().lower(), state)
             reply = await route(turn)
             if reply.commit:
@@ -90,6 +109,8 @@ async def process_whatsapp_payload_background(payload: dict):
                     callback()
             else:
                 await db.rollback()
+                if state_key is not None:
+                    await _touch(db, state_key)
             await send_reply(phone_number, reply)
             return reply.result()
         except Exception as err:

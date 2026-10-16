@@ -14,6 +14,7 @@ from datetime import datetime, time, timedelta, timezone
 from sqlalchemy import and_, delete, or_, select, update
 
 from app.bot import messages
+from app.bot.notify import notify_request_declined
 from app.core.config import settings
 from app.core.events import manager
 from app.core.rate_limiter import cleanup_old_rate_limit_attempts
@@ -75,15 +76,17 @@ async def expire_requests(session_factory, now_utc: datetime) -> int:
             ))
             changed = 0
             for order_id in ids:
-                text = await decline_request(db, order_id, timed_out=True, staff_id=None, now_utc=now_utc)
-                if text is None:
+                declined = await decline_request(db, order_id, timed_out=True, staff_id=None, now_utc=now_utc)
+                if declined is None:
                     await db.rollback()
                     continue
                 await db.commit()
                 changed += 1
-                order = await db.get(Order, order_id)
-                manager.notify(order.shop_id, "refresh")
-                await _notify(order, text)
+                manager.notify(declined.shop_id, "refresh")
+                try:
+                    await notify_request_declined(db, declined, timed_out=True, now_utc=now_utc)
+                except Exception as err:
+                    logger.error(f"Telling the student about expired request {order_id} failed: {err}")
             return changed
 
 
