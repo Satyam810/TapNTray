@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot import messages
 from app.bot.catalog import list_areas
-from app.bot.context import Reply, text, update_state
+from app.bot.context import Reply, list_message, text, update_state
 from app.core.config import settings
 from app.models import ConversationState
 
@@ -83,4 +83,5 @@ async def start_welcome(db: AsyncSession, phone_number: str) -> Reply:
             cart_json={},
             updated_at=now,
         ))
-    return text(messages.welcome(areas), commit=True)
+    return list_message(messages.AREA_BODY, messages.AREA_BUTTON, messages.picker_rows([a.name for a in areas], 0),
+                        commit=True, section_title=messages.AREA_SECTION)

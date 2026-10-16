@@ -29,6 +29,7 @@ Tap N Tray is campus food pre-ordering over WhatsApp. Students order and pay thr
 - Use `logging`, not `print`, and mask phone numbers in logs.
 - Don't create one-off debug scripts in the repo root or `scratch/`. Write a test instead.
 - Keep UI copy plain and honest: no fake badges, no "enterprise-grade", no emoji as icons.
+- Bot copy lives in app/bot/messages.py and follows docs/bot-copy.md: ≤3 short lines, ₹ via format_inr, no filler, one message per step. Every extra message sent outside the 24h window costs money.
   - Approved exceptions, WhatsApp bot only, always next to words: the slot list's 🟢 / 🟡 / 🔴 ("🟢 Available", "🟡 Only 2 left", "🔴 Full") and the checkout buttons "⚡ ASAP" / "⏰ Choose a time". Nowhere else.
 
 ## Commands

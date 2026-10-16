@@ -17,7 +17,8 @@ import datetime as dt
 from app.models import ConversationState, OrderStatus
 from tests.bot.harness import PHONE
 
-WELCOME_START = "Welcome to Tap N Tray!\n\nSelect an Area by replying with its number:"
+WELCOME_START = "Pick your area."
+BLOCKS = "Blocks in North Campus"
 
 
 async def test_hi_mid_flow_clears_selection_and_cart(bot, campus):
@@ -49,7 +50,7 @@ async def test_state_inside_staleness_window_continues(bot, campus):
     await bot.set_state_age(minutes=14)
     await bot.say("1")
 
-    assert bot.last_text().startswith("Great! Select a Block/Sub-Area in North Campus")
+    assert bot.last_text() == BLOCKS
     state = await bot.state()
     assert state.current_step == "awaiting_sub_area"
     assert state.updated_at.replace(tzinfo=dt.timezone.utc) == bot.now.astimezone(dt.timezone.utc)
@@ -66,7 +67,7 @@ async def test_invalid_input_keeps_the_session_alive(bot, campus):
     assert state.updated_at.replace(tzinfo=dt.timezone.utc) == bot.now.astimezone(dt.timezone.utc)
     bot.set_now(bot.now + dt.timedelta(minutes=14))
     out = await bot.say("1")               # 28 min after "hi", 14 after the last message: still going
-    assert out[0]["text"].startswith("Great! Select a Block/Sub-Area in North Campus")
+    assert out[0]["text"] == BLOCKS
     bot.check_snapshot()
 
 
@@ -107,14 +108,15 @@ async def test_number_with_plus_finds_the_same_session(bot, campus):
                                     updated_at=bot.now.astimezone(dt.timezone.utc)))
     out = await bot.say("1")
 
-    assert out[0]["text"].startswith("Great! Select a Block/Sub-Area in North Campus")
+    assert out[0]["text"] == BLOCKS
     bot.check_snapshot()
 
 
 async def test_cancel_without_active_order(bot, campus):
     await bot.say("cancel")
 
-    assert bot.last_text() == "You do not have any active orders to cancel. Reply 'hi' to start a new order."
+    assert bot.outbox[-1] == {"to": PHONE, "kind": "buttons", "text": "No active order to cancel.",
+                              "buttons": [{"id": "menu", "title": "Menu"}]}
     bot.check_snapshot()
 
 
@@ -123,7 +125,7 @@ async def test_cancel_an_unpaid_order(bot, campus):
     await bot.tap("when_asap")
     out = await bot.say("Cancel Order")
 
-    assert out == [{"to": PHONE, "kind": "text", "text": "Order #1 is cancelled. Nothing was charged."}]
+    assert out == [{"to": PHONE, "kind": "text", "text": "Order #1 cancelled. Not charged."}]
     [order] = await bot.orders()
     assert (order.status, order.cancel_reason) == (OrderStatus.cancelled, "student_cancelled")
     assert bot.razorpay.cancelled == [order.razorpay_payment_link_id]
@@ -137,7 +139,7 @@ async def test_cancel_a_request_while_waiting(bot, campus):
     await bot.tap("when_asap")
     out = await bot.say("cancel")
 
-    assert out[0]["text"] == "Order #1 is cancelled. Nothing was charged."
+    assert out[0]["text"] == "Order #1 cancelled. Not charged."
     assert (await bot.last_order()).status == OrderStatus.cancelled
     bot.check_snapshot()
 
@@ -150,8 +152,7 @@ async def test_cancel_after_preparation_started_is_refused(bot, campus):
     bot.set_now(bot.now + dt.timedelta(minutes=6))       # 10:06: cancellations closed at 10:05
     out = await bot.say("cancel")
 
-    assert out[0]["text"] == ("Sorry, order #1 can't be cancelled now because Alpha Cafe has started preparing it. "
-                              "Cancellations closed at 10:05 AM. Please pick it up by 10:50 AM.")
+    assert out[0]["text"] == "Can't cancel. Alpha Cafe has started preparing. Pick up by 10:50 AM."
     assert (await bot.last_order()).status == OrderStatus.confirmed
     assert bot.razorpay.refunds == []
     bot.check_snapshot()

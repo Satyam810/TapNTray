@@ -169,7 +169,7 @@ async def test_retry_job_retries_old_pending_and_tells_student_only_on_success(
     assert (await refund_row(db_session, ids["fresh"])).attempts == 0
     assert [phone for phone, _ in sent_whatsapp] == ["919800000001"]
     assert "rfnd_pay_ok" in sent_whatsapp[0][1]
-    assert "Rs. 82.00" in sent_whatsapp[0][1]
+    assert "₹82 refund started" in sent_whatsapp[0][1]
 
 
 async def test_refund_row_requires_known_status(db_session, factory):

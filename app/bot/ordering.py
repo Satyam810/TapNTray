@@ -1,5 +1,5 @@
 """
-Checkout with a pickup time (docs/plans/pickup-slots-v2.md, section 4): the ⚡ ASAP / ⏰ Choose a
+Checkout with a pickup time (docs/plans/pickup-slots-v2.md, section 4): the ⚡ ASAP / ⏰ Pick a
 time prompt, the slot list, typed times, and placing the order (accept first, then pay).
 
 Slots and ids: a slot is chosen only by a button/list id ("slot_1315") or by a typed time
@@ -16,11 +16,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot import messages
-from app.bot.context import Reply, Text, Turn, buttons, list_message, text, update_state
+from app.bot.context import Reply, Turn, buttons, list_message, text, update_state, with_menu
 from app.core.config import settings
 from app.models import ConversationState, MenuItem, OrderStatus, Shop
 from app.orders.payment_links import PaymentLinkNotAllowed, issue_payment_link
 from app.orders.transitions import transition_order
+from app.services.payment import calculate_checkout_amount
 from app.services.razorpay_client import PaymentConfigError, RazorpayError
 from app.slots.availability import SlotView, asap, booking_opens_at, slots_for_today
 from app.slots.booking import NotBookable, book_order
@@ -81,8 +82,8 @@ async def _views(db: AsyncSession, shop: Shop, state: ConversationState) -> list
 
 async def _no_times_reply(shop: Shop) -> Reply:
     if ist_now(now_utc()).time() < booking_opens_at():
-        return text(messages.booking_not_open(messages.time_label(booking_opens_at())))
-    return text(messages.no_free_times_today(shop.name))
+        return with_menu(messages.shop_closed(shop.name, messages.time_label(booking_opens_at())))
+    return with_menu(messages.shop_no_times_left(shop.name))
 
 
 async def priced_lines(db: AsyncSession, state: ConversationState) -> tuple[list[str], Decimal] | None:
@@ -100,26 +101,27 @@ async def priced_lines(db: AsyncSession, state: ConversationState) -> tuple[list
 
 
 async def pickup_prompt(turn: Turn) -> Reply:
-    """⚡ ASAP / ⏰ Choose a time, after the cart is done."""
+    """The cart with ⚡ ASAP / ⏰ Pick a time / Edit cart, after the cart is done."""
     state = turn.state
     shop = await _shop(turn.db, state)
     if shop is None or not shop.is_accepting_orders:
-        return text(messages.shop_closed_now(shop.name if shop else "This shop"))
+        return with_menu(messages.shop_closed(shop.name if shop else "This shop"))
     first = asap(await _views(turn.db, shop, state))
     if first is None:
         return await _no_times_reply(shop)
     priced = await priced_lines(turn.db, state)
     if priced is None:
-        return text(messages.CART_ITEMS_GONE)
+        return with_menu(messages.CART_ITEMS_GONE)
     lines, total = priced
-    needs_approval = not shop.auto_accept_enabled or not first.room_for_cart
+    checkout = calculate_checkout_amount(total)
     update_state(state, current_step="awaiting_pickup_choice")
-    body = messages.pickup_choice(shop.name, lines, total, messages.time_label(first.slot.start), needs_approval)
-    return buttons(body, messages.PICKUP_BUTTONS, commit=True)
+    body = messages.pickup_choice(shop.name, lines, checkout, checkout - total)
+    return buttons(body, messages.pickup_buttons(messages.time_label(first.slot.start)), commit=True)
 
 
-async def slot_list(turn: Turn, after: time | None = None, before: time | None = None) -> Reply:
-    """One page of free times (full ones are named in the text but can't be tapped)."""
+async def slot_list(turn: Turn, after: time | None = None, before: time | None = None,
+                    prefix: str | None = None) -> Reply:
+    """One page of free times; full ones are left out. `prefix` goes on the body's first line."""
     state = turn.state
     shop = await _shop(turn.db, state)
     views = await _views(turn.db, shop, state)
@@ -128,7 +130,9 @@ async def slot_list(turn: Turn, after: time | None = None, before: time | None =
         return await _no_times_reply(shop)
     if not free:
         update_state(state, current_step="awaiting_pickup_choice")
-        return buttons(messages.all_times_full(shop.name), [messages.PICKUP_BUTTONS[0]], commit=True)
+        first = asap(views)
+        return buttons(messages.all_times_full(shop.name), [messages.asap_button(messages.time_label(first.slot.start))],
+                       commit=True)
 
     size = settings.SLOT_LIST_PAGE_SIZE
     if after is not None:
@@ -143,10 +147,8 @@ async def slot_list(turn: Turn, after: time | None = None, before: time | None =
     rows += [messages.slot_row(v.slot.start, v.slot.end, v.limit - v.used, v.fill == "few_left") for v in page]
     if start + size < len(free):
         rows.append(messages.more_times_row(page[-1].slot.start))
-    full = [messages.time_label(v.slot.start) for v in views
-            if v.fill == "full" and page[0].slot.start <= v.slot.start <= page[-1].slot.start]
     update_state(state, current_step="awaiting_slot_choice")
-    return list_message(messages.slot_list_body(shop.name, full, shop.auto_accept_enabled),
+    return list_message(messages.slot_list_body(prefix),
                         messages.SLOT_LIST_BUTTON, rows, commit=True, section_title=messages.SLOT_SECTION)
 
 
@@ -181,9 +183,7 @@ async def place_slot_id(turn: Turn, start: time) -> Reply:
     shop = await _shop(turn.db, turn.state)
     view = next((v for v in await _views(turn.db, shop, turn.state) if v.slot.start == start), None)
     if view is None:
-        reply = await slot_list(turn)
-        reply.messages.insert(0, Text(messages.TIME_NO_LONGER_BOOKABLE))
-        return reply
+        return await slot_list(turn, prefix=messages.TIME_NO_LONGER_BOOKABLE)
     return await place_order(turn, view.slot)
 
 
@@ -200,12 +200,10 @@ async def place_order(turn: Turn, slot: SlotTime) -> Reply:
                                   cart=cart_of(state), now_utc=now_utc())
     except NotBookable as err:
         if err.reason == "online_closed":
-            return text(messages.shop_closed_now(shop.name))
+            return with_menu(messages.shop_closed(shop.name))
         if err.reason == "bad_cart":
-            return text(messages.CART_ITEMS_GONE)
-        reply = await slot_list(turn)
-        reply.messages.insert(0, Text(messages.TIME_NO_LONGER_BOOKABLE))
-        return reply
+            return with_menu(messages.CART_ITEMS_GONE)
+        return await slot_list(turn, prefix=messages.TIME_NO_LONGER_BOOKABLE)
 
     order = result.order
     ref = order.order_number
@@ -213,7 +211,8 @@ async def place_order(turn: Turn, slot: SlotTime) -> Reply:
         cart = dict(state.cart_json or {})
         cart["pending_order_id"] = str(order.id)
         update_state(state, current_step="awaiting_vendor_decision", cart_json=cart)
-        sent = messages.request_sent_full() if shop.auto_accept_enabled else messages.request_sent_by_hand(shop.name)
+        sent = (messages.request_sent_full(messages.time_label(slot.start), shop.name) if shop.auto_accept_enabled
+                else messages.request_sent_by_hand(shop.name))
         return text(sent, commit=True)
 
     state_key, order_id = state.phone_number, order.id
@@ -228,7 +227,7 @@ async def place_order(turn: Turn, slot: SlotTime) -> Reply:
         fresh_state = await db.get(ConversationState, state_key)
         if fresh_state is not None:
             update_state(fresh_state, current_step="awaiting_pickup_choice")
-        return text(messages.PAYMENT_LINK_FAILED, commit=True)
+        return buttons(messages.PAYMENT_LINK_FAILED, [messages.PICK_TIME_BUTTON], commit=True)
 
     await db.delete(state)
     return text(messages.order_accepted_pay(ref, slot.start, slot.end, order.checkout_amount, url), commit=True)

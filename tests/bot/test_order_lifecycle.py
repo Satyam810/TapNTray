@@ -38,16 +38,16 @@ async def test_a_asap_accepted_paid_reminded_ready(bot, campus):
     await bot.tap("when_asap")
     order = await bot.last_order()
     await bot.pay(order)
-    assert bot.last_text() == "Payment received. Order #1 is confirmed for 10:15 AM. We'll message you when it's ready."
+    assert bot.last_text() == "Paid ✓ Order #1 confirmed for 10:15 AM."
 
     bot.set_now(bot.now.replace(minute=5))
     assert await bot.run_job("send_reminders") == 1
-    assert bot.last_text() == "Reminder: order #1 from Alpha Cafe will be ready at 10:15 AM. Please pick up by 10:50 AM."
+    assert bot.last_text() == "Order #1 at Alpha Cafe is due at 10:15 AM."
     assert await bot.run_job("send_reminders") == 0
 
     await bot.vendor("mark-ready", order)
-    assert bot.last_text().startswith("Your order #1 is ready! Please pick up by 10:50 AM.\n"
-                                      "Show this QR code at the counter:\n")
+    assert bot.last_text().startswith("Order #1 is ready at Alpha Cafe. Pick up by 10:50 AM.\n"
+                                      "Show QR at counter: https://")
     assert (await bot.order(order.id)).status == OrderStatus.ready
     bot.check_snapshot()
 
@@ -59,21 +59,19 @@ async def test_b_choose_a_time(bot, campus):
     order = await bot.last_order()
     await bot.pay(order)
 
-    assert bot.last_text() == "Payment received. Order #1 is confirmed for 11:30 AM. We'll message you when it's ready."
+    assert bot.last_text() == "Paid ✓ Order #1 confirmed for 11:30 AM."
     bot.check_snapshot()
 
 
 async def test_c_limit_full_request_accepted_by_the_shop(bot, campus):
     order = await a_request_for_10_15(bot)
-    assert bot.last_text() == ("This slot's limit is full. We've sent your order to the shop for approval "
-                               "— please wait up to 2 minutes.")
+    assert bot.last_text() == "10:15 AM is full. Asked Alpha Cafe to fit you in. Answer within 2 min."
 
     resp = await bot.vendor("accept", order)
 
     assert resp["status"] == 200
     # orders #1-#3 are the three other students who filled 10:15 first
-    assert bot.last_text() == (f"Order #4 accepted · Pickup 10:15 AM–10:30 AM · Pay ₹{TOTAL:.2f} within 2 minutes: "
-                               "https://rzp.io/i/fake1")
+    assert bot.last_text() == f"Order #4 accepted · Pickup 10:15–10:30 AM\nPay ₹{TOTAL:.2f} within 2 min: https://rzp.io/i/fake1"
     assert await bot.state() is None
     await bot.pay(order)
     assert (await bot.order(order.id)).status == OrderStatus.confirmed
@@ -89,13 +87,13 @@ async def test_d_request_not_answered_then_a_free_time_is_booked(bot, campus):
     message = bot.outbox[-1]
     assert message == {
         "to": order.phone_number, "kind": "buttons",
-        "text": "The shop couldn't take this order. Nothing was charged.\nFree times now: 10:30 AM, 10:45 AM.",
-        "buttons": [{"id": "slot_1030", "title": "Book 10:30 AM"}, {"id": "slot_1045", "title": "Book 10:45 AM"},
+        "text": "Alpha Cafe couldn't take this order. Not charged.",
+        "buttons": [{"id": "slot_1030", "title": "10:30 AM"}, {"id": "slot_1045", "title": "10:45 AM"},
                     {"id": "other_shops", "title": "Other shops"}],
     }
     assert (await bot.order(order.id)).status == OrderStatus.vendor_expired
     await bot.tap("slot_1030")
-    assert bot.last_text().startswith(f"Order #5 accepted · Pickup 10:30 AM–10:45 AM · Pay ₹{TOTAL:.2f}")
+    assert bot.last_text().startswith(f"Order #5 accepted · Pickup 10:30–10:45 AM\nPay ₹{TOTAL:.2f}")
     bot.check_snapshot()
 
 
@@ -104,10 +102,10 @@ async def test_d2_request_rejected_then_other_shops(bot, campus):
     await bot.vendor("reject", order)
 
     assert bot.outbox[-1]["kind"] == "buttons"
-    assert bot.outbox[-1]["text"].startswith("The shop couldn't take this order. Nothing was charged.")
+    assert bot.outbox[-1]["text"] == "Alpha Cafe couldn't take this order. Not charged."
     out = await bot.tap("other_shops")
-    assert out[0]["text"] == ("Select a shop in Block A:\n\n1. Alpha Cafe\n2. Beta Pizza\n"
-                              "3. Closed Corner (closed)\n4. Delta Empty\n")
+    assert out[0]["text"] == "Shops in Block A"
+    assert [r["title"] for r in out[0]["rows"]] == ["Alpha Cafe", "Beta Pizza", "Closed Corner", "Delta Empty"]
     state = await bot.state()
     assert (state.current_step, state.cart_json.get("items")) == ("awaiting_shop", {})
     bot.check_snapshot()
@@ -123,8 +121,8 @@ async def test_e_student_cancels_before_prep(bot, campus):
     out = await bot.say("cancel")
 
     [refund] = bot.razorpay.refunds
-    assert out[0]["text"] == (f"Order #1 is cancelled. A full refund of Rs. {TOTAL:.2f} has been started "
-                              f"(refund ID {refund['id']}). It usually reaches your account in 5-7 working days.")
+    assert out[0]["text"] == (f"Order #1 cancelled. ₹{TOTAL:.2f} refund started (5–7 working days).\n"
+                              f"Ref: {refund['id']}")
     assert (refund["payment_id"], refund["amount"]) == ("pay_1", TOTAL)
     assert (await bot.order(order.id)).status == OrderStatus.cancelled
     async with bot.session_factory() as s:
@@ -140,14 +138,28 @@ async def test_f_payment_too_late_is_refunded(bot, campus):
     bot.set_now(bot.now + dt.timedelta(minutes=3))           # the 2 minutes ran out
 
     assert await bot.run_job("expire_unpaid") == 1
-    assert bot.last_text() == ("You didn't pay for order #1 within 2 minutes, so it was not confirmed and the "
-                               "10:15 AM pickup time was released. Nothing was charged. Reply 'hi' to order again.")
+    assert bot.last_text() == "Order #1 dropped: not paid in 2 min. Not charged."
     await bot.pay(order)                                     # the payment still arrives
 
     [refund] = bot.razorpay.refunds
     assert bot.last_text() == (
-        "Your payment for order #1 arrived after the payment time ran out, so the order was not placed. "
-        f"A full refund of Rs. {TOTAL:.2f} has been started (refund ID {refund['id']}). "
-        "It usually reaches your account in 5-7 working days. Reply 'hi' to order again.")
+        "Payment came after time ran out, so order #1 wasn't placed.\n"
+        f"₹{TOTAL:.2f} refund started (5–7 working days).\nRef: {refund['id']}")
     assert (await bot.order(order.id)).status == OrderStatus.payment_expired
+    bot.check_snapshot()
+
+
+async def test_g_no_reminder_once_the_order_is_ready(bot, campus):
+    """The ready message already tells the student; a reminder after it is a wasted message."""
+    await cart_and_done(bot)
+    await bot.tap("when_asap")
+    order = await bot.last_order()
+    await bot.pay(order)
+    await bot.vendor("mark-ready", order)
+    sent = len(bot.outbox)
+
+    bot.set_now(bot.now.replace(minute=5))
+    assert await bot.run_job("send_reminders") == 0
+    assert len(bot.outbox) == sent
+    assert (await bot.order(order.id)).reminder_sent is False
     bot.check_snapshot()

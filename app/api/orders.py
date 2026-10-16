@@ -16,7 +16,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.models import Order, OrderStatus, AuditLog, Staff, OrderItem
+from app.models import Order, OrderStatus, AuditLog, Staff, OrderItem, Shop
 from app.api.deps import get_current_staff, get_optional_staff
 from app.bot.slots import SLOTS_GRID, get_open_slots_for_cart
 from app.schemas.order import OrderResponse
@@ -264,17 +264,7 @@ async def accept_order(
         return order
 
     # Notify student (orders from the old flow)
-    breakout = ""
-    for oi in order.order_items:
-        breakout += f"{oi.qty} x {oi.menu_item.name} (Rs. {float(oi.price_at_order_time) * oi.qty:.2f})\n"
-
-    msg = (
-        f"Your Order Number is {order.order_number} accepted! 🎉\n"
-        f"{breakout}"
-        f"Total: Rs. {item_total:.2f} + Payment Processing Fee = Rs. {checkout_amount:.2f}\n"
-        f"Pay: {short_url} (expires in {settings.PAYMENT_WINDOW_MINUTES} mins)"
-    )
-    await send_order_whatsapp(order, msg)
+    await send_order_whatsapp(order, messages.legacy_order_accepted_pay(order.order_number, checkout_amount, short_url))
     
     return order
 
@@ -383,14 +373,9 @@ async def mark_order_ready(
     
     # Notify student
     receipt_url = f"https://tapntray.onrender.com/orders/receipt/{order.id}"
-    if order.pickup_deadline is not None:
-        msg = messages.order_ready(order.order_number, messages.clock(order.pickup_deadline), receipt_url)
-    else:
-        msg = (
-            f"Your order #{order.order_number} is ready!\n"
-            f"Show this QR code to collect your food:\n{receipt_url}"
-        )
-    await send_order_whatsapp(order, msg)
+    deadline = messages.clock(order.pickup_deadline) if order.pickup_deadline is not None else None
+    shop = await db.get(Shop, order.shop_id)
+    await send_order_whatsapp(order, messages.order_ready(order.order_number, shop.name, deadline, receipt_url))
     
     return order
 
@@ -442,13 +427,7 @@ async def mark_order_picked_up(
     )
     order = (await db.execute(stmt)).scalar_one()
     
-    # Notify student with TWO separate sequential WhatsApp messages
-    
-    msg1 = f"Your order #{order.order_number} has been successfully picked up. Thanks for using TapNTray!"
-    msg2 = "Enjoy your meal! 🍽️ Hope to see you again soon."
-    
-    await send_order_whatsapp(order, msg1)
-    await send_order_whatsapp(order, msg2)
+    await send_order_whatsapp(order, messages.picked_up(order.order_number))
     
     return order
 
@@ -501,8 +480,7 @@ async def mark_order_abandoned(
     order = (await db.execute(stmt)).scalar_one()
     
     # Notify student
-    msg = f"Your order #{order.order_number} was not collected within the pickup window and has been marked as unclaimed. Please contact the shop if this is a mistake."
-    await send_order_whatsapp(order, msg)
+    await send_order_whatsapp(order, messages.not_collected(order.order_number))
     
     return order
 
@@ -841,12 +819,7 @@ async def verify_pickup_order(
     # Notify live dashboard of changes
     manager.notify(order.shop_id, "refresh")
     
-    # Send closing messages via WhatsApp
-    msg1 = f"Your order #{order.order_number} has been successfully picked up. Thanks for using TapNTray!"
-    msg2 = "Enjoy your meal! 🍽️ Hope to see you again soon."
-    
-    await send_order_whatsapp(order, msg1)
-    await send_order_whatsapp(order, msg2)
+    await send_order_whatsapp(order, messages.picked_up(order.order_number))
     
     return {
         "status": "success",
@@ -928,10 +901,11 @@ async def get_scheduled_orders_aggregated(
     return slots_res
 
 
-async def calculate_and_process_order_cancellation(db: AsyncSession, order: Order) -> dict:
+async def calculate_and_process_order_cancellation(db: AsyncSession, order: Order, notify: bool = True) -> dict:
     """
     Calculates 90% pre-prep refund or 50% post-prep refund on eligible items,
     executes automatic Razorpay refund, updates order status to cancelled, and logs audit trail.
+    notify=False when the caller (the bot) sends its own reply, so the student gets one message.
     """
     if order.status in (OrderStatus.cancelled, OrderStatus.rejected, OrderStatus.vendor_expired, OrderStatus.payment_expired):
         return {"refund_amount": Decimal("0.00"), "cancellation_type": "already_cancelled"}
@@ -989,13 +963,9 @@ async def calculate_and_process_order_cancellation(db: AsyncSession, order: Orde
 
     manager.notify(order.shop_id, "refresh")
 
-    order_ref = order.order_number or str(order.id)[-6:].upper()
-    if cancellation_type == "pre_prep":
-        msg = f"Your order #{order_ref} has been cancelled. An automatic 90% refund of Rs. {refund_amt:.2f} has been initiated."
-    else:
-        msg = f"Your order #{order_ref} was cancelled after preparation began. An automatic refund of Rs. {refund_amt:.2f} has been processed for eligible items."
-
-    await send_order_whatsapp(order, msg)
+    if notify:
+        order_ref = order.order_number or str(order.id)[-6:].upper()
+        await send_order_whatsapp(order, messages.order_cancelled(order_ref, cancellation_type, refund_amt, refund_id))
 
     return {
         "status": "cancelled",
@@ -1121,8 +1091,7 @@ async def reschedule_order(
     manager.notify(order.shop_id, "refresh")
 
     order_ref = order.order_number or str(order.id)[-6:].upper()
-    msg = f"Your order #{order_ref} has been successfully rescheduled to {new_slot_start} - {new_slot_end}!"
-    await send_order_whatsapp(order, msg)
+    await send_order_whatsapp(order, messages.rescheduled(order_ref, new_slot_start, new_slot_end))
 
     return {
         "status": "rescheduled",

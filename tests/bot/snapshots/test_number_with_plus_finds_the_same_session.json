@@ -4,8 +4,20 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Great! Select a Block/Sub-Area in North Campus by replying with its number:\n\n1. Block A\n2. Block Empty\n"
+        "kind": "list",
+        "text": "Blocks in North Campus",
+        "button": "Blocks",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Block A"
+          },
+          {
+            "id": "2",
+            "title": "Block Empty"
+          }
+        ],
+        "section": "Blocks"
       }
     ]
   }

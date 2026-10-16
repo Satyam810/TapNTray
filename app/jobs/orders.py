@@ -31,7 +31,8 @@ from app.slots.engine import IST
 logger = logging.getLogger("app.jobs.orders")
 
 BATCH = 100
-REMIND_STATUSES = (OrderStatus.scheduled, OrderStatus.confirmed, OrderStatus.preparing, OrderStatus.ready)
+# Not READY or later: once the food is ready the student gets the ready message instead.
+REMIND_STATUSES = (OrderStatus.scheduled, OrderStatus.confirmed, OrderStatus.preparing)
 NO_SHOW_STATUSES = (OrderStatus.confirmed, OrderStatus.preparing, OrderStatus.ready)
 
 
@@ -117,13 +118,7 @@ async def expire_unpaid(session_factory, now_utc: datetime) -> int:
                 manager.notify(moved.shop_id, "refresh")
                 if link:
                     await cancel_razorpay_payment_link(link)   # best effort; a late payment is refunded anyway
-                if moved.pickup_slot_id is not None:
-                    text = messages.payment_window_closed(order_ref(moved), messages.clock(moved.ready_by),
-                                                          settings.PAYMENT_WINDOW_MINUTES)
-                else:
-                    text = (f"Your payment window for order #{moved.order_number} has closed. "
-                            "Please re-order if you still wish to purchase.")
-                await _notify(moved, text)
+                await _notify(moved, messages.payment_window_closed(order_ref(moved), settings.PAYMENT_WINDOW_MINUTES))
             return changed
 
 
@@ -154,7 +149,8 @@ async def send_reminders(session_factory, now_utc: datetime) -> int:
                     if start is None or now_utc < start - lead:
                         continue
                 claimed = (await db.execute(
-                    update(Order).where(Order.id == order.id, Order.reminder_sent.is_(False))
+                    update(Order).where(Order.id == order.id, Order.reminder_sent.is_(False),
+                                        Order.status.in_(REMIND_STATUSES))
                     .values(reminder_sent=True, reminder_sent_at=now_utc)
                     .returning(Order.id).execution_options(synchronize_session=False)
                 )).scalar_one_or_none()
@@ -164,11 +160,9 @@ async def send_reminders(session_factory, now_utc: datetime) -> int:
                 changed += 1
                 if order.ready_by is not None:
                     shop = await db.get(Shop, order.shop_id)
-                    text = messages.pickup_reminder(order_ref(order), shop.name, messages.clock(order.ready_by),
-                                                    messages.clock(order.pickup_deadline))
+                    text = messages.pickup_reminder(order_ref(order), shop.name, messages.clock(order.ready_by))
                 else:
-                    text = (f"Reminder: Your scheduled order #{order_ref(order)} for slot "
-                            f"{order.scheduled_slot_start}-{order.scheduled_slot_end} will be ready soon!")
+                    text = messages.legacy_pickup_reminder(order_ref(order), order.scheduled_slot_start)
                 await _notify(order, text)
             return changed
 
@@ -198,12 +192,7 @@ async def mark_no_shows(session_factory, now_utc: datetime) -> int:
                 await db.commit()
                 changed += 1
                 manager.notify(moved.shop_id, "refresh")
-                if new_flow:
-                    text = messages.not_collected(order_ref(moved), messages.clock(moved.pickup_deadline))
-                else:
-                    text = (f"Your order #{moved.order_number} was not collected within the pickup window and has "
-                            "been marked as unclaimed. Please contact the shop if this is a mistake.")
-                await _notify(moved, text)
+                await _notify(moved, messages.not_collected(order_ref(moved)))
             return changed
 
 

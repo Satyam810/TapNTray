@@ -202,8 +202,11 @@ async def after_payment(db: AsyncSession, result: PaymentResult) -> None:
         else:
             outcome = await execute_refund(db, result.refund_id)
             refund_id = outcome.razorpay_refund_id if outcome.status == "processed" else None
-            build = messages.late_payment_refund if result.kind == "late_payment" else messages.extra_payment_refund
-            text = build(ref, outcome.amount, refund_id)
+            if result.kind == "late_payment":
+                text = messages.late_payment_refund(ref, outcome.amount, refund_id)
+            else:
+                ready = format_slot_time_ampm(order.scheduled_slot_start) if order.scheduled_slot_start else None
+                text = messages.extra_payment_refund(ref, outcome.amount, refund_id, ready)
         await send_order_whatsapp(order, text)
     except Exception as err:
         logger.error(f"After-payment step failed for order {order.id} ({result.kind}): {err}", exc_info=True)

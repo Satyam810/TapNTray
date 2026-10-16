@@ -1,0 +1,51 @@
+# Bot copy
+
+Every message the bot sends to a student lives in `app/bot/messages.py`. This page is the
+standard that file follows. Tests in `tests/bot/test_copy_rules.py` and the replay harness
+(`tests/bot/harness.py`) check the rules on every outgoing message.
+
+## Rules
+
+- At most 3 short lines per message.
+- No "please", "kindly", "Reply 'hi'", "we'll message you", and no apologies.
+- Money only through `format_inr()`: `₹120` when whole, `₹23.56` otherwise. Never "Rs." or "INR".
+- Times look like `1:15 PM`; ranges like `1:15–1:30 PM` (one AM/PM when both ends share it).
+- One message per step. Text that goes with a list or buttons is that message's body, never a
+  separate text sent before it.
+- Button titles at most 20 characters; list row titles at most 24.
+- Emoji only: 🟢 🟡 🔴 (always next to a word), ⚡ / ⏰ on the checkout buttons, ✓ for paid.
+- Dead ends get a [Menu] button instead of "reply hi".
+- Every extra message sent outside the 24-hour window costs money. Don't add one without a reason.
+
+## Copy
+
+| When | Message |
+|---|---|
+| Area list | `Pick your area.` |
+| Shops | `Shops in {area}` |
+| Categories | `{shop}: pick a category` |
+| Cart | `{shop}` / `2× Masala Dosa ₹120` / `Total ₹140`, buttons [⚡ ASAP · 10:15 AM] [⏰ Pick a time] [Edit cart] |
+| Time list | `Pickup today · 🟢 open 🟡 few left` / `Or type a time, e.g. 1:15 pm` |
+| Accepted | `Order #12 accepted · Pickup 1:15–1:30 PM` / `Pay ₹120 within 2 min: {link}` |
+| Slot full | `1:15 PM is full. Asked {shop} to fit you in. Answer within 2 min.` |
+| Auto-accept paused | `{shop} is confirming orders by hand. Answer within 2 min.` |
+| Rejected / vendor timeout | `{shop} couldn't take this order. Not charged.`, buttons [10:30 AM] [10:45 AM] [Other shops] |
+| Paid | `Paid ✓ Order #12 confirmed for 1:15 PM.` |
+| Already paid | `Already paid ✓ Order #12 · 1:15 PM` |
+| Reminder | `Order #12 at {shop} is due at 1:15 PM.` (not sent once the order is READY) |
+| Ready | `Order #12 is ready at {shop}. Pick up by 1:50 PM.` / `Show QR at counter: {link}` |
+| Cancelled | `Order #12 cancelled. ₹120 refund started (5–7 working days).` / `Ref: {refund_id}` |
+| Cancel refused | `Can't cancel. {shop} has started preparing. Pick up by 1:50 PM.` |
+| Unpaid expiry | `Order #12 dropped: not paid in 2 min. Not charged.` |
+| Late payment | `Payment came after time ran out, so order #12 wasn't placed.` / `₹120 refund started (5–7 working days).` |
+| Refund retrying | `Refund for #12 is delayed. We're on it.` |
+| No-show | `Order #12 wasn't picked up. No refund for no-shows.` |
+| Shop closed | `{shop} is closed. Opens {time}.` |
+| Unknown input | `Didn't get that. Tap an option below.` + [Menu] |
+
+`/` marks a line break. Steps not in the table follow the same rules; see `messages.py`.
+
+## Vendors
+
+Vendors hear about new orders and requests only on the dashboard (SSE). The bot never sends
+WhatsApp messages to vendors.

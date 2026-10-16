@@ -81,8 +81,7 @@ async def test_expire_requests_after_two_minutes_once(sessions, db_session, fact
     assert "auto_expired" in await actions(db_session, expired.id)
     [(phone, text)] = sent_whatsapp
     assert phone == "919876500001"
-    assert text == ("The shop couldn't take this order. Nothing was charged.\n"
-                    "Free times now: 12:45 PM, 1:00 PM. Reply 'hi' to order again.")
+    assert text == "Job Cafe couldn't take this order. Not charged."
     assert fake_razorpay.refunds == [] and fake_razorpay.links == []
 
 
@@ -95,7 +94,7 @@ async def test_expire_requests_old_flow_by_age(sessions, db_session, factory, sh
 
     assert await status_of(db_session, order.id) == OrderStatus.vendor_expired
     assert sent_whatsapp == [(order.phone_number,
-                              "Your order #1 has expired as the shop did not accept it within 2 minutes.")]
+                              "Order #1 wasn't accepted in time. Not charged.")]
 
 
 async def test_one_failing_message_does_not_stop_the_rest(sessions, db_session, factory, shop, monkeypatch):
@@ -107,11 +106,12 @@ async def test_one_failing_message_does_not_stop_the_rest(sessions, db_session, 
                          request_expires_at=NOW - timedelta(seconds=1))
     delivered = []
 
-    async def flaky(phone_number, text):
+    async def flaky(phone_number, text, buttons=None):
         if phone_number == "919800000001":
             raise RuntimeError("WhatsApp down")
         delivered.append(phone_number)
     patch_everywhere(monkeypatch, whatsapp_module.send_whatsapp_message, flaky)
+    patch_everywhere(monkeypatch, whatsapp_module.send_whatsapp_interactive_buttons, flaky)
 
     assert await jobs.expire_requests(sessions, NOW) == 2
     assert {await status_of(db_session, a.id), await status_of(db_session, b.id)} == {OrderStatus.vendor_expired}
@@ -132,9 +132,7 @@ async def test_expire_unpaid_after_the_pay_window_closes_link_and_messages_once(
     assert await status_of(db_session, order.id) == OrderStatus.payment_expired
     assert await status_of(db_session, paying.id) == OrderStatus.awaiting_payment
     assert fake_razorpay.cancelled == ["plink_fake_7"]
-    assert sent_whatsapp == [("919876500001",
-                              "You didn't pay for order #1 within 2 minutes, so it was not confirmed and the 12:30 PM "
-                              "pickup time was released. Nothing was charged. Reply 'hi' to order again.")]
+    assert sent_whatsapp == [("919876500001", "Order #1 dropped: not paid in 2 min. Not charged.")]
 
 
 async def test_expire_unpaid_old_flow_by_last_update(sessions, db_session, factory, shop, sent_whatsapp, fake_razorpay):
@@ -145,8 +143,7 @@ async def test_expire_unpaid_old_flow_by_last_update(sessions, db_session, facto
     assert await jobs.expire_unpaid(sessions, later) == 1
 
     assert await status_of(db_session, order.id) == OrderStatus.payment_expired
-    assert sent_whatsapp == [(order.phone_number, "Your payment window for order #1 has closed. "
-                                                  "Please re-order if you still wish to purchase.")]
+    assert sent_whatsapp == [(order.phone_number, "Order #1 dropped: not paid in 2 min. Not charged.")]
 
 
 # ── reminders ──
@@ -159,8 +156,7 @@ async def test_reminder_sent_once_ten_minutes_before(sessions, db_session, facto
     assert await jobs.send_reminders(sessions, early) == 0
     assert [await jobs.send_reminders(sessions, due) for _ in range(3)] == [1, 0, 0]
 
-    assert sent_whatsapp == [("919876500001", "Reminder: order #1 from Job Cafe will be ready at 12:30 PM. "
-                                              "Please pick up by 1:05 PM.")]
+    assert sent_whatsapp == [("919876500001", "Order #1 at Job Cafe is due at 12:30 PM.")]
     saved = (await db_session.execute(select(Order).where(Order.id == order.id)
                                       .execution_options(populate_existing=True))).scalar_one()
     assert saved.reminder_sent is True and saved.reminder_sent_at is not None
@@ -202,8 +198,19 @@ async def test_old_flow_reminder_keeps_its_rule_and_text(sessions, db_session, f
     due = datetime(2026, 1, 15, 12, 21, tzinfo=IST).astimezone(timezone.utc)
 
     assert await jobs.send_reminders(sessions, due) == 1
-    assert sent_whatsapp == [(order.phone_number,
-                              "Reminder: Your scheduled order #1 for slot 12:30-13:00 will be ready soon!")]
+    assert sent_whatsapp == [(order.phone_number, "Order #1 is due at 12:30 PM.")]
+
+
+async def test_no_reminder_for_an_order_that_is_already_ready(sessions, db_session, factory, shop, sent_whatsapp):
+    """READY or later: the student already has the ready message, so the reminder is skipped."""
+    order = await slot_order(factory, db_session, shop, OrderStatus.ready)
+    due = datetime(2026, 1, 15, 12, 20, tzinfo=IST).astimezone(timezone.utc)
+
+    assert await jobs.send_reminders(sessions, due) == 0
+    assert sent_whatsapp == []
+    saved = (await db_session.execute(select(Order).where(Order.id == order.id)
+                                      .execution_options(populate_existing=True))).scalar_one()
+    assert saved.reminder_sent is False
 
 
 # ── no-shows ──
@@ -220,8 +227,7 @@ async def test_no_show_after_slot_end_plus_grace_and_counted_per_phone(sessions,
     assert await status_of(db_session, gone.id) == OrderStatus.abandoned
     assert await status_of(db_session, collected_soon.id) == OrderStatus.ready
     assert "no_show" in await actions(db_session, gone.id)
-    assert sent_whatsapp == [("919876500001", "Order #1 was not picked up by 1:05 PM, so it has been marked as not "
-                                              "collected. Orders that are not collected are not refunded.")]
+    assert sent_whatsapp == [("919876500001", "Order #1 wasn't picked up. No refund for no-shows.")]
     assert fake_razorpay.refunds == []
     assert await count_no_shows(db_session, "919876500001", since=NOW - timedelta(days=30)) == 1
     assert await count_no_shows(db_session, "919800000002", since=NOW - timedelta(days=30)) == 0
@@ -234,7 +240,7 @@ async def test_old_flow_ready_order_abandoned_after_pickup_timeout(sessions, db_
 
     assert await jobs.mark_no_shows(sessions, later) == 1
     assert await status_of(db_session, order.id) == OrderStatus.abandoned
-    assert sent_whatsapp[0][1].startswith("Your order #1 was not collected within the pickup window")
+    assert sent_whatsapp[0][1] == "Order #1 wasn't picked up. No refund for no-shows."
 
 
 # ── refunds, old scheduled orders, cleanup ──

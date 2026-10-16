@@ -4,8 +4,20 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Welcome to Tap N Tray!\n\nSelect an Area by replying with its number:\n\n1. North Campus\n2. South Campus\n"
+        "kind": "list",
+        "text": "Pick your area.",
+        "button": "Areas",
+        "rows": [
+          {
+            "id": "1",
+            "title": "North Campus"
+          },
+          {
+            "id": "2",
+            "title": "South Campus"
+          }
+        ],
+        "section": "Areas"
       }
     ]
   },
@@ -14,8 +26,20 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Great! Select a Block/Sub-Area in North Campus by replying with its number:\n\n1. Block A\n2. Block Empty\n"
+        "kind": "list",
+        "text": "Blocks in North Campus",
+        "button": "Blocks",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Block A"
+          },
+          {
+            "id": "2",
+            "title": "Block Empty"
+          }
+        ],
+        "section": "Blocks"
       }
     ]
   },
@@ -24,8 +48,32 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Select a shop in Block A:\n\n1. Alpha Cafe\n2. Beta Pizza\n3. Closed Corner (closed)\n4. Delta Empty\n"
+        "kind": "list",
+        "text": "Shops in Block A",
+        "button": "Shops",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Alpha Cafe",
+            "description": "🟢 Open"
+          },
+          {
+            "id": "2",
+            "title": "Beta Pizza",
+            "description": "🟢 Open"
+          },
+          {
+            "id": "3",
+            "title": "Closed Corner",
+            "description": "🔴 Closed"
+          },
+          {
+            "id": "4",
+            "title": "Delta Empty",
+            "description": "🟢 Open"
+          }
+        ],
+        "section": "Shops"
       }
     ]
   },
@@ -34,8 +82,32 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Online ordering for today opens at 6:00 AM. Please message us again then."
+        "kind": "list",
+        "text": "Alpha Cafe is closed. Opens 6:00 AM.",
+        "button": "Shops",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Alpha Cafe",
+            "description": "🟢 Open"
+          },
+          {
+            "id": "2",
+            "title": "Beta Pizza",
+            "description": "🟢 Open"
+          },
+          {
+            "id": "3",
+            "title": "Closed Corner",
+            "description": "🔴 Closed"
+          },
+          {
+            "id": "4",
+            "title": "Delta Empty",
+            "description": "🟢 Open"
+          }
+        ],
+        "section": "Shops"
       }
     ]
   }

@@ -5,6 +5,7 @@ from typing import Any, Callable
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
+from app.bot.messages import MENU_BUTTON, UNKNOWN_INPUT
 from app.models import ConversationState
 
 
@@ -74,3 +75,12 @@ def update_state(state: ConversationState, **fields) -> None:
     for name, value in fields.items():
         setattr(state, name, value)
         flag_modified(state, name)
+
+
+def with_menu(message: str, commit: bool = False) -> Reply:
+    """A dead end or an unreadable reply: the text plus a Menu button that restarts."""
+    return buttons(message, [MENU_BUTTON], commit=commit)
+
+
+def unknown(commit: bool = False) -> Reply:
+    return with_menu(UNKNOWN_INPUT, commit=commit)

@@ -4,8 +4,20 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Welcome to Tap N Tray!\n\nSelect an Area by replying with its number:\n\n1. North Campus\n2. South Campus\n"
+        "kind": "list",
+        "text": "Pick your area.",
+        "button": "Areas",
+        "rows": [
+          {
+            "id": "1",
+            "title": "North Campus"
+          },
+          {
+            "id": "2",
+            "title": "South Campus"
+          }
+        ],
+        "section": "Areas"
       }
     ]
   },
@@ -14,8 +26,20 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Welcome to Tap N Tray!\n\nSelect an Area by replying with its number:\n\n1. North Campus\n2. South Campus\n"
+        "kind": "list",
+        "text": "Pick your area.",
+        "button": "Areas",
+        "rows": [
+          {
+            "id": "1",
+            "title": "North Campus"
+          },
+          {
+            "id": "2",
+            "title": "South Campus"
+          }
+        ],
+        "section": "Areas"
       }
     ]
   },
@@ -24,8 +48,20 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Welcome to Tap N Tray!\n\nSelect an Area by replying with its number:\n\n1. North Campus\n2. South Campus\n"
+        "kind": "list",
+        "text": "Pick your area.",
+        "button": "Areas",
+        "rows": [
+          {
+            "id": "1",
+            "title": "North Campus"
+          },
+          {
+            "id": "2",
+            "title": "South Campus"
+          }
+        ],
+        "section": "Areas"
       }
     ]
   },
@@ -34,8 +70,20 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Welcome to Tap N Tray!\n\nSelect an Area by replying with its number:\n\n1. North Campus\n2. South Campus\n"
+        "kind": "list",
+        "text": "Pick your area.",
+        "button": "Areas",
+        "rows": [
+          {
+            "id": "1",
+            "title": "North Campus"
+          },
+          {
+            "id": "2",
+            "title": "South Campus"
+          }
+        ],
+        "section": "Areas"
       }
     ]
   }

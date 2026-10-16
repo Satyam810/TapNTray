@@ -78,7 +78,7 @@ async def test_scheduled_order_paid_becomes_scheduled_once(client, factory, db_s
     actions = (await db_session.execute(select(AuditLog.action).where(AuditLog.order_id == order.id))).scalars().all()
     assert actions == ["payment_confirmed"]
     assert sent == [
-        "Your payment has been successfully verified! Your scheduled order #1 for 1:00 PM - 1:30 PM is confirmed."
+        "Paid ✓ Order #1 confirmed for 1:00 PM–1:30 PM."
     ]
 
 
@@ -89,7 +89,7 @@ async def test_instant_order_paid_becomes_confirmed(client, factory, db_session,
     await client.post("/webhook/razorpay", content=raw, headers=headers)
 
     assert (await _reload(db_session, order.id)).status == OrderStatus.confirmed
-    assert sent == ["Your payment has been successfully verified! Your order #1 is now confirmed and being prepared."]
+    assert sent == ["Paid ✓ Order #1 confirmed. Preparing now."]
 
 
 async def test_unknown_order_is_acknowledged(client, sent):

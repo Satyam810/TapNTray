@@ -100,7 +100,7 @@ async def test_paid_in_time_confirms_once_and_tells_the_student(client, factory,
     assert saved.paid_at is not None
     assert (await actions(db_session, order.id)).count("payment_confirmed") == 1
     assert sent_whatsapp == [(order.phone_number,
-                              "Payment received. Order #1 is confirmed for 12:30 PM. We'll message you when it's ready.")]
+                              "Paid ✓ Order #1 confirmed for 12:30 PM.")]
     assert fake_razorpay.refunds == [] and await refunds(db_session) == []
     stored = (await db_session.execute(select(PaymentEvent.event_id).order_by(PaymentEvent.event_id))).scalars().all()
     assert stored == ["evt_1", "evt_2"]
@@ -126,9 +126,8 @@ async def test_paid_after_the_window_is_refunded_and_never_confirmed(client, fac
     [(phone, text)] = sent_whatsapp
     assert phone == order.phone_number
     assert text == (
-        "Your payment for order #1 arrived after the payment time ran out, so the order was not placed. "
-        f"A full refund of Rs. 82.05 has been started (refund ID {call['id']}). "
-        "It usually reaches your account in 5-7 working days. Reply 'hi' to order again."
+        "Payment came after time ran out, so order #1 wasn't placed.\n"
+        f"₹82.05 refund started (5–7 working days).\nRef: {call['id']}"
     )
     assert {"payment_expired", "refund_started_late_payment", "refund_processed"} <= set(
         await actions(db_session, order.id))
@@ -172,7 +171,8 @@ async def test_refund_razorpay_did_not_accept_is_never_reported_as_started(clien
     assert (row.status, row.razorpay_refund_id, row.attempts) == ("pending", None, 1)
     [(_, text)] = sent_whatsapp
     assert "has been started" not in text and "refund ID" not in text
-    assert "A full refund of Rs. 82.05 is being processed, and we'll message you as soon as it has started." in text
+    assert text.endswith("\nRefund for #1 is delayed. We're on it.")
+    assert "started" not in text
     assert resp["detail"] == "Late payment refund pending"
 
 
@@ -201,7 +201,7 @@ async def test_second_payment_for_a_paid_order_refunds_the_extra(client, factory
     assert (row.razorpay_payment_id, row.reason, row.status) == ("pay_2", "duplicate_payment", "processed")
     assert resp["detail"] == "Extra payment refunded"
     [(_, text)] = sent_whatsapp
-    assert text.startswith("We received a second payment for order #1. A refund of that extra Rs. 82.05 has been started")
+    assert text.startswith("Already paid ✓ Order #1 · 12:30 PM\n₹82.05 extra payment refund started")
 
 
 async def test_paid_order_from_before_payment_ids_were_stored_records_the_first_id(client, factory, db_session,

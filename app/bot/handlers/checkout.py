@@ -1,4 +1,4 @@
-"""'done' at the menu: ask for the pickup time (⚡ ASAP / ⏰ Choose a time). See app/bot/ordering.py."""
+"""'done' at the menu: ask for the pickup time (⚡ ASAP / ⏰ Pick a time). See app/bot/ordering.py."""
 from app.bot import messages
 from app.bot.context import Reply, Turn, text
 from app.bot.ordering import pickup_prompt

@@ -4,48 +4,20 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Welcome to Tap N Tray!\n\nSelect an Area by replying with its number:\n\n1. North Campus\n2. South Campus\n"
-      }
-    ]
-  },
-  {
-    "in": "1",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "text",
-        "text": "Great! Select a Block/Sub-Area in North Campus by replying with its number:\n\n1. Block A\n2. Block Empty\n"
-      }
-    ]
-  },
-  {
-    "in": "1",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "text",
-        "text": "Select a shop in Block A:\n\n1. Alpha Cafe\n2. Beta Pizza\n3. Closed Corner (closed)\n4. Delta Empty\n"
-      }
-    ]
-  },
-  {
-    "in": "2",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "text",
-        "text": "Welcome to Beta Pizza! Select a Category:\n\n1. Pizza\n2. Toppings\n"
-      }
-    ]
-  },
-  {
-    "in": "1",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "text",
-        "text": "Menu for Pizza (Page 1 of 1):\nReply item # and optional quantity (e.g. '1' or '1 x2'), or 'done' to confirm order:\n\n1. Farmhouse - Rs. 200.00\n2. Margherita [2 sizes] - Rs. 100.00 - Rs. 150.00"
+        "kind": "list",
+        "text": "Pick your area.",
+        "button": "Areas",
+        "rows": [
+          {
+            "id": "1",
+            "title": "North Campus"
+          },
+          {
+            "id": "2",
+            "title": "South Campus"
+          }
+        ],
+        "section": "Areas"
       }
     ]
   },
@@ -55,23 +27,124 @@
       {
         "to": "919876500001",
         "kind": "list",
-        "text": "Would you like to add a topping to your Farmhouse? (Optional)\n\n1. Olives - Rs. 20.00\n2. Cheese - Rs. 30.00\n\n3. None / Skip",
-        "button": "Select Topping",
+        "text": "Blocks in North Campus",
+        "button": "Blocks",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Block A"
+          },
+          {
+            "id": "2",
+            "title": "Block Empty"
+          }
+        ],
+        "section": "Blocks"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Shops in Block A",
+        "button": "Shops",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Alpha Cafe",
+            "description": "🟢 Open"
+          },
+          {
+            "id": "2",
+            "title": "Beta Pizza",
+            "description": "🟢 Open"
+          },
+          {
+            "id": "3",
+            "title": "Closed Corner",
+            "description": "🔴 Closed"
+          },
+          {
+            "id": "4",
+            "title": "Delta Empty",
+            "description": "🟢 Open"
+          }
+        ],
+        "section": "Shops"
+      }
+    ]
+  },
+  {
+    "in": "2",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Beta Pizza: pick a category",
+        "button": "Categories",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Pizza"
+          },
+          {
+            "id": "2",
+            "title": "Toppings"
+          }
+        ],
+        "section": "Categories"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Pizza\nTap an item. Type 1 x2 for two.",
+        "button": "See items",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Farmhouse",
+            "description": "₹200"
+          },
+          {
+            "id": "2",
+            "title": "Margherita",
+            "description": "2 sizes · ₹100–₹150"
+          }
+        ],
+        "section": "Pizza"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Add a topping to Farmhouse?",
+        "button": "Toppings",
         "rows": [
           {
             "id": "top_aaaaaaaa-0000-4000-8000-000000000703",
             "title": "Olives",
-            "description": "Rs. 20.00"
+            "description": "₹20"
           },
           {
             "id": "top_aaaaaaaa-0000-4000-8000-000000000701",
             "title": "Cheese",
-            "description": "Rs. 30.00"
+            "description": "₹30"
           },
           {
             "id": "top_skip",
-            "title": "None / Skip",
-            "description": "No extra topping"
+            "title": "No topping"
           }
         ],
         "section": "Toppings"
@@ -83,8 +156,18 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Added 1 x Farmhouse at Rs. 200.00 to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+        "kind": "buttons",
+        "text": "Added 1× Farmhouse ₹200\nCart: 1 item",
+        "buttons": [
+          {
+            "id": "done",
+            "title": "Checkout"
+          },
+          {
+            "id": "add_more",
+            "title": "Add more"
+          }
+        ]
       }
     ]
   },
@@ -94,15 +177,19 @@
       {
         "to": "919876500001",
         "kind": "buttons",
-        "text": "Your order from Beta Pizza:\n1 x Farmhouse - Rs. 200.00\nItems total: Rs. 200.00\n\n⚡ ASAP: ready by 10:15 AM, if the shop approves\n⏰ Or choose a later pickup time.",
+        "text": "Beta Pizza\n1× Farmhouse ₹200\nTotal ₹204.83 incl. ₹4.83 payment fee",
         "buttons": [
           {
             "id": "when_asap",
-            "title": "⚡ ASAP"
+            "title": "⚡ ASAP · 10:15 AM"
           },
           {
             "id": "when_choose",
-            "title": "⏰ Choose a time"
+            "title": "⏰ Pick a time"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
           }
         ]
       }
@@ -114,7 +201,7 @@
       {
         "to": "919876500001",
         "kind": "text",
-        "text": "Beta Pizza is approving orders by hand right now. We've sent your order for approval — please wait up to 2 minutes."
+        "text": "Beta Pizza is confirming orders by hand. Answer within 2 min."
       }
     ]
   },
@@ -124,7 +211,7 @@
       {
         "to": "919876500001",
         "kind": "text",
-        "text": "Your order #1 is waiting for Beta Pizza to accept it. You'll hear back within 2 minutes. Reply 'cancel' to withdraw it."
+        "text": "Order #1 is with Beta Pizza. Answer within 2 min.\nType cancel to withdraw it."
       }
     ]
   }

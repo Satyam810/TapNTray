@@ -4,48 +4,20 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Welcome to Tap N Tray!\n\nSelect an Area by replying with its number:\n\n1. North Campus\n2. South Campus\n"
-      }
-    ]
-  },
-  {
-    "in": "1",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "text",
-        "text": "Great! Select a Block/Sub-Area in North Campus by replying with its number:\n\n1. Block A\n2. Block Empty\n"
-      }
-    ]
-  },
-  {
-    "in": "1",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "text",
-        "text": "Select a shop in Block A:\n\n1. Alpha Cafe\n2. Beta Pizza\n3. Closed Corner (closed)\n4. Delta Empty\n"
-      }
-    ]
-  },
-  {
-    "in": "1",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "text",
-        "text": "Welcome to Alpha Cafe! Select a Category:\n\n1. Beverages\n2. Snacks\n3. Empty Cat\n"
-      }
-    ]
-  },
-  {
-    "in": "1",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "text",
-        "text": "Menu for Beverages (Page 1 of 1):\nReply item # and optional quantity (e.g. '1' or '1 x2'), or 'done' to confirm order:\n\n1. Coffee [4 sizes] - Rs. 20.00 - Rs. 35.00\n2. Tea - Rs. 15.00"
+        "kind": "list",
+        "text": "Pick your area.",
+        "button": "Areas",
+        "rows": [
+          {
+            "id": "1",
+            "title": "North Campus"
+          },
+          {
+            "id": "2",
+            "title": "South Campus"
+          }
+        ],
+        "section": "Areas"
       }
     ]
   },
@@ -55,28 +27,134 @@
       {
         "to": "919876500001",
         "kind": "list",
-        "text": "Please select a variant/size for Coffee:",
+        "text": "Blocks in North Campus",
+        "button": "Blocks",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Block A"
+          },
+          {
+            "id": "2",
+            "title": "Block Empty"
+          }
+        ],
+        "section": "Blocks"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Shops in Block A",
+        "button": "Shops",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Alpha Cafe",
+            "description": "🟢 Open"
+          },
+          {
+            "id": "2",
+            "title": "Beta Pizza",
+            "description": "🟢 Open"
+          },
+          {
+            "id": "3",
+            "title": "Closed Corner",
+            "description": "🔴 Closed"
+          },
+          {
+            "id": "4",
+            "title": "Delta Empty",
+            "description": "🟢 Open"
+          }
+        ],
+        "section": "Shops"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Alpha Cafe: pick a category",
+        "button": "Categories",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Beverages"
+          },
+          {
+            "id": "2",
+            "title": "Snacks"
+          },
+          {
+            "id": "3",
+            "title": "Empty Cat"
+          }
+        ],
+        "section": "Categories"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Beverages\nTap an item. Type 1 x2 for two.",
+        "button": "See items",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Coffee",
+            "description": "4 sizes · ₹20–₹35"
+          },
+          {
+            "id": "2",
+            "title": "Tea",
+            "description": "₹15"
+          }
+        ],
+        "section": "Beverages"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Coffee: pick a size",
         "button": "See sizes",
         "rows": [
           {
             "id": "var_aaaaaaaa-0000-4000-8000-000000000501",
             "title": "Small",
-            "description": "Rs. 20.00"
+            "description": "₹20"
           },
           {
             "id": "var_aaaaaaaa-0000-4000-8000-000000000502",
             "title": "Medium",
-            "description": "Rs. 25.00"
+            "description": "₹25"
           },
           {
             "id": "var_aaaaaaaa-0000-4000-8000-000000000503",
             "title": "Large",
-            "description": "Rs. 30.00"
+            "description": "₹30"
           },
           {
             "id": "var_aaaaaaaa-0000-4000-8000-000000000504",
             "title": "Extra Large Mug",
-            "description": "Rs. 35.00"
+            "description": "₹35"
           }
         ],
         "section": "Sizes"
@@ -88,32 +166,14 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "list",
-        "text": "Invalid choice. Please select a variant for Coffee:",
-        "button": "See sizes",
-        "rows": [
+        "kind": "buttons",
+        "text": "Didn't get that. Tap an option below.",
+        "buttons": [
           {
-            "id": "var_aaaaaaaa-0000-4000-8000-000000000501",
-            "title": "Small",
-            "description": "Rs. 20.00"
-          },
-          {
-            "id": "var_aaaaaaaa-0000-4000-8000-000000000502",
-            "title": "Medium",
-            "description": "Rs. 25.00"
-          },
-          {
-            "id": "var_aaaaaaaa-0000-4000-8000-000000000503",
-            "title": "Large",
-            "description": "Rs. 30.00"
-          },
-          {
-            "id": "var_aaaaaaaa-0000-4000-8000-000000000504",
-            "title": "Extra Large Mug",
-            "description": "Rs. 35.00"
+            "id": "menu",
+            "title": "Menu"
           }
-        ],
-        "section": "Sizes"
+        ]
       }
     ]
   },
@@ -122,32 +182,14 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "list",
-        "text": "Invalid choice. Please select a variant for Coffee:",
-        "button": "See sizes",
-        "rows": [
+        "kind": "buttons",
+        "text": "Didn't get that. Tap an option below.",
+        "buttons": [
           {
-            "id": "var_aaaaaaaa-0000-4000-8000-000000000501",
-            "title": "Small",
-            "description": "Rs. 20.00"
-          },
-          {
-            "id": "var_aaaaaaaa-0000-4000-8000-000000000502",
-            "title": "Medium",
-            "description": "Rs. 25.00"
-          },
-          {
-            "id": "var_aaaaaaaa-0000-4000-8000-000000000503",
-            "title": "Large",
-            "description": "Rs. 30.00"
-          },
-          {
-            "id": "var_aaaaaaaa-0000-4000-8000-000000000504",
-            "title": "Extra Large Mug",
-            "description": "Rs. 35.00"
+            "id": "menu",
+            "title": "Menu"
           }
-        ],
-        "section": "Sizes"
+        ]
       }
     ]
   },
@@ -156,8 +198,18 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Added 1 x Coffee (Medium) at Rs. 25.00 to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+        "kind": "buttons",
+        "text": "Added 1× Coffee (Medium) ₹25\nCart: 1 item",
+        "buttons": [
+          {
+            "id": "done",
+            "title": "Checkout"
+          },
+          {
+            "id": "add_more",
+            "title": "Add more"
+          }
+        ]
       }
     ]
   },
@@ -166,8 +218,18 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Added 1 x Tea at Rs. 15.00 to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+        "kind": "buttons",
+        "text": "Added 1× Tea ₹15\nCart: 2 items",
+        "buttons": [
+          {
+            "id": "done",
+            "title": "Checkout"
+          },
+          {
+            "id": "add_more",
+            "title": "Add more"
+          }
+        ]
       }
     ]
   }

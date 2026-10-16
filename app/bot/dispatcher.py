@@ -9,7 +9,7 @@ Order of checks for every message:
   5. otherwise the handler for state.current_step (unknown or retired steps restart, bug #12)
 
 One session per message. The handler returns a Reply; this module commits or rolls back,
-then sends. Any exception rolls back and sends a generic apology. Even when nothing else is
+then sends. Any exception rolls back and sends a short error with a Menu button. Even when nothing else is
 saved (an invalid reply), the session's updated_at is, so mistyping doesn't let it expire
 (bug #1). Phone numbers are normalised once here (bug #2).
 """
@@ -120,6 +120,6 @@ async def process_whatsapp_payload_background(payload: dict):
             except Exception:
                 pass
             try:
-                await send_whatsapp_message(phone_number, messages.UNEXPECTED_ERROR)
+                await send_whatsapp_interactive_buttons(phone_number, messages.UNEXPECTED_ERROR, [messages.MENU_BUTTON])
             except Exception as inner_err:
                 logger.error(f"Failed to send error fallback to {mask_phone(phone_number)}: {inner_err}")

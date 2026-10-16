@@ -4,8 +4,20 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Welcome to Tap N Tray!\n\nSelect an Area by replying with its number:\n\n1. North Campus\n2. South Campus\n"
+        "kind": "list",
+        "text": "Pick your area.",
+        "button": "Areas",
+        "rows": [
+          {
+            "id": "1",
+            "title": "North Campus"
+          },
+          {
+            "id": "2",
+            "title": "South Campus"
+          }
+        ],
+        "section": "Areas"
       }
     ]
   },
@@ -14,8 +26,20 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Great! Select a Block/Sub-Area in North Campus by replying with its number:\n\n1. Block A\n2. Block Empty\n"
+        "kind": "list",
+        "text": "Blocks in North Campus",
+        "button": "Blocks",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Block A"
+          },
+          {
+            "id": "2",
+            "title": "Block Empty"
+          }
+        ],
+        "section": "Blocks"
       }
     ]
   },
@@ -24,8 +48,32 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Select a shop in Block A:\n\n1. Alpha Cafe\n2. Beta Pizza\n3. Closed Corner (closed)\n4. Delta Empty\n"
+        "kind": "list",
+        "text": "Shops in Block A",
+        "button": "Shops",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Alpha Cafe",
+            "description": "🟢 Open"
+          },
+          {
+            "id": "2",
+            "title": "Beta Pizza",
+            "description": "🟢 Open"
+          },
+          {
+            "id": "3",
+            "title": "Closed Corner",
+            "description": "🔴 Closed"
+          },
+          {
+            "id": "4",
+            "title": "Delta Empty",
+            "description": "🟢 Open"
+          }
+        ],
+        "section": "Shops"
       }
     ]
   },
@@ -34,8 +82,24 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Welcome to Alpha Cafe! Select a Category:\n\n1. Beverages\n2. Snacks\n3. Empty Cat\n"
+        "kind": "list",
+        "text": "Alpha Cafe: pick a category",
+        "button": "Categories",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Beverages"
+          },
+          {
+            "id": "2",
+            "title": "Snacks"
+          },
+          {
+            "id": "3",
+            "title": "Empty Cat"
+          }
+        ],
+        "section": "Categories"
       }
     ]
   },
@@ -44,8 +108,22 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Menu for Beverages (Page 1 of 1):\nReply item # and optional quantity (e.g. '1' or '1 x2'), or 'done' to confirm order:\n\n1. Coffee [4 sizes] - Rs. 20.00 - Rs. 35.00\n2. Tea - Rs. 15.00"
+        "kind": "list",
+        "text": "Beverages\nTap an item. Type 1 x2 for two.",
+        "button": "See items",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Coffee",
+            "description": "4 sizes · ₹20–₹35"
+          },
+          {
+            "id": "2",
+            "title": "Tea",
+            "description": "₹15"
+          }
+        ],
+        "section": "Beverages"
       }
     ]
   },
@@ -54,8 +132,18 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "Added 2 x Tea at Rs. 15.00 to your cart.\nReply with another item number, 'next' for more items, or 'done' to confirm your order."
+        "kind": "buttons",
+        "text": "Added 2× Tea ₹30\nCart: 2 items",
+        "buttons": [
+          {
+            "id": "done",
+            "title": "Checkout"
+          },
+          {
+            "id": "add_more",
+            "title": "Add more"
+          }
+        ]
       }
     ]
   },
@@ -65,15 +153,19 @@
       {
         "to": "919876500001",
         "kind": "buttons",
-        "text": "Your order from Alpha Cafe:\n2 x Tea - Rs. 30.00\nItems total: Rs. 30.00\n\n⚡ ASAP: ready by 10:15 AM, if the shop approves\n⏰ Or choose a later pickup time.",
+        "text": "Alpha Cafe\n2× Tea ₹30\nTotal ₹30.73 incl. ₹0.73 payment fee",
         "buttons": [
           {
             "id": "when_asap",
-            "title": "⚡ ASAP"
+            "title": "⚡ ASAP · 10:15 AM"
           },
           {
             "id": "when_choose",
-            "title": "⏰ Choose a time"
+            "title": "⏰ Pick a time"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
           }
         ]
       }
@@ -85,11 +177,11 @@
       {
         "to": "919876500001",
         "kind": "buttons",
-        "text": "All pickup times at Alpha Cafe today are full for this order. Tap ⚡ ASAP and we'll ask the shop to fit you in.",
+        "text": "Every time at Alpha Cafe is full for this order.\nTap ASAP to ask the shop to fit you in.",
         "buttons": [
           {
             "id": "when_asap",
-            "title": "⚡ ASAP"
+            "title": "⚡ ASAP · 10:15 AM"
           }
         ]
       }
@@ -101,7 +193,7 @@
       {
         "to": "919876500001",
         "kind": "text",
-        "text": "This slot's limit is full. We've sent your order to the shop for approval — please wait up to 2 minutes."
+        "text": "10:15 AM is full. Asked Alpha Cafe to fit you in. Answer within 2 min."
       }
     ]
   }

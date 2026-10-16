@@ -4,8 +4,14 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "text",
-        "text": "You do not have any active orders to cancel. Reply 'hi' to start a new order."
+        "kind": "buttons",
+        "text": "No active order to cancel.",
+        "buttons": [
+          {
+            "id": "menu",
+            "title": "Menu"
+          }
+        ]
       }
     ]
   }

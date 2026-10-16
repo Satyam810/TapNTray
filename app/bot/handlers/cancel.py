@@ -14,7 +14,7 @@ from sqlalchemy import select
 
 from app.api.orders import calculate_and_process_order_cancellation
 from app.bot import messages
-from app.bot.context import Reply, Turn, text
+from app.bot.context import Reply, Turn, text, with_menu
 from app.core.phone import phone_variants
 from app.models import Order, OrderStatus, Shop
 from app.orders.refunds import execute_refund, start_refund
@@ -52,7 +52,7 @@ async def _cancel_slot_order(turn: Turn, order: Order) -> Reply:
         moved = await transition_order(db, order.id, OrderStatus.cancelled, expected={order.status},
                                        action="cancelled_by_student", cancel_reason="student_cancelled")
         if moved is None:
-            return text(messages.NO_ACTIVE_ORDER)
+            return with_menu(messages.NO_ACTIVE_ORDER)
         await _reset_conversation(turn)
         await db.commit()
         if link:
@@ -63,13 +63,12 @@ async def _cancel_slot_order(turn: Turn, order: Order) -> Reply:
                and now < _utc(order.cancel_deadline))
     if not in_time:
         shop = await db.get(Shop, order.shop_id)
-        return text(messages.cancel_too_late(ref, shop.name, messages.clock(order.cancel_deadline),
-                                             messages.clock(order.pickup_deadline)))
+        return text(messages.cancel_too_late(shop.name, messages.clock(order.pickup_deadline)))
 
     moved = await transition_order(db, order.id, OrderStatus.cancelled, expected={OrderStatus.confirmed},
                                    action="cancelled_by_student", cancel_reason="student_cancelled")
     if moved is None:
-        return text(messages.NO_ACTIVE_ORDER)
+        return with_menu(messages.NO_ACTIVE_ORDER)
     refund = await start_refund(db, order_id=order.id, payment_id=order.razorpay_payment_id,
                                 amount=order.checkout_amount, reason="student_cancelled")
     await _reset_conversation(turn)
@@ -90,20 +89,20 @@ async def handle(turn: Turn) -> Reply:
     )
     active_order = (await turn.db.execute(stmt)).scalars().first()
     if not active_order:
-        return text(messages.NO_ACTIVE_ORDER)
+        return with_menu(messages.NO_ACTIVE_ORDER)
 
     if active_order.pickup_slot_id is not None:
         return await _cancel_slot_order(turn, active_order)
 
-    # Older orders: commits on its own and sends the order's own cancellation notice first.
-    cancel_result = await calculate_and_process_order_cancellation(turn.db, active_order)
+    # Older orders: commits on its own; the reply below is the only message (notify=False).
+    cancel_result = await calculate_and_process_order_cancellation(turn.db, active_order, notify=False)
 
     ref_str = active_order.order_number or str(active_order.id)[-6:].upper()
     reply = text(messages.order_cancelled(
         ref_str,
         cancel_result.get("cancellation_type", "pre_prep"),
         cancel_result.get("refund_amount", 0.0),
-        cancel_result.get("refund_id") or "N/A",
+        cancel_result.get("refund_id"),
     ))
     reply.extra["cancellation_result"] = cancel_result
     return reply

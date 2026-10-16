@@ -10,18 +10,25 @@ from app.bot.catalog import (
     list_menu_items,
     unique_variants,
 )
-from app.bot.context import Reply, Turn, buttons, list_message, text, update_state
+from app.bot.context import Reply, Turn, buttons, list_message, unknown, update_state
 from app.bot.handlers import checkout
 from app.bot.parsing import parse_item_selection
 from app.models import Category, MenuItem
 
 PAGE_SIZE = messages.PAGE_SIZE
-NEXT_PAGE = ("next", "n")
-PREV_PAGE = ("prev", "p")
+NEXT_PAGE = (messages.NEXT_ID, "n")
+PREV_PAGE = (messages.PREV_ID, "p")
 
 
 def total_pages_for(grouped_items: list) -> int:
     return max(1, (len(grouped_items) + PAGE_SIZE - 1) // PAGE_SIZE)
+
+
+def menu_list(grouped_items: list, cat_name: str, page: int, total_pages: int, cart: dict,
+              commit: bool = False) -> Reply:
+    rows = messages.menu_rows(grouped_items, page, total_pages, cart_has_items=bool(cart.get("items")))
+    return list_message(messages.menu_body(cat_name, page, total_pages), messages.MENU_LIST_BUTTON, rows,
+                        commit=commit, section_title=messages.short(cat_name, messages.MAX_ROW_TITLE))
 
 
 async def prompt_topping_if_pizza(turn: Turn, cart: dict, item: MenuItem, qty: int, item_label: str) -> Reply | None:
@@ -40,7 +47,7 @@ async def prompt_topping_if_pizza(turn: Turn, cart: dict, item: MenuItem, qty: i
     cart["pending_qty"] = qty
     update_state(state, cart_json=cart, current_step="awaiting_topping_selection")
     return list_message(
-        messages.topping_prompt(item_label, toppings),
+        messages.topping_prompt(item_label),
         messages.TOPPING_LIST_BUTTON,
         messages.topping_rows(toppings),
         commit=True,
@@ -60,8 +67,10 @@ def add_item(cart: dict, item: MenuItem, qty: int) -> None:
     add_to_cart(cart, str(item.id), item.name, item.variant, safe_float_price(item.current_price), qty)
 
 
-def added_message(item: MenuItem, qty: int) -> str:
-    return messages.added_to_cart(qty, item.name, item.variant, safe_float_price(item.current_price))
+def added_reply(cart: dict, item: MenuItem, qty: int) -> Reply:
+    body = messages.added_to_cart(qty, item.name, item.variant, safe_float_price(item.current_price),
+                                  messages.cart_count(cart))
+    return buttons(body, messages.ADDED_BUTTONS, commit=True)
 
 
 async def handle(turn: Turn) -> Reply:
@@ -70,7 +79,7 @@ async def handle(turn: Turn) -> Reply:
     if "items" not in cart:
         cart["items"] = {}
 
-    if turn.clean_text == "done":
+    if turn.clean_text == messages.CHECKOUT_ID:
         return await checkout.handle_done(turn, cart)
 
     cat_obj = await turn.db.get(Category, state.selected_category_id)
@@ -90,11 +99,13 @@ async def handle(turn: Turn) -> Reply:
             current_page = new_page
             cart["menu_page"] = current_page
             update_state(state, cart_json=cart)
-        return text(messages.menu_page(grouped_items, cat_name, current_page, total_pages), commit=moved)
+        return menu_list(grouped_items, cat_name, current_page, total_pages, cart, commit=moved)
+    if turn.clean_text == messages.ADD_MORE_ID:
+        return menu_list(grouped_items, cat_name, current_page, total_pages, cart)
 
     selection = parse_item_selection(turn.message_text)
     if not selection or selection[0] > len(grouped_items):
-        return text(messages.invalid_menu_selection(messages.menu_page(grouped_items, cat_name, current_page, total_pages)))
+        return unknown()
 
     selected_entry = grouped_items[selection[0] - 1]
     qty = selection[1]
@@ -114,4 +125,4 @@ async def handle(turn: Turn) -> Reply:
 
     add_item(cart, selected_item, qty)
     update_state(state, cart_json=cart)
-    return text(added_message(selected_item, qty), commit=True)
+    return added_reply(cart, selected_item, qty)

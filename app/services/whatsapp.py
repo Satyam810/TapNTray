@@ -69,7 +69,7 @@ async def send_whatsapp_message(phone_number: str, text: str) -> None:
 async def send_whatsapp_interactive_buttons(phone_number: str, body_text: str, buttons: List[Dict[str, str]]) -> None:
     """
     Sends an Interactive Button message (up to 3 buttons) via Meta WhatsApp Cloud API.
-    buttons example: [{"id": "1", "title": "1. Regular - Rs. 106"}, ...]
+    buttons example: [{"id": "1", "title": "Regular ₹106"}, ...]
     """
     masked = mask_phone(phone_number)
     logger.debug(
@@ -143,7 +143,7 @@ async def send_whatsapp_interactive_list(
 ) -> None:
     """
     Sends an Interactive List message (up to 10 rows) via Meta WhatsApp Cloud API.
-    rows example: [{"id": "1", "title": "Regular", "description": "Rs. 106.00"}, ...]
+    rows example: [{"id": "1", "title": "Regular", "description": "₹106"}, ...]
     """
     masked = mask_phone(phone_number)
     logger.debug(

@@ -4,7 +4,7 @@ import copy
 from app.bot import messages
 from app.bot.cart import PENDING_KEYS, add_to_cart, safe_float_price
 from app.bot.catalog import get_shop_topping_items
-from app.bot.context import Reply, Turn, list_message, text, update_state
+from app.bot.context import Reply, Turn, buttons, unknown, update_state
 from app.bot.parsing import parse_item_selection
 
 SKIP_ID = "top_skip"
@@ -38,19 +38,18 @@ async def handle(turn: Turn) -> Reply:
     toppings = await get_shop_topping_items(state.selected_shop_id, turn.db)
     selected_topping = pick_topping(turn.message_text, toppings)
     if selected_topping is UNRECOGNISED:
-        prompt = messages.topping_prompt(messages.item_label(p_name, p_var), toppings)
-        return list_message(messages.topping_reprompt(prompt), messages.TOPPING_LIST_BUTTON,
-                            messages.topping_rows(toppings), section_title=messages.TOPPING_SECTION)
+        return unknown()
 
     add_to_cart(cart, p_item_id, p_name, p_var, p_price, p_qty)
 
-    topping_added_msg = ""
+    topping = None
     if selected_topping:
         top_price = safe_float_price(selected_topping.current_price)
         add_to_cart(cart, str(selected_topping.id), selected_topping.name, None, top_price, p_qty)
-        topping_added_msg = messages.topping_suffix(p_qty, selected_topping.name, top_price)
+        topping = (selected_topping.name, top_price)
 
     for key in PENDING_KEYS:
         cart.pop(key, None)
     update_state(state, cart_json=cart, current_step="awaiting_menu_selection")
-    return text(messages.added_to_cart(p_qty, p_name, p_var, p_price, topping_added_msg), commit=True)
+    body = messages.added_to_cart(p_qty, p_name, p_var, p_price, messages.cart_count(cart), topping)
+    return buttons(body, messages.ADDED_BUTTONS, commit=True)

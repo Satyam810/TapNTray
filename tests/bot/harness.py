@@ -51,7 +51,23 @@ MAX_TEXT, MAX_BODY, MAX_BUTTONS, MAX_BUTTON_TITLE = 4096, 1024, 3, 20
 MAX_ROWS, MAX_ROW_TITLE, MAX_ROW_DESCRIPTION, MAX_LIST_BUTTON, MAX_SECTION_TITLE = 10, 24, 72, 20, 24
 
 
+MAX_LINES = 3   # docs/bot-copy.md
+BANNED_COPY = re.compile(r"\bRs\.|\bINR\b|please|kindly|reply 'hi'|we'll message you|sorry", re.IGNORECASE)
+
+
+def check_copy_rules(message: dict) -> None:
+    """docs/bot-copy.md: at most 3 lines, ₹ only via format_inr, no filler."""
+    body = message["text"]
+    assert len(body.split("\n")) <= MAX_LINES, ("more than 3 lines", body)
+    assert not BANNED_COPY.search(body), ("banned copy", body)
+    for b in message.get("buttons") or []:
+        assert not BANNED_COPY.search(b["title"]), ("banned copy", b)
+    for r in message.get("rows") or []:
+        assert not BANNED_COPY.search(r["title"] + " " + (r.get("description") or "")), ("banned copy", r)
+
+
 def check_whatsapp_limits(message: dict) -> None:
+    check_copy_rules(message)
     kind = message["kind"]
     if kind in ("text", "order_message"):
         assert len(message["text"]) <= MAX_TEXT, message
@@ -139,6 +155,8 @@ class Bot:
         out = self.outbox[before:]
         for message in out:
             check_whatsapp_limits(message)
+        recipients = [m["to"] for m in out]
+        assert len(recipients) == len(set(recipients)), ("more than one message per step", label, out)
         self.transcript.append({"in": label, "out": out})
         return out
 
