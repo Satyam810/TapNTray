@@ -40,7 +40,8 @@ standard that file follows. Tests in `tests/bot/test_copy_rules.py` and the repl
 | Auto-accept paused | `{shop} is confirming orders by hand. Answer within 2 min.` |
 | Rejected / vendor timeout | `{shop} couldn't take this order. Not charged.`, buttons [10:30 AM] [10:45 AM] [Other shops] |
 | Paid | `Paid ✓ Order #12 confirmed for 1:15 PM.` / `Pickup: {instructions}` (only when the shop set them; at most 60 characters, one line) |
-| Already paid | `Already paid ✓ Order #12 · 1:15 PM` |
+| Already paid | `Already paid ✓ Order #12 · 1:15 PM` (above the main menu while the order is paid, and on top of an extra-payment refund) |
+| Status (above the main menu) | `Order #12 is with {shop}, waiting to be accepted.` · `Order #12 accepted · Pay by 10:17 AM with the link above.` · `Order #12 is being prepared · 1:15 PM` · `Order #12 is ready at {shop}. Pick up by 1:50 PM.` Nothing once the order is finished, cancelled or dropped. |
 | Reminder | `Order #12 at {shop} is due at 1:15 PM.` (not sent once the order is READY) |
 | Ready | `Order #12 is ready at {shop}. Pick up by 1:50 PM.` / `Show QR at counter: {link}` |
 | Cancelled | `Order #12 cancelled. ₹120 refund started (5–7 working days).` / `Ref: {refund_id}` |

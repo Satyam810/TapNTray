@@ -890,15 +890,19 @@ Not fixed: #13 (in-memory WhatsApp dedup), left for Task 11.
 **Files:**
 - Test: `tests/bot/test_order_lifecycle.py` (bot, webhook, vendor API and jobs with the fake sender)
 
-- [ ] **Step 1: Write the replay tests**
+Done on `feat/bot-complete`: the lifecycle replays are `tests/bot/test_order_lifecycle.py` (Task 9), and the
+"already paid" and status notices are `tests/bot/test_order_status.py`: after an order is placed, the main
+menu's first line is the latest active order's status (waiting, pay by, Already paid ✓, preparing, ready).
+
+- [x] **Step 1: Write the replay tests**
   - `test_auto_path`: A1, pay, P1, M1 at 12:20, R1, QR, existing pickup texts
   - `test_request_accepted_path`: Q1, accept, A2, pay, P1
   - `test_request_rejected_then_book_suggestion`: V1, tap `Book 12:45 PM`, A1
   - `test_request_timeout`: V2
   - `test_unpaid`: E1
   - `test_no_show`: N1
-- [ ] **Step 2:** Run. Failures point at Tasks 5 to 9: fix them there.
-- [ ] **Step 3:** Commit: `test(bot): accept-first lifecycle replays`.
+- [x] **Step 2:** Run. Failures point at Tasks 5 to 9: fix them there.
+- [x] **Step 3:** Commit: `test(bot): accept-first lifecycle replays`.
 
 ### Task 11: Student cancel policy and the remaining bot fixes
 
