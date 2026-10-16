@@ -916,7 +916,7 @@ menu's first line is the latest active order's status (waiting, pay by, Already 
 - Create: `app/core/phone.py` with `normalize_phone(raw: str) -> str` (#2, #10)
 - Test: `tests/bot/test_cancel_policy.py`, `tests/bot/test_bug_fixes.py`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `test_cancel_request_or_unpaid_c2`
   - `test_cancel_paid_before_deadline_full_refund_c1`
   - `test_cancel_at_deadline_boundary` (Review Focus 5): exactly at `cancel_deadline` is refused with C3; one second before is allowed
@@ -928,7 +928,12 @@ menu's first line is the latest active order's status (waiting, pay by, Already 
   - `test_unrecognised_topping_reply_reprompts`
   - `test_variants_sorted_and_list_when_more_than_3`
   - `test_topping_prompt_without_variant_has_no_none`
-- [ ] **Step 2 to 5:** Run (FAIL), implement, run (PASS), commit: `fix(bot): cancel policy, staleness, dedup, phone normalisation, topping/variant fixes`.
+- [x] **Step 2 to 5:** Run (FAIL), implement, run (PASS), commit: `fix(bot): cancel policy, staleness, dedup, phone normalisation, topping/variant fixes`.
+
+Done on `feat/bot-complete`. #13: `app/bot/dedup.py` claims each message id in `processed_whatsapp_messages`
+(`INSERT … ON CONFLICT DO NOTHING`) before the dispatcher does anything; the in-memory set in `webhook.py` is
+gone. Tests: `tests/bot/test_bug_fixes.py`, `tests/test_whatsapp_dedup_postgres.py` (10 concurrent deliveries,
+one reply). The other fixes landed with Task 9; their replays are listed at the top of `test_bug_fixes.py`.
 
 ### Task 12: Vendor controls, settings and slot API
 

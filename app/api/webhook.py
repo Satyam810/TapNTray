@@ -2,7 +2,9 @@
 WhatsApp Cloud API webhook: Meta's verification handshake and incoming messages.
 
 Incoming messages are acknowledged at once and queued; whatsapp_queue_worker hands each
-payload to the bot (app/bot/dispatcher.py). The Razorpay webhook is in app/api/razorpay_webhook.py.
+payload to the bot (app/bot/dispatcher.py), which handles each message id once, using the
+database (bug #13: the old in-memory set was lost on restart and not shared between instances).
+The Razorpay webhook is in app/api/razorpay_webhook.py.
 """
 import asyncio
 import hashlib
@@ -13,26 +15,11 @@ from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import PlainTextResponse
 
 from app.bot.dispatcher import process_whatsapp_payload_background
-from app.bot.parsing import parse_whatsapp_payload
 from app.core.config import is_placeholder_value, settings
 
 logger = logging.getLogger("app.api.webhook")
 
 router = APIRouter(prefix="/webhook", tags=["Webhook"])
-
-processed_message_ids = set()
-
-
-def deduplicate_message(msg_id: str) -> bool:
-    if not msg_id:
-        return False
-    if msg_id in processed_message_ids:
-        return True
-    if len(processed_message_ids) > 10000:
-        processed_message_ids.clear()
-    processed_message_ids.add(msg_id)
-    return False
-
 
 @router.get("/whatsapp")
 async def verify_whatsapp_webhook(
@@ -103,10 +90,6 @@ async def whatsapp_webhook(request: Request):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Payload must be valid JSON"
         )
-
-    phone_number, message_text, message_id = parse_whatsapp_payload(payload)
-    if message_id and deduplicate_message(message_id):
-        return {"status": "ok", "detail": "Message already processed"}
 
     if whatsapp_queue is not None:
         whatsapp_queue.put_nowait(payload)

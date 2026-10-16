@@ -1,7 +1,8 @@
 """
 Entry point for one incoming WhatsApp message.
 
-Order of checks for every message:
+Every message id is claimed in the database first; a repeat delivery does nothing (bug #13,
+app/bot/dedup.py). Then, in order:
   1. greeting ("hi", "menu", ...)          -> restart at the main menu (Browse / Search / Reorder)
   2. cancel keyword                        -> cancel the latest active order
   3. no state, or a finished conversation  -> restart
@@ -20,6 +21,7 @@ from typing import Awaitable, Callable
 from sqlalchemy import update
 
 from app.bot import messages
+from app.bot.dedup import claim_message
 from app.bot.context import Buttons, ListMessage, Reply, Text, Turn, update_state
 from app.bot.handlers import (
     area, cancel, cart_edit, category, main_menu, menu, pickup, reorder, search, shop, slot_choice, topping, variant,
@@ -97,12 +99,20 @@ async def _touch(db, state_key: str) -> None:
 
 
 async def process_whatsapp_payload_background(payload: dict):
-    phone_number, message_text, _ = parse_whatsapp_payload(payload)
+    phone_number, message_text, message_id = parse_whatsapp_payload(payload)
     phone_number = normalize_phone(phone_number)
     if not phone_number or message_text is None:
         return
 
     async with AsyncSessionLocal() as db:
+        if message_id:
+            # Committed on its own, before any work: a crash after this loses the message rather
+            # than handling it twice.
+            if not await claim_message(db, message_id):
+                await db.rollback()
+                logger.info(f"Skipped repeat WhatsApp message from {mask_phone(phone_number)}")
+                return {"status": "duplicate"}
+            await db.commit()
         try:
             state = await load_state(db, phone_number)
             state_key = state.phone_number if state is not None else None
