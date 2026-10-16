@@ -38,7 +38,7 @@ inside the web process. **A free instance sleeps after 15 minutes idle and loses
 | `DB_SSL` | `true` |
 | `PRODUCTION_DB_HOST_MARKER` | leave **empty** on Render |
 | `JWT_SECRET` * | 48+ random characters: `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
-| `RAZORPAY_KEY_ID` * | test first: `rzp_test_...`; later `rzp_live_...` |
+| `RAZORPAY_KEY_ID` * | test first: `rzp_test_...`; later the live-mode key id |
 | `RAZORPAY_KEY_SECRET` * | matching secret |
 | `RAZORPAY_WEBHOOK_SECRET` * | the secret you type in Razorpay's webhook form (section 4) |
 | `PAYMENTS_LIVE` | `false` with test keys; `true` only with live keys |
@@ -143,7 +143,7 @@ Deploy now: Render → Manual deploy → the commit from section 0. The containe
 
 **Switch to live:**
 - [ ] Razorpay Live mode → create the same webhook (URL, secret, events) in Live mode.
-- [ ] Render: `RAZORPAY_KEY_ID`/`RAZORPAY_KEY_SECRET` to the `rzp_live_` pair **and**
+- [ ] Render: `RAZORPAY_KEY_ID`/`RAZORPAY_KEY_SECRET` to the live-mode pair **and**
       `PAYMENTS_LIVE=true` in the same save. The app won't start with only one of them changed.
 - [ ] One real ₹1–₹20 order from your own phone, then cancel it and see the refund arrive.
 

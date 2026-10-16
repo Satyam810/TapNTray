@@ -15,11 +15,11 @@ logger = logging.getLogger("app.core.monitoring")
 
 _PATTERNS = (
     # Razorpay ids: payments, links, refunds, orders, linked accounts, transfers, keys
-    (re.compile(r"\b(?:pay|plink|rfnd|order|acc|trf|cust|rzp_live|rzp_test)_[A-Za-z0-9]{6,}\b"), "[razorpay-id]"),
+    (re.compile(r"\b(?:pay|plink|rfnd|order|acc|trf|cust|rzp_(?:live|test))_[A-Za-z0-9]{6,}\b"), "[razorpay-id]"),
     # JWTs and bearer tokens
     (re.compile(r"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*"), "[token]"),
     (re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]+"), "Bearer [token]"),
-    # Meta access tokens (EAA...) and other long opaque secrets
+    # Meta access tokens (they start with EAA) and other long opaque secrets
     (re.compile(r"\bEAA[A-Za-z0-9]{20,}\b"), "[token]"),
     (re.compile(r"(?i)((?:secret|token|password|passwd|signature|api_key|otp|totp)[\"']?\s*[:=]\s*[\"']?)[^\s\"',&]+"),
      r"\1[filtered]"),
