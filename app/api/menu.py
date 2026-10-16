@@ -226,6 +226,8 @@ async def reorder_categories(payload: CategoryOrder, staff: Staff = Depends(get_
     """`ids` must list every category of the shop exactly once, in the new order."""
     categories = {c.id: c for c in (await db.execute(
         select(Category).where(Category.shop_id == staff.shop_id))).scalars()}
+    if not set(payload.ids) <= set(categories):
+        raise _not_found("Category")
     if len(payload.ids) != len(set(payload.ids)) or set(payload.ids) != set(categories):
         raise HTTPException(status_code=422,
                             detail="List every category of your shop exactly once")
