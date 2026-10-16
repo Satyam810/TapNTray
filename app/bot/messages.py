@@ -436,18 +436,27 @@ def paid_order_cancelled_by_shop(order_ref, shop_name: str, amount, refund_id: s
 
 # ── payment webhook (sent from app/orders/payment_events.py) ──
 
-def payment_confirmed(order_ref, ready_time: str) -> str:
+PICKUP_INSTRUCTIONS_MAX = 60
+
+
+def _with_pickup(text: str, pickup: str | None) -> str:
+    """The shop's pickup instructions as a second line of the same message (no extra message)."""
+    pickup = " ".join((pickup or "").split())[:PICKUP_INSTRUCTIONS_MAX]
+    return f"{text}\nPickup: {pickup}" if pickup else text
+
+
+def payment_confirmed(order_ref, ready_time: str, pickup: str | None = None) -> str:
     """Accept-first orders with a pickup slot."""
-    return f"Paid ✓ Order #{order_ref} confirmed for {ready_time}."
+    return _with_pickup(f"Paid ✓ Order #{order_ref} confirmed for {ready_time}.", pickup)
 
 
-def payment_confirmed_scheduled(order_ref, slot_start: str, slot_end: str) -> str:
-    return (f"Paid ✓ Order #{order_ref} confirmed for "
-            f"{format_slot_time_ampm(slot_start)}–{format_slot_time_ampm(slot_end)}.")
+def payment_confirmed_scheduled(order_ref, slot_start: str, slot_end: str, pickup: str | None = None) -> str:
+    return _with_pickup(f"Paid ✓ Order #{order_ref} confirmed for "
+                        f"{format_slot_time_ampm(slot_start)}–{format_slot_time_ampm(slot_end)}.", pickup)
 
 
-def payment_confirmed_instant(order_ref) -> str:
-    return f"Paid ✓ Order #{order_ref} confirmed. Preparing now."
+def payment_confirmed_instant(order_ref, pickup: str | None = None) -> str:
+    return _with_pickup(f"Paid ✓ Order #{order_ref} confirmed. Preparing now.", pickup)
 
 
 def already_paid(order_ref, ready_time: str | None) -> str:

@@ -54,6 +54,7 @@ class AdminShopResponse(BaseModel):
     razorpay_account_id: str | None
     is_active: bool
     is_accepting_orders: bool
+    hours_configured: bool = False   # False: no opening hours, so closed for online orders
     total_orders_count: int = 0
     total_revenue: Decimal = Decimal("0.00")
     created_at: datetime

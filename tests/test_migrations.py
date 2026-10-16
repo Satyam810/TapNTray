@@ -41,10 +41,10 @@ def render_sql(cfg, *args, **kwargs) -> str:
 def test_chain_is_linear_with_expected_revisions(alembic_cfg):
     script = ScriptDirectory.from_config(alembic_cfg)
 
-    assert script.get_heads() == ["0005_pickup_slots_v2"]
+    assert script.get_heads() == ["0006_vendor_dashboard"]
     revisions = [rev.revision for rev in script.walk_revisions("base", "heads")]
     assert revisions == [
-        "0005_pickup_slots_v2", "0004_menu_cleanup", "0003_deactivate_zero_price", "0002_reconcile", "0001_baseline",
+        "0006_vendor_dashboard", "0005_pickup_slots_v2", "0004_menu_cleanup", "0003_deactivate_zero_price", "0002_reconcile", "0001_baseline",
     ]
 
 
@@ -52,7 +52,7 @@ def test_old_migrations_are_gone():
     names = sorted(p.name for p in (ROOT / "alembic" / "versions").glob("*.py"))
     assert names == [
         "0001_baseline.py", "0002_reconcile.py", "0003_deactivate_zero_price_items.py", "0004_menu_cleanup.py",
-        "0005_pickup_slots_v2.py",
+        "0005_pickup_slots_v2.py", "0006_vendor_dashboard.py",
     ]
 
 
@@ -100,6 +100,11 @@ def test_offline_upgrade_renders_expected_statements(alembic_cfg, offline_postgr
         "CREATE INDEX ix_orders_pickup_slot_status ON orders (pickup_slot_id, status)",
         "CONSTRAINT ck_shop_order_counters_last_number_pos CHECK (last_number > 0)",
         "PRIMARY KEY (shop_id, day)",
+        "ALTER TABLE menu_items ADD COLUMN out_of_stock_until TIMESTAMP WITH TIME ZONE",
+        "ALTER TABLE menu_items ADD COLUMN out_of_stock_manual BOOLEAN DEFAULT false NOT NULL",
+        "ALTER TABLE shops ADD COLUMN pickup_instructions VARCHAR(60)",
+        "CREATE TABLE menu_change_log",
+        "CREATE INDEX ix_menu_change_log_shop_created ON menu_change_log (shop_id, created_at)",
     ):
         assert expected in sql, expected
     assert "CONCURRENTLY" not in sql
@@ -121,6 +126,21 @@ def test_offline_downgrade_of_0005_drops_only_its_table(alembic_cfg, offline_pos
     ):
         assert expected in sql, expected
     assert "DROP TABLE orders" not in sql
+    assert "DROP TABLE shops" not in sql
+
+
+def test_offline_downgrade_of_0006_drops_only_its_objects(alembic_cfg, offline_postgres):
+    sql = render_sql(alembic_cfg, "downgrade", "0006_vendor_dashboard:0005_pickup_slots_v2")
+
+    for expected in (
+        "DROP INDEX ix_menu_change_log_shop_created",
+        "DROP TABLE menu_change_log",
+        "ALTER TABLE shops DROP COLUMN pickup_instructions",
+        "ALTER TABLE menu_items DROP COLUMN out_of_stock_until",
+        "ALTER TABLE menu_items DROP COLUMN out_of_stock_manual",
+    ):
+        assert expected in sql, expected
+    assert "DROP TABLE menu_items" not in sql
     assert "DROP TABLE shops" not in sql
 
 

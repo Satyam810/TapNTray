@@ -1,6 +1,11 @@
-"""scripts/prepush_check.* must block secrets and real data in a diff and let clean diffs through."""
+"""
+scripts/prepush_check.* must block secrets and real data in a diff and let clean diffs through,
+quickly: the core is scripts/prepush_check.py (one pass, no process per line); .sh and .ps1 wrap it.
+"""
 import shutil
 import subprocess
+import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -43,6 +48,13 @@ def _powershell():
     return shutil.which("pwsh") or shutil.which("powershell")
 
 
+def _run_py(diff_file: Path):
+    return subprocess.run(
+        [sys.executable, "scripts/prepush_check.py", "--diff-file", str(diff_file)],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+
+
 def _run_sh(diff_file: Path):
     return subprocess.run(
         [_bash(), "scripts/prepush_check.sh", "--diff-file", diff_file.as_posix()],
@@ -58,6 +70,7 @@ def _run_ps1(diff_file: Path):
 
 
 RUNNERS = [
+    pytest.param(_run_py, id="py"),
     pytest.param(_run_sh, marks=pytest.mark.skipif(not _bash(), reason="bash not available"), id="sh"),
     pytest.param(_run_ps1, marks=pytest.mark.skipif(not _powershell(), reason="powershell not available"), id="ps1"),
 ]
@@ -115,3 +128,25 @@ def test_line_numbers_follow_hunk_offsets(check):
     )
     result = check(diff)
     assert "BLOCKED app/x.py:43" in result.stdout
+
+
+def test_big_diff_is_fast(tmp_path):
+    # ~5000 added lines over 200 files: the old per-line shell loop took minutes on Windows
+    diff = "".join(_added(f"app/mod_{n}.py", *[f"value_{n}_{i} = {i}" for i in range(25)]) for n in range(200))
+    diff += _added("app/late.py", f"URL = '{PROD_HOST}'")
+    f = tmp_path / "big.diff"
+    f.write_text(diff, encoding="utf-8", newline="\n")
+
+    started = time.monotonic()
+    result = _run_py(f)
+
+    assert time.monotonic() - started < 10
+    assert result.returncode == 1
+    [line] = result.stdout.strip().splitlines()
+    assert line.startswith("BLOCKED app/late.py:1: production database host")
+
+
+def test_default_base_is_origin_develop():
+    from scripts.prepush_check import DEFAULT_BASES
+
+    assert DEFAULT_BASES[0] == "origin/develop"

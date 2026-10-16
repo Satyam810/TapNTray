@@ -1,14 +1,16 @@
 import json
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 from decimal import Decimal
 
 import bcrypt
 import pyotp
 
 from app.core.security import create_access_token
-from app.models import AdminUser, Area, MenuItem, Order, OrderItem, OrderStatus, Shop, Staff, SubArea
+from app.models import (
+    AdminUser, Area, MenuItem, Order, OrderItem, OrderStatus, Shop, ShopOpeningHours, Staff, SubArea,
+)
 
 # Cheap bcrypt cost for fixtures only; the app itself uses the library default.
 _FAST_SALT_ROUNDS = 4
@@ -27,11 +29,15 @@ class Factory:
         await self.session.commit()
         return objs[0] if len(objs) == 1 else objs
 
-    async def shop(self, name: str = "Test Canteen") -> Shop:
+    async def shop(self, name: str = "Test Canteen", hours: bool = True) -> Shop:
+        """A shop open 09:00-17:00 every day; hours=False leaves it without hours (closed online)."""
         area = Area(id=uuid.uuid4(), name=f"Area {uuid.uuid4().hex[:6]}")
         sub_area = SubArea(id=uuid.uuid4(), area_id=area.id, name="Block A")
         shop = Shop(id=uuid.uuid4(), sub_area_id=sub_area.id, name=name)
         await self._save(area, sub_area, shop)
+        if hours:   # after the shop: no ORM relationship orders these INSERTs
+            await self._save(*[ShopOpeningHours(shop_id=shop.id, weekday=d, opens_at=time(9), closes_at=time(17))
+                               for d in range(7)])
         return shop
 
     async def staff(self, shop: Shop, username: str | None = None, password: str = "staff-pass") -> Staff:

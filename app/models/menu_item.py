@@ -57,6 +57,11 @@ class MenuItem(Base):
         server_default=text("true"),
         index=True
     )
+    # Out of stock until this time, or (manual) until the vendor turns it on; see app/menu/stock.py
+    out_of_stock_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    out_of_stock_manual: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     prep_time_minutes: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     default_slot_capacity: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     refund_eligible_after_prep: Mapped[bool] = mapped_column(

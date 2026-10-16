@@ -8,10 +8,6 @@ from typing import Iterable, Literal, Sequence
 
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
 
-# A shop with no opening-hours rows at all (for example one created after migration 0005)
-# is treated as open 09:00-17:00 every day, like the old fixed grid.
-DEFAULT_WINDOWS: tuple[tuple[time, time], ...] = ((time(9), time(17)),)
-
 FillLevel = Literal["available", "few_left", "full", "stopped"]
 
 
@@ -48,9 +44,10 @@ def _time(minutes: int) -> time:
 
 
 def windows_for_day(rows: Sequence[tuple[int, time, time]], weekday: int) -> list[tuple[time, time]]:
-    """Opening windows for one weekday from (weekday, opens_at, closes_at) rows; no rows at all = default."""
-    if not rows:
-        return list(DEFAULT_WINDOWS)
+    """
+    Opening windows for one weekday from (weekday, opens_at, closes_at) rows. A day without rows is
+    closed, and so is a shop without any rows: it takes no online orders until hours are set.
+    """
     return sorted((opens, closes) for day, opens, closes in rows if day == weekday)
 
 

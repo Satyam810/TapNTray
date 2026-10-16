@@ -38,7 +38,7 @@ async def test_a_asap_accepted_paid_reminded_ready(bot, campus):
     await bot.tap("when_asap")
     order = await bot.last_order()
     await bot.pay(order)
-    assert bot.last_text() == "Paid ✓ Order #1 confirmed for 10:15 AM."
+    assert bot.last_text() == "Paid ✓ Order #1 confirmed for 10:15 AM.\nPickup: Counter 2, show the QR code"
 
     bot.set_now(bot.now.replace(minute=5))
     assert await bot.run_job("send_reminders") == 1
@@ -59,7 +59,7 @@ async def test_b_choose_a_time(bot, campus):
     order = await bot.last_order()
     await bot.pay(order)
 
-    assert bot.last_text() == "Paid ✓ Order #1 confirmed for 11:30 AM."
+    assert bot.last_text() == "Paid ✓ Order #1 confirmed for 11:30 AM.\nPickup: Counter 2, show the QR code"
     bot.check_snapshot()
 
 
