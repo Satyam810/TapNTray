@@ -22,7 +22,7 @@ Together, duplicate webhooks, concurrent taps and two app instances cannot doubl
 
 **Spec:** this document. Sections 1 to 6 are the design, section 7 is the task list, and section 8 records the founder's decisions and the few questions still open.
 
-**Status:** Tasks 1 to 9 are implemented on `phase-2-bot`. Task 7b and Tasks 10 to 14 are planned only (Task 10's lifecycle replays came with Task 9).
+**Status:** Tasks 1 to 9 are implemented on `phase-2-bot`. Task 7b is implemented behind `RAZORPAY_ROUTE_ENABLED` (launch PR). Tasks 10 to 14 are planned only (Task 10's lifecycle replays came with Task 9).
 
 ---
 
@@ -800,7 +800,9 @@ Behaviour is unchanged for students and vendors. Only concurrent requests now re
 - a held lock makes the other instance skip;
 - vendor accept vs request expiry at the same moment → exactly one wins.
 
-### Task 7b: Razorpay Route split (vendor payouts) — planned, not implemented
+### Task 7b: Razorpay Route split (vendor payouts) — implemented behind the flag (launch PR)
+
+**As built:** `app/orders/split.py` (split in paise from the **item total**, so the fee stays with the platform), migration `0012_launch_ready` (not 0006), `reverse_all` on refunds, and a shop without a linked account shows on the admin Overview instead of a WhatsApp alert. Tests: `tests/test_route_and_fee.py`, `tests/test_launch_money_postgres.py`. Switching it on: `docs/runbooks/launch.md`, section 7.
 
 Decided by the founder: vendors are paid through Razorpay Route. Off by default; built after Task 7.
 

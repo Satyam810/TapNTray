@@ -162,7 +162,7 @@
       {
         "to": "919876500001",
         "kind": "buttons",
-        "text": "Alpha Cafe · Snack 01 now ₹12\n2× Snack 01 ₹24\nTotal ₹24.58 incl. ₹0.58 payment fee",
+        "text": "Alpha Cafe · Snack 01 now ₹12\n2× Snack 01 ₹24\nTotal ₹24.59 incl. ₹0.59 fee",
         "buttons": [
           {
             "id": "when_asap",
@@ -186,7 +186,7 @@
       {
         "to": "919876500001",
         "kind": "text",
-        "text": "Order #1 accepted · Pickup 10:15–10:30 AM\nPay ₹24.58 within 2 min: https://rzp.io/i/fake1"
+        "text": "Order #1 accepted · Pickup 10:15–10:30 AM\nPay ₹24.59 within 2 min: https://rzp.io/i/fake1"
       }
     ]
   }

@@ -169,7 +169,7 @@ async def test_reminder_is_saved_before_sending_so_a_failed_send_never_repeats(s
     await slot_order(factory, db_session, shop, OrderStatus.confirmed)
     attempts = []
 
-    async def down(order, text):
+    async def down(order, text, template=None):
         attempts.append(text)
         raise RuntimeError("WhatsApp down")
     patch_everywhere(monkeypatch, whatsapp_module.send_order_whatsapp, down)

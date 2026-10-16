@@ -20,6 +20,14 @@ standard that file follows. Tests in `tests/bot/test_copy_rules.py` and the repl
 - Small talk lives in `app/bot/smalltalk.py`: acknowledgements ("ok", "thanks", 👍 …) get no reply,
   greetings restart at the main menu, and only text with a word of 3+ letters is searched.
 
+## Fee
+
+The student pays every cost; the shop always gets its full item total. One word for it: **fee**
+(not "payment fee", "convenience fee" or "charges"). The cart says `Total ₹122.91 incl. ₹2.91 fee`.
+The fee is the payment gateway's cut plus `PLATFORM_FEE_FLAT` (₹0 during the shop trial):
+total = (items + flat) / (1 − `PAYMENT_GATEWAY_FEE_RATE`), rounded up to the paisa. Every refund is
+the full amount paid, fee included. The refund policy page uses the same wording.
+
 ## Copy
 
 | When | Message |
@@ -31,7 +39,7 @@ standard that file follows. Tests in `tests/bot/test_copy_rules.py` and the repl
 | Items list | `{category}` / `Tap an item. Type 1 x2 for two.` / `Cart: 3 items · ₹140` (last line only with a cart; a Checkout row too) |
 | Added | `Added 2× Masala Dosa ₹120` / `Cart: 3 items`, buttons [Checkout] [Add more] [Edit cart] |
 | Edit cart | `Your cart · 3 items · ₹140` / `Tap an item to change it.`, rows per line + Checkout + Add items; a line: `2× Masala Dosa ₹120` [−1] [+1] [Remove]; after a change the list again with `Removed Tea.` or `Tea: 2 in cart.` on top |
-| Cart | `{shop}` / `2× Masala Dosa ₹120` / `Total ₹140`, buttons [⚡ ASAP · 10:15 AM] [⏰ Pick a time] [Edit cart]. What changed since the pick goes after the shop: `{shop} · Tea sold out, removed · Vada now ₹30` |
+| Cart | `{shop}` / `2× Masala Dosa ₹120` / `Total ₹122.91 incl. ₹2.91 fee`, buttons [⚡ ASAP · 10:15 AM] [⏰ Pick a time] [Edit cart]. What changed since the pick goes after the shop: `{shop} · Tea sold out, removed · Vada now ₹30` |
 | Search prompt | `Type a dish or shop name, e.g. dosa.` |
 | Search results | `Results for "{words}"` (+ ` at {shop}` inside a shop) / `Tap one to order.`; rows: shops `Shop · Open`, items `{shop} · ₹120` (inside a shop just the price), at most 10 |
 | No results | `No match for "{words}". Try another word.` [Browse] [Menu]; inside a shop: `No match for "{words}" at {shop}.` / `{shop}: pick a category` with the categories |

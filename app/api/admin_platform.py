@@ -26,6 +26,7 @@ from app.admin.platform import ordering_paused, set_ordering_paused
 from app.api.deps import get_current_super_admin
 from app.api.menu import menu_problems
 from app.api.shop_reports import PAID_STATUSES
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.logging_utils import mask_phone
 from app.models import (
@@ -39,6 +40,7 @@ MAX_ANALYTICS_DAYS = 92
 MAX_HEATMAP_DAYS = 31
 RISKY_FIRST = ("=", "+", "-", "@", "\t", "\r")
 STUCK_REFUND = timedelta(minutes=10)
+TRIAL_NOTICE = timedelta(days=7)
 
 
 def csv_cell(value) -> str:
@@ -125,6 +127,15 @@ async def overview(db: AsyncSession = Depends(get_db), admin: AdminUser = Depend
         "new_leads": await db.scalar(select(func.count(VendorLead.id)).where(VendorLead.status == "new")),
         "ordering_paused": await ordering_paused(db),
         "flagged_items": await _flagged(db, [s for s in shops if s.status != "hidden"]),
+        # Free trial ends within TRIAL_NOTICE (or already ended): decide on commission before then
+        "trials_ending": [{"id": str(s.id), "name": s.name, "trial_ends_on": s.trial_ends_on.isoformat()}
+                          for s in sorted(shops, key=lambda s: (s.trial_ends_on or today, s.name))
+                          if s.trial_ends_on is not None and s.status != "hidden"
+                          and s.trial_ends_on <= today + TRIAL_NOTICE],
+        # Route on but no linked account: these shops' payments stay with the platform (no transfer)
+        "route_without_account": [{"id": str(s.id), "name": s.name} for s in shops
+                                  if settings.RAZORPAY_ROUTE_ENABLED and s.status == "onboarded"
+                                  and not s.razorpay_account_id],
     }
 
 

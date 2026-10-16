@@ -1,5 +1,6 @@
 // Overview: today's figures, shops by status, and "Needs attention" (GET /admin/overview):
-// failed refunds (one group, open to act on each), shops without hours or a login, menu problems.
+// failed refunds (one group, open to act on each), shops without hours or a login, shops without a
+// Razorpay linked account while Route is on, trials ending within 7 days, menu problems.
 import { api, post } from './api.js';
 import { h, icon, clear, money, plural, errorState, skeleton, sheet, busy, toast, toastError } from '/dashboard/ui.js';
 import { viewHead, arr, numOf, int } from './util.js';
@@ -63,6 +64,17 @@ function needsList(o, hoursNotSet) {
   for (const s of arr(o.shops_without_login)) {
     rows.push(link(`#/vendors?shop=${encodeURIComponent(s.id)}`, `${s.name} has no vendor login`,
       'Nobody can accept its orders. Add a login on Vendors.'));
+  }
+  for (const s of arr(o.route_without_account)) {
+    rows.push(link(`#/shops?open=${encodeURIComponent(s.id)}`, `${s.name} has no Razorpay linked account`,
+      'Its payments stay with the platform. Add the account id or pay the shop by hand.'));
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  for (const s of arr(o.trials_ending)) {
+    const ended = String(s.trial_ends_on) < today;
+    rows.push(link(`#/shops?open=${encodeURIComponent(s.id)}`,
+      `${s.name}: trial ${ended ? 'ended' : 'ends'} ${s.trial_ends_on}`,
+      'Agree the commission with the shop, then update or clear the trial date.'));
   }
   for (const f of arr(o.flagged_items)) {
     const problems = arr(f.problems);

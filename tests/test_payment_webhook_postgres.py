@@ -50,7 +50,7 @@ def migrated(monkeypatch):
 def sent(monkeypatch):
     texts = []
 
-    async def fake(order, text):
+    async def fake(order, text, template=None):
         texts.append(text)
 
     patch_everywhere(monkeypatch, whatsapp_module.send_order_whatsapp, fake)

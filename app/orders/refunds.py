@@ -8,7 +8,10 @@ One refund path for every reason (docs/plans/pickup-slots-v2.md, section 3.4).
    student be told the refund has started. A failure keeps the row "pending" (attempts and
    last_error recorded) for retry_pending_refunds; after MAX_ATTEMPTS it becomes "failed"
    and needs a person.
-3. Before creating a refund, Razorpay is asked whether one with our reference already exists,
+3. A refund of an order's Route payment (orders.route_account_id set, same payment id) is sent
+   with reverse_all, so the shop's transfer comes back first. If the linked account is short of
+   money Razorpay refuses; the row stays pending and is retried like any other failure.
+4. Before creating a refund, Razorpay is asked whether one with our reference already exists,
    so a crash after Razorpay accepted but before we saved can't refund twice.
 """
 import logging
@@ -22,7 +25,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.bot import messages
+from app.bot import messages, templates
 from app.models import AuditLog, Order, PaymentRefund
 from app.services import razorpay_client
 from app.services.whatsapp import send_order_whatsapp
@@ -84,11 +87,15 @@ async def execute_refund(db: AsyncSession, refund_id: uuid.UUID) -> RefundOutcom
 
     ref = str(row.id)
     notes = {"order_id": str(row.order_id), "refund_ref": ref, "reason": row.reason}
+    order = (await db.execute(select(Order.razorpay_payment_id, Order.route_account_id)
+                              .where(Order.id == row.order_id))).one_or_none()
+    reverse = bool(order and order.route_account_id and order.razorpay_payment_id == row.razorpay_payment_id)
     try:
         client = razorpay_client.get_razorpay_client()
         razorpay_refund_id = await client.find_refund(row.razorpay_payment_id, ref)
         if razorpay_refund_id is None:
-            razorpay_refund_id = await client.create_refund(row.razorpay_payment_id, row.amount, notes)
+            extra = {"reverse_all": True} if reverse else {}
+            razorpay_refund_id = await client.create_refund(row.razorpay_payment_id, row.amount, notes, **extra)
     except Exception as err:
         attempts = row.attempts + 1
         status = "failed" if attempts >= MAX_ATTEMPTS else "pending"
@@ -136,8 +143,9 @@ async def retry_pending_refunds(db: AsyncSession, now_utc: datetime) -> int:
         if outcome.became_processed:
             order = await db.get(Order, outcome.order_id)
             try:
-                await send_order_whatsapp(order, messages.refund_started(
-                    order.order_number or str(order.id)[-6:].upper(), outcome.amount, outcome.razorpay_refund_id))
+                ref = order.order_number or str(order.id)[-6:].upper()
+                await send_order_whatsapp(order, messages.refund_started(ref, outcome.amount, outcome.razorpay_refund_id),
+                                          templates.refund(ref, outcome.amount, outcome.razorpay_refund_id))
             except Exception as err:
                 logger.error(f"Refund {refund_id} processed but the student message failed: {err}")
     return len(ids)

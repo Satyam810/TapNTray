@@ -13,7 +13,7 @@ from datetime import datetime, time, timedelta, timezone
 
 from sqlalchemy import and_, delete, or_, select, update
 
-from app.bot import messages
+from app.bot import messages, templates
 from app.bot.notify import notify_request_declined
 from app.core.config import settings
 from app.core.events import manager
@@ -40,9 +40,9 @@ def _utc(dt: datetime) -> datetime:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
-async def _notify(order: Order, text: str) -> None:
+async def _notify(order: Order, text: str, template=None) -> None:
     try:
-        await send_order_whatsapp(order, text)
+        await send_order_whatsapp(order, text, template)
     except Exception as err:
         logger.error(f"Message for order {order.id} failed (the change itself is saved): {err}")
 
@@ -160,10 +160,13 @@ async def send_reminders(session_factory, now_utc: datetime) -> int:
                 changed += 1
                 if order.ready_by is not None:
                     shop = await db.get(Shop, order.shop_id)
-                    text = messages.pickup_reminder(order_ref(order), shop.name, messages.clock(order.ready_by))
+                    ready = messages.clock(order.ready_by)
+                    text = messages.pickup_reminder(order_ref(order), shop.name, ready)
+                    template = templates.pickup_reminder(order_ref(order), shop.name, ready)
                 else:
                     text = messages.legacy_pickup_reminder(order_ref(order), order.scheduled_slot_start)
-                await _notify(order, text)
+                    template = None   # old flow, removed in Task 14
+                await _notify(order, text, template)
             return changed
 
 

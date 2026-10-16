@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.bot import messages
+from app.bot import messages, templates
 from app.core.config import settings
 from app.models import Order, OrderStatus, Shop
 from app.orders.payment_links import issue_payment_link
@@ -128,8 +128,10 @@ async def after_vendor_cancel(db: AsyncSession, result: VendorCancel) -> str:
     order = await _order(db, result.order_id)
     if result.link_to_close:
         await cancel_razorpay_payment_link(result.link_to_close)
+    shop = await db.get(Shop, order.shop_id)
     if not result.was_paid:
         text = messages.order_cancelled_unpaid(order_ref(order))
+        template = templates.order_cancelled_by_shop(order_ref(order), shop.name, paid=False)
     else:
         refund_id = None
         amount = order.checkout_amount
@@ -139,10 +141,10 @@ async def after_vendor_cancel(db: AsyncSession, result: VendorCancel) -> str:
             result.razorpay_refund_id = outcome.razorpay_refund_id
             refund_id = outcome.razorpay_refund_id if outcome.status == "processed" else None
             amount = outcome.amount
-        shop = await db.get(Shop, order.shop_id)
         text = messages.paid_order_cancelled_by_shop(order_ref(order), shop.name, amount, refund_id)
+        template = templates.order_cancelled_by_shop(order_ref(order), shop.name, amount, refund_id)
     try:
-        await send_order_whatsapp(order, text)
+        await send_order_whatsapp(order, text, template)
     except Exception as err:
         logger.error(f"Cancellation message for order {order.id} failed: {err}")
     return text

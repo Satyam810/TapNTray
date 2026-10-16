@@ -79,7 +79,7 @@ async def test_edit_cart_changes_quantities_and_removes_lines(bot, campus):
                                    "buttons": [{"id": "menu", "title": "Menu"}]}]
 
     out = await bot.tap("done", kind="list")
-    assert out[0]["text"] == "Alpha Cafe\n2× Snack 01 ₹23\nTotal ₹23.56 incl. ₹0.56 payment fee"
+    assert out[0]["text"] == "Alpha Cafe\n2× Snack 01 ₹23\nTotal ₹23.56 incl. ₹0.56 fee"
     assert (await bot.state()).current_step == "awaiting_pickup_choice"
     bot.check_snapshot()
 
@@ -113,7 +113,7 @@ async def test_item_out_of_stock_while_in_the_cart_is_taken_out_at_checkout(bot,
     assert out[0]["text"].startswith("Your cart · 2 items · ₹23")   # only what can be ordered counts
     out = await bot.tap("done", kind="list")
 
-    assert out[0]["text"] == "Alpha Cafe · Tea sold out, removed\n2× Snack 01 ₹23\nTotal ₹23.56 incl. ₹0.56 payment fee"
+    assert out[0]["text"] == "Alpha Cafe · Tea sold out, removed\n2× Snack 01 ₹23\nTotal ₹23.56 incl. ₹0.56 fee"
     assert list((await bot.state()).cart_json["items"]) == [str(c.snack_id(1))]
     await bot.tap("when_asap")
     [order] = await bot.orders()
@@ -139,7 +139,7 @@ async def test_price_changed_while_in_the_cart_is_shown_and_charged(bot, campus)
     out = await bot.tap("add_more")
     assert out[0]["text"].endswith("Cart: 2 items · ₹24")   # the summary uses today's price
     out = await bot.say("done")
-    assert out[0]["text"] == "Alpha Cafe · Snack 01 now ₹12\n2× Snack 01 ₹24\nTotal ₹24.58 incl. ₹0.58 payment fee"
+    assert out[0]["text"] == "Alpha Cafe · Snack 01 now ₹12\n2× Snack 01 ₹24\nTotal ₹24.59 incl. ₹0.59 fee"
     out = await bot.tap("edit_cart")
     await bot.tap("done", kind="list")
     assert bot.last_text().startswith("Alpha Cafe\n")   # said once: the cart has the new price now

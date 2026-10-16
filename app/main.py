@@ -5,6 +5,7 @@ from fastapi.responses import RedirectResponse, JSONResponse
 from contextlib import asynccontextmanager
 
 from app.core.config import settings, validate_database_target, validate_production_secrets
+from app.core.monitoring import init_sentry
 from app.jobs.scheduler import build_scheduler
 
 # Import routers
@@ -39,6 +40,8 @@ async def lifespan(app: FastAPI):
     validate_production_secrets(settings)
     # Refuse to run a dev/test process against the production database
     validate_database_target(settings)
+    # Error reporting (SENTRY_DSN); events are scrubbed of phones, tokens and payment ids
+    init_sentry()
 
     # Schema changes are applied only by `alembic upgrade head` (release step), never at startup.
 

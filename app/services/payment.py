@@ -5,7 +5,7 @@ All Razorpay traffic goes through app/services/razorpay_client.py (mock only wit
 import uuid
 import logging
 from datetime import datetime
-from decimal import Decimal
+from decimal import ROUND_CEILING, Decimal
 from app.core.config import settings
 from app.services import razorpay_client
 
@@ -13,15 +13,20 @@ logger = logging.getLogger("app.services.payment")
 
 def calculate_checkout_amount(item_total: Decimal) -> Decimal:
     """
-    Calculates checkout_amount = item_total / (1 - PAYMENT_GATEWAY_FEE_RATE),
-    rounded to 2 decimal places.
+    What the student pays: (item_total + PLATFORM_FEE_FLAT) / (1 - PAYMENT_GATEWAY_FEE_RATE),
+    rounded UP to the paisa, so the gateway's cut never comes out of the shop's item total.
+    The fee shown to the student is this minus item_total.
     """
     rate = Decimal(str(settings.PAYMENT_GATEWAY_FEE_RATE))
     factor = Decimal("1") - rate
     if factor <= Decimal("0"):
         raise ValueError("Invalid PAYMENT_GATEWAY_FEE_RATE: factor is zero or negative.")
-    checkout = item_total / factor
-    return round(checkout, 2)
+    flat = Decimal(str(settings.PLATFORM_FEE_FLAT))
+    if flat < 0:
+        raise ValueError("Invalid PLATFORM_FEE_FLAT: negative.")
+    checkout = (Decimal(item_total) + flat) / factor
+    return checkout.quantize(Decimal("0.01"), rounding=ROUND_CEILING)
+
 
 async def create_razorpay_payment_link(
     order_id: uuid.UUID,

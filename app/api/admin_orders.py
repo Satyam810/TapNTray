@@ -23,7 +23,7 @@ from sqlalchemy.orm import selectinload
 
 from app.admin import audit
 from app.api.deps import get_current_super_admin
-from app.bot import messages
+from app.bot import messages, templates
 from app.core.database import get_db
 from app.core.logging_utils import mask_phone
 from app.core.phone import phone_variants
@@ -171,7 +171,8 @@ async def refund_order(order_id: uuid.UUID, db: AsyncSession = Depends(get_db),
         order = await _order_or_404(db, order_id)
         try:
             await send_order_whatsapp(order, messages.refund_started(order_ref(order), outcome.amount,
-                                                                     outcome.razorpay_refund_id))
+                                                                     outcome.razorpay_refund_id),
+                                      templates.refund(order_ref(order), outcome.amount, outcome.razorpay_refund_id))
         except Exception as err:   # the refund went through; only the message failed
             logger.error(f"Refund {claim.id} processed but the student message failed: {err}")
     return {"status": outcome.status, "already_refunded": False, "amount": f"{outcome.amount:.2f}"}
@@ -218,7 +219,8 @@ async def retry_refund(refund_id: uuid.UUID, db: AsyncSession = Depends(get_db),
         order = await _order_or_404(db, outcome.order_id)
         try:
             await send_order_whatsapp(order, messages.refund_started(order_ref(order), outcome.amount,
-                                                                     outcome.razorpay_refund_id))
+                                                                     outcome.razorpay_refund_id),
+                                      templates.refund(order_ref(order), outcome.amount, outcome.razorpay_refund_id))
         except Exception as err:   # the refund went through; only the message failed
             logger.error(f"Refund {refund_id} processed but the student message failed: {err}")
     return {"status": outcome.status, "retried": True}

@@ -221,5 +221,5 @@ async def test_pizza_size_then_topping_then_checkout(bot, campus):
 
     assert out[0]["kind"] == "buttons"
     assert out[0]["text"] == ("Beta Pizza\n1× Margherita (Large) ₹150, 1× Olives ₹20\n"
-                              "Total ₹174.11 incl. ₹4.11 payment fee")
+                              "Total ₹174.11 incl. ₹4.11 fee")
     bot.check_snapshot()

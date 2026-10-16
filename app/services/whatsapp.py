@@ -1,10 +1,40 @@
 import logging
+from dataclasses import dataclass
+
 import httpx
 from typing import List, Dict
 from app.core.config import settings
 from app.core.logging_utils import mask_phone
+from app.services import whatsapp_window
 
 logger = logging.getLogger("app.services.whatsapp")
+
+# The only templates the app may send: UTILITY ones about an order the student placed
+# (docs/whatsapp-templates.md). Never marketing. Kind -> setting holding the Meta-approved name.
+UTILITY_TEMPLATES = {
+    "order_ready": "WHATSAPP_TEMPLATE_ORDER_READY",
+    "pickup_reminder": "WHATSAPP_TEMPLATE_PICKUP_REMINDER",
+    "refund_started": "WHATSAPP_TEMPLATE_REFUND_STARTED",
+    "refund_delayed": "WHATSAPP_TEMPLATE_REFUND_DELAYED",
+    "order_cancelled_by_shop": "WHATSAPP_TEMPLATE_ORDER_CANCELLED_BY_SHOP",
+}
+
+
+@dataclass(frozen=True)
+class Template:
+    """An approved utility template and its body parameters {{1}}, {{2}}, ... in order."""
+    kind: str
+    params: tuple[str, ...]
+
+    def __post_init__(self):
+        if self.kind not in UTILITY_TEMPLATES:
+            raise ValueError(f"Not an approved utility template: {self.kind}")
+        # Meta refuses parameters with new lines, tabs or more than 4 spaces in a row
+        object.__setattr__(self, "params", tuple(" ".join(str(p).split()) for p in self.params))
+
+    @property
+    def name(self) -> str:
+        return getattr(settings, UTILITY_TEMPLATES[self.kind])
 
 
 def _credentials_missing() -> bool:
@@ -16,15 +46,64 @@ def _credentials_missing() -> bool:
     )
 
 
-async def send_order_whatsapp(order, text: str) -> None:
+async def send_order_whatsapp(order, text: str, template: Template | None = None) -> None:
     """
-    Sends a WhatsApp text to the student who placed the order.
+    Sends a WhatsApp message to the student who placed the order. Inside the 24-hour window
+    (app/services/whatsapp_window.py) that is `text`; outside it, the approved `template`, or
+    nothing when the message has none (free text would be refused).
     Orders without a phone number are logged and skipped; there is no fallback number.
     """
     if not order.phone_number:
         logger.error(f"Order {order.id} has no phone number; skipping WhatsApp message.")
         return
-    await send_whatsapp_message(order.phone_number, text)
+    if await whatsapp_window.in_service_window(order.phone_number):
+        await send_whatsapp_message(order.phone_number, text)
+    elif template is not None:
+        await send_whatsapp_template(order.phone_number, template)
+    else:
+        logger.info(f"Order {order.id}: outside the 24-hour window and no template for this message; "
+                    f"not sent to {mask_phone(order.phone_number)}.")
+
+
+async def send_whatsapp_template(phone_number: str, template: Template) -> None:
+    """Sends an approved utility template (billed by Meta, so only outside the 24-hour window)."""
+    masked = mask_phone(phone_number)
+    logger.debug(f"Outgoing WhatsApp template {template.name} to {masked}: {template.params}")
+    clean_phone = phone_number.replace("+", "").replace(" ", "").replace("-", "").strip()
+
+    if _credentials_missing():
+        logger.warning(f"Meta WhatsApp credentials not configured. Mocking template to {masked}.")
+        return
+
+    url = f"https://graph.facebook.com/v20.0/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages"
+    headers = {
+        "Authorization": f"Bearer {settings.WHATSAPP_ACCESS_TOKEN}",
+        "Content-Type": "application/json"
+    }
+    payload = {
+        "messaging_product": "whatsapp",
+        "recipient_type": "individual",
+        "to": clean_phone,
+        "type": "template",
+        "template": {
+            "name": template.name,
+            "language": {"code": settings.WHATSAPP_TEMPLATE_LANGUAGE},
+            "components": [{
+                "type": "body",
+                "parameters": [{"type": "text", "text": p} for p in template.params],
+            }],
+        },
+    }
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(url, json=payload, headers=headers)
+            if resp.status_code not in (200, 201, 202):
+                logger.error(f"Meta API failed status {resp.status_code} sending template {template.name} "
+                             f"to {masked}: {resp.text}")
+            else:
+                logger.info(f"Sent WhatsApp template {template.name} to {masked}")
+    except Exception as e:
+        logger.error(f"Exception calling Meta API for template to {masked}: {e}", exc_info=True)
 
 
 async def send_whatsapp_message(phone_number: str, text: str) -> None:

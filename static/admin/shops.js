@@ -225,6 +225,10 @@ async function openEdit(shop) {
     hint: 'Payouts to this account stay off until Razorpay Route is enabled for the platform. Saving the id moves no money.',
   });
   account.input.spellcheck = false;
+  const trial = field('Trial ends on', {
+    value: shop.trial_ends_on || '', type: 'date',
+    hint: 'Last day of the free trial. Overview reminds you a week before. Leave empty for no trial.',
+  });
   let accepting = !!shop.is_accepting_orders;
   const acceptRow = h('div', { class: 'panel-row-inline' },
     h('div', { class: 'txt' }, h('strong', { text: 'Accepting orders' }), h('span', { text: 'Off stops new orders from this shop until it is turned on again.' })),
@@ -234,7 +238,7 @@ async function openEdit(shop) {
   const save = h('button', { type: 'submit', class: 'btn btn-primary', text: 'Save changes' });
   const cancel = h('button', { type: 'button', class: 'btn btn-secondary', text: 'Cancel' });
   const form = h('form', { class: 'sheet-form', novalidate: true },
-    name.el, sub.el, status.el, commission.el, account.el, acceptRow,
+    name.el, sub.el, status.el, commission.el, trial.el, account.el, acceptRow,
     h('section', { class: 'sheet-section', 'aria-labelledby': `hrs-${shop.id}` },
       h('div', { class: 'section-head' }, h('h3', { id: `hrs-${shop.id}`, text: 'Opening hours' }),
         h('button', { type: 'button', class: 'link-btn', onclick: () => openHours([shop.id]), text: 'Set hours for this shop' })),
@@ -263,6 +267,7 @@ async function openEdit(shop) {
     const oldC = hasCommission ? Number(shop.commission_percent) : null;
     if (c !== oldC) changes.commission_percent = c === null ? null : c.toFixed(2);
     if ((acc || null) !== (shop.razorpay_account_id || null)) changes.razorpay_account_id = acc || null;
+    if ((trial.input.value || null) !== (shop.trial_ends_on || null)) changes.trial_ends_on = trial.input.value || null;
     if (accepting !== !!shop.is_accepting_orders) changes.is_accepting_orders = accepting;
     if (!Object.keys(changes).length) { s.close(); return; }
 

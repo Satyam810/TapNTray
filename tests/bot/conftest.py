@@ -36,7 +36,7 @@ async def bot(client, db_engine, monkeypatch, request, fake_razorpay):
             message["section"] = section_title
         b.outbox.append(message)
 
-    async def fake_order_msg(order, text):
+    async def fake_order_msg(order, text, template=None):
         b.outbox.append({"to": order.phone_number, "kind": "order_message", "text": text})
 
     patch_everywhere(monkeypatch, whatsapp_module.send_whatsapp_message, fake_text)

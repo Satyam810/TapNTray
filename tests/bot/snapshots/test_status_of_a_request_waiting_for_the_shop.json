@@ -157,7 +157,7 @@
       {
         "to": "919876500001",
         "kind": "buttons",
-        "text": "Beta Pizza\n1× Farmhouse ₹200\nTotal ₹204.83 incl. ₹4.83 payment fee",
+        "text": "Beta Pizza\n1× Farmhouse ₹200\nTotal ₹204.84 incl. ₹4.84 fee",
         "buttons": [
           {
             "id": "when_asap",
@@ -211,7 +211,7 @@
       {
         "to": "919876500001",
         "kind": "text",
-        "text": "Order #1 accepted · Pickup 10:15–10:30 AM\nPay ₹204.83 within 2 min: https://rzp.io/i/fake1"
+        "text": "Order #1 accepted · Pickup 10:15–10:30 AM\nPay ₹204.84 within 2 min: https://rzp.io/i/fake1"
       }
     ]
   },
@@ -221,7 +221,7 @@
       {
         "to": "919876500001",
         "kind": "buttons",
-        "text": "Order #1 · Pay ₹204.83 within 2 min: https://rzp.io/i/fake1\nWhat would you like to do?",
+        "text": "Order #1 · Pay ₹204.84 within 2 min: https://rzp.io/i/fake1\nWhat would you like to do?",
         "buttons": [
           {
             "id": "browse",

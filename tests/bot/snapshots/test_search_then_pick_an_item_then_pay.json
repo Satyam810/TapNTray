@@ -112,7 +112,7 @@
       {
         "to": "919876500001",
         "kind": "buttons",
-        "text": "Alpha Cafe\n1× Coffee (Medium) ₹25\nTotal ₹25.60 incl. ₹0.60 payment fee",
+        "text": "Alpha Cafe\n1× Coffee (Medium) ₹25\nTotal ₹25.61 incl. ₹0.61 fee",
         "buttons": [
           {
             "id": "when_asap",
@@ -136,12 +136,12 @@
       {
         "to": "919876500001",
         "kind": "text",
-        "text": "Order #1 accepted · Pickup 10:15–10:30 AM\nPay ₹25.60 within 2 min: https://rzp.io/i/fake1"
+        "text": "Order #1 accepted · Pickup 10:15–10:30 AM\nPay ₹25.61 within 2 min: https://rzp.io/i/fake1"
       }
     ]
   },
   {
-    "in": "[Razorpay: paid Rs. 25.60]",
+    "in": "[Razorpay: paid Rs. 25.61]",
     "out": [
       {
         "to": "919876500001",
