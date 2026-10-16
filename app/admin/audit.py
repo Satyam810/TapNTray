@@ -6,7 +6,7 @@ Never pass a password or token in old/new.
 """
 import json
 import uuid
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timezone
 from decimal import Decimal
 from enum import Enum
 
@@ -55,6 +55,8 @@ def record(db: AsyncSession, admin: AdminUser | None, action: str, *, entity_typ
         shop_id=shop_id,
         old_value=as_json(old),
         new_value=as_json(new),
+        # Microseconds, so two changes in the same second keep their order in the viewer
+        created_at=datetime.now(timezone.utc),
     )
     db.add(row)
     return row
