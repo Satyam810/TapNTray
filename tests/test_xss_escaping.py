@@ -28,21 +28,28 @@ def _esc_function(html_text: str) -> str:
     return match.group(0)
 
 
-def test_dashboard_and_admin_escape_helper_covers_quotes():
-    for name in ("dashboard.html", "admin.html"):
-        helper = _esc_function((STATIC / name).read_text(encoding="utf-8"))
-        for needle in ("&amp;", "&lt;", "&gt;", "&quot;", "&#39;"):
-            assert needle in helper, f"{name} escHtml does not produce {needle}"
+def test_admin_escape_helper_covers_quotes():
+    helper = _esc_function((STATIC / "admin.html").read_text(encoding="utf-8"))
+    for needle in ("&amp;", "&lt;", "&gt;", "&quot;", "&#39;"):
+        assert needle in helper, f"admin.html escHtml does not produce {needle}"
 
 
-def test_dashboard_audit_rows_escape_server_values():
-    page = (STATIC / "dashboard.html").read_text(encoding="utf-8")
+DASHBOARD_FILES = [STATIC / "dashboard.html", *sorted((STATIC / "dashboard").glob("*.js"))]
+HTML_SINKS = re.compile(r"\.innerHTML|\.outerHTML|insertAdjacentHTML|document\.write|createContextualFragment")
 
-    for expr in ("escHtml(itemsText)", "escHtml(log.order_ref)", "escHtml(log.action)",
-                 "escHtml(log.staff_username)", "escHtml(item.name.toLowerCase())"):
-        assert expr in page
-    assert 'title="${itemsText}"' not in page
-    assert ">${itemsText}<" not in page
+
+def test_vendor_dashboard_never_parses_strings_as_html():
+    """The dashboard builds every node with createElement/textContent (static/dashboard/ui.js h())."""
+    assert len(DASHBOARD_FILES) > 5
+    for path in DASHBOARD_FILES:
+        text = path.read_text(encoding="utf-8")
+        assert not HTML_SINKS.search(text), f"{path.name} writes HTML from a string"
+
+
+def test_dashboard_helper_sets_text_not_markup():
+    ui = (STATIC / "dashboard" / "ui.js").read_text(encoding="utf-8")
+    assert "el.textContent = value" in ui
+    assert "document.createTextNode(String(child))" in ui
 
 
 def test_admin_staff_reset_button_does_not_inline_username_into_js():

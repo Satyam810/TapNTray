@@ -19,7 +19,7 @@ Light is the default; dark comes from `prefers-color-scheme` (or Settings → Th
 | `--line-strong` | `#CFCBC4` | `#45413B` | input borders, dividers that must show |
 | `--text` | `#1E1C19` | `#EDEAE5` | body, numbers |
 | `--text-2` | `#5F5A53` | `#ABA59C` | secondary |
-| `--text-3` | `#857F76` | `#827C73` | hints, counters (≥4.5:1 on `--bg` for 14px+ only where used) |
+| `--text-3` | `#6F6A62` | `#938D84` | hints, counters (4.5:1 on `--bg` and `--surface`) |
 | `--accent` | `#2A47C7` | `#7C93F2` | primary buttons, active tab, focus ring, "New" |
 | `--accent-ink` | `#FFFFFF` | `#0F1530` | text on accent |
 | `--accent-soft` | `#E7EBFA` | `#232B4D` | active nav background, selected rows |
