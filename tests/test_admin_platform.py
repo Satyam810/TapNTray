@@ -136,3 +136,18 @@ async def test_bot_tells_students_ordering_is_paused(db_session, factory):
     await db_session.commit()
 
     assert await shop_unavailable(db_session, shop) == messages.ORDERING_PAUSED
+
+
+async def test_shop_list_shows_default_commission_and_overview_lists_shops_without_login(
+        client, factory, admin_h, monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "PLATFORM_COMMISSION_PERCENT", 5.0)
+    staffed = await factory.shop("Staffed")
+    await factory.staff(staffed)
+    await factory.shop("Nobody")
+
+    shops = {s["name"]: s for s in (await client.get("/admin/shops", headers=admin_h)).json()}
+    overview = (await client.get("/admin/overview", headers=admin_h)).json()
+
+    assert (shops["Nobody"]["commission_effective"], shops["Nobody"]["commission_is_default"]) == ("5.00", True)
+    assert [s["name"] for s in overview["shops_without_login"]] == ["Nobody"]

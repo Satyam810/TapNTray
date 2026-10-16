@@ -290,3 +290,19 @@ th[aria-sort="ascending"] .th-sort, th[aria-sort="descending"] .th-sort { color:
 .panel-row-inline .txt .status { font: var(--t-body); font-weight: 600; }
 .panel-row-inline .txt .status[data-s="ready"] { color: var(--ready); }
 .panel-row-inline .txt .status[data-s="late"] { color: var(--late); }
+
+/* Overview: failed refunds, one line that opens to a row per refund with its actions */
+.need-toggle { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.need-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.refund-rows { border-top: 1px solid var(--line); background: var(--bg); }
+.refund-rows[hidden] { display: none; }
+.refund-row { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); }
+.refund-row + .refund-row { border-top: 1px solid var(--line); }
+.refund-row .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.refund-row strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) {
+  .refund-row { flex-direction: column; align-items: stretch; }
+  .refund-row .row-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+  .refund-row .row-actions .btn { min-height: var(--tap); }
+}
+.admin-menu-editor { display: grid; gap: var(--s4); min-width: 0; }

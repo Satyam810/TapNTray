@@ -24,6 +24,7 @@ from app.admin import audit
 from app.api.deps import get_current_super_admin
 from app.api.shop_reports import PAID_STATUSES
 from app.api.shop_settings import _view as settings_view, _whole_minute
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.events import manager
 from app.models import AdminUser, Area, Order, OrderItem, Shop, ShopOpeningHours, Staff, SubArea
@@ -171,6 +172,7 @@ async def _shop_rows(db: AsyncSession, shop_ids: list[uuid.UUID] | None = None) 
         .join(OrderItem, OrderItem.order_id == Order.id)
         .where(Order.shop_id.in_(ids), Order.status.in_(PAID_STATUSES), Order.created_at >= since)
         .group_by(Order.shop_id))).all()}
+    default = Decimal(str(settings.PLATFORM_COMMISSION_PERCENT))
     out = []
     for shop, sub_name, area_name in rows:
         n, total = sales.get(shop.id, (0, 0))
@@ -182,6 +184,9 @@ async def _shop_rows(db: AsyncSession, shop_ids: list[uuid.UUID] | None = None) 
             "sub_area_name": sub_name,
             "area_name": area_name,
             "commission_percent": f"{shop.commission_percent:.2f}" if shop.commission_percent is not None else None,
+            # What the shop really pays: its own value, or the platform default
+            "commission_effective": f"{shop.commission_percent if shop.commission_percent is not None else default:.2f}",
+            "commission_is_default": shop.commission_percent is None,
             "razorpay_account_id": shop.razorpay_account_id,
             "is_accepting_orders": shop.is_accepting_orders,
             "hours_configured": shop.id in with_hours,

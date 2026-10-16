@@ -99,6 +99,7 @@ async def overview(db: AsyncSession = Depends(get_db), admin: AdminUser = Depend
     paid = await _paid_orders(db, start, end)
     shops = (await db.execute(select(Shop).order_by(Shop.name))).scalars().all()
     with_hours = set((await db.execute(select(distinct(ShopOpeningHours.shop_id)))).scalars())
+    with_login = set((await db.execute(select(distinct(Staff.shop_id)).where(Staff.is_active.is_(True)))).scalars())
     stuck = (await db.execute(
         select(PaymentRefund, Order.order_number, Shop.name)
         .join(Order, Order.id == PaymentRefund.order_id).join(Shop, Shop.id == Order.shop_id)
@@ -114,9 +115,11 @@ async def overview(db: AsyncSession = Depends(get_db), admin: AdminUser = Depend
         "hours_not_set": [{"id": str(s.id), "name": s.name} for s in shops
                           if s.id not in with_hours and s.status != "hidden"],
         "refunds_needing_attention": [
-            {"order_id": str(r.order_id), "order_number": number, "shop_name": shop_name,
+            {"id": str(r.id), "order_id": str(r.order_id), "order_number": number, "shop_name": shop_name,
              "amount": f"{r.amount:.2f}", "status": r.status, "last_error": r.last_error}
             for r, number, shop_name in stuck],
+        "shops_without_login": [{"id": str(s.id), "name": s.name} for s in shops
+                                if s.id not in with_login and s.status != "hidden"],
         "ordering_paused": await ordering_paused(db),
         "flagged_items": await _flagged(db, [s for s in shops if s.status != "hidden"]),
     }

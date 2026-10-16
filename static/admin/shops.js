@@ -5,6 +5,9 @@ import { h, icon, clear, money, plural, hhmm12, sheet, field, toggleSwitch, toas
 import { viewHead, dataTable, dot, searchBox, filterSelect, loadingRows, int, WEEKDAYS } from './util.js';
 import { getShops, getAreas, forgetShops } from './store.js';
 
+/** "7.50" -> "7.5%", "5.00" -> "5%" */
+const pct = v => `${Number(v)}%`;
+
 const STATUS = {
   onboarded: { label: 'Onboarded', tone: 'ready', help: 'Everyone sees it in WhatsApp and can order.' },
   demo: { label: 'Demo', tone: 'preparing', help: 'Only the demo test phones see it. Use this while setting up.' },
@@ -19,7 +22,7 @@ let hostEl = null;
 
 export async function render(host, params = {}) {
   hostEl = host;
-  if (params.filter && ['all', 'onboarded', 'demo', 'hidden', 'nohours'].includes(params.filter)) state.filter = params.filter;
+  if (params.filter && ['all', 'onboarded', 'demo', 'hidden', 'nohours', 'nologin'].includes(params.filter)) state.filter = params.filter;
   state.selected.clear();
   const search = searchBox('Search shops', state.query, v => { state.query = v; applyFilter(); }, 'Search by shop or area');
   const filter = filterSelect('Show', [
@@ -28,6 +31,7 @@ export async function render(host, params = {}) {
     { value: 'demo', label: 'Demo' },
     { value: 'hidden', label: 'Hidden' },
     { value: 'nohours', label: 'Hours not set' },
+    { value: 'nologin', label: 'No login' },
   ], state.filter, v => { state.filter = v; applyFilter(); });
   const addBtn = h('button', { type: 'button', class: 'btn btn-primary', onclick: openCreate }, icon('plus'), h('span', { text: 'Add shop' }));
   const count = h('p', { class: 'tb-count', 'aria-live': 'polite' });
@@ -37,7 +41,8 @@ export async function render(host, params = {}) {
     columns: [
       { key: 'name', label: 'Shop', primary: true, render: s => h('span', { class: 'cell-main' },
         h('strong', { text: s.name }),
-        s.hours_configured === false ? dot('preparing', 'Hours not set') : null) },
+        s.hours_configured === false ? dot('preparing', 'Hours not set') : null,
+        Number(s.staff_count) === 0 && s.status !== 'hidden' ? dot('preparing', 'No login') : null) },
       // Sub-area first, the area under it: two short lines keep the table inside a 1280px screen
       { key: 'area', label: 'Area', value: s => [s.area_name, s.sub_area_name].filter(Boolean).join(' · '),
         render: s => h('span', { class: 'cell-main' }, s.sub_area_name || 'Unassigned',
@@ -46,8 +51,11 @@ export async function render(host, params = {}) {
       { key: 'status', label: 'Status', value: s => s.status, render: s => h('span', { class: 'cell-main' },
         dot(STATUS[s.status]?.tone || 'off', STATUS[s.status]?.label || s.status || 'Unknown'),
         s.is_accepting_orders === false ? dot('off', 'Not taking orders') : null) },
-      { key: 'commission_percent', label: 'Commission', num: true, value: s => (s.commission_percent === null || s.commission_percent === undefined ? null : Number(s.commission_percent)),
-        render: s => (s.commission_percent === null || s.commission_percent === undefined ? h('span', { class: 'muted', text: 'Default' }) : `${Number(s.commission_percent).toFixed(2)}%`) },
+      // What the shop really pays; "(default)" when it follows the platform setting
+      { key: 'commission_effective', label: 'Commission', num: true, value: s => Number(s.commission_effective ?? s.commission_percent ?? 0),
+        render: s => (s.commission_is_default
+          ? h('span', { class: 'muted', text: `${pct(s.commission_effective)} (default)` })
+          : pct(s.commission_percent)) },
       { key: 'staff_count', label: 'Logins', num: true, value: s => Number(s.staff_count ?? 0), render: s => int(s.staff_count) },
       { key: 'orders_30d', label: '30-day orders', num: true, value: s => Number(s.orders_30d ?? 0), render: s => int(s.orders_30d) },
       { key: 'revenue_30d', label: '30-day revenue', num: true, value: s => Number(s.revenue_30d ?? 0), render: s => money(s.revenue_30d) },
@@ -88,7 +96,9 @@ function applyFilter() {
   if (!table) return;
   const q = state.query.trim().toLowerCase();
   const rows = state.shops.filter(s => {
-    if (state.filter === 'nohours' ? s.hours_configured !== false : state.filter !== 'all' && s.status !== state.filter) return false;
+    if (state.filter === 'nohours') { if (s.hours_configured !== false) return false; }
+    else if (state.filter === 'nologin') { if (Number(s.staff_count) !== 0 || s.status === 'hidden') return false; }
+    else if (state.filter !== 'all' && s.status !== state.filter) return false;
     if (!q) return true;
     return [s.name, s.area_name, s.sub_area_name].some(v => String(v || '').toLowerCase().includes(q));
   });
