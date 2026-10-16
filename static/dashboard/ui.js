@@ -64,6 +64,14 @@ export function money(value) {
   return Number.isInteger(n) ? inr.format(n) : inrPaise.format(n);   // ₹80, ₹27.50
 }
 
+/** The number in a price someone typed: "₹1,250", "25", "27.5" -> 1250, 25, 27.5 (NaN if none). */
+export function parseMoney(text) {
+  const clean = String(text ?? '').replace(/[^\d.-]/g, '');
+  return clean ? Number(clean) : NaN;
+}
+
+export const samePrice = (a, b) => Math.round(Number(a) * 100) === Math.round(Number(b) * 100);
+
 /** "3:05 PM" */
 export function clockTime(date) {
   return clock.format(toDate(date));

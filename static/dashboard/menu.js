@@ -1,7 +1,7 @@
 // Menu: items (search, filter, edit, stock, bulk), categories (rename, reorder, hide), menu check, history.
 import { api, del, patch, post, put } from './api.js';
 import {
-  busy, clear, clockTime, dayLabel, emptyState, errorState, field, h, icon, isDesktop, money, plural, segmented,
+  busy, clear, clockTime, dayLabel, emptyState, errorState, field, h, icon, isDesktop, money, parseMoney, plural, samePrice, segmented,
   selectField, sheet, skeleton, toDate, toast, toastError, toggleSwitch,
 } from './ui.js';
 
@@ -138,7 +138,7 @@ function renderList() {
       class: 'check', type: 'checkbox', checked: allSelected, 'aria-label': 'Select all shown items',
       onchange: e => { items.forEach(i => e.target.checked ? state.selected.add(i.id) : state.selected.delete(i.id)); renderList(); },
     })),
-    h('span', { text: 'Item' }), h('span', { text: 'Category' }), h('span', { class: 'r', text: 'Price (₹)' }),
+    h('span', { text: 'Item' }), h('span', { text: 'Category' }), h('span', { class: 'r', text: 'Price' }),
     h('span', { text: 'Stock' }), h('span', { class: 'r', text: 'Active' }));
   clear(parts.list, h('div', { class: 'items' }, head, items.map(i => itemRow(i, selecting))));
   renderSelbar();
@@ -146,10 +146,14 @@ function renderList() {
 
 function itemRow(i, selecting) {
   const sel = state.selected.has(i.id);
-  const meta = [i.variant, i.display_name && i.display_name !== i.name ? `Shown as "${i.display_name}"` : null, !isDesktop() ? catName(i.category_id) : null].filter(Boolean);
+  const meta = [i.variant, i.display_name && i.display_name !== i.name ? `Shown as "${i.display_name}"` : null].filter(Boolean);
+  const stockBadge = cls => i.in_stock
+    ? h('span', { class: `badge badge-ok ${cls}` }, h('span', { class: 'dot', 'aria-hidden': 'true' }), 'In stock')
+    : h('span', { class: `badge badge-warn ${cls}` }, icon('clock', 'ico-sm'), i.stock_label);
   const price = h('input', {
-    class: 'input item-price-input', value: Number(i.current_price).toFixed(2), inputmode: 'decimal', 'aria-label': `Price of ${shown(i)}`,
-    onkeydown: e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = Number(i.current_price).toFixed(2); e.target.blur(); } },
+    class: 'input item-price-input', value: money(i.current_price), inputmode: 'decimal', 'aria-label': `Price of ${shown(i)}`,
+    onkeydown: e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = money(i.current_price); e.target.blur(); } },
+    onfocus: e => e.target.select(),
     onchange: e => savePrice(i, e.target),
   });
   return h('div', { class: 'item', role: 'row', dataset: { ...(sel ? { selected: '' } : {}), ...(!i.is_active ? { inactive: '' } : {}) } },
@@ -166,18 +170,24 @@ function itemRow(i, selecting) {
     })) : h('span', { style: 'width:12px' }),
     h('button', { class: 'item-name', type: 'button', onclick: () => editItem(i), 'aria-label': `Edit ${i.name}` },
       h('strong', { text: i.name }),
-      h('span', {}, meta.join(' · '),
+      h('span', {},
+        h('span', { class: 'm-only', text: [...meta, catName(i.category_id)].join(' · ') }),
+        meta.length ? h('span', { class: 'd-only', text: meta.join(' · ') }) : null,
         !i.is_active ? h('span', { class: 'badge', text: 'Inactive' }) : null,
-        !i.in_stock && !isDesktop() ? h('span', { class: 'badge badge-warn' }, icon('clock', 'ico-sm'), i.stock_label) : null)),
+        !i.in_stock ? stockBadge('m-only') : null)),
     h('span', { class: 'item-cat', text: catName(i.category_id) }),
     price,
     h('div', { class: 'item-side' },
       h('span', { class: 'item-price', text: money(i.current_price) }),
       h('button', {
-        class: 'item-stock', type: 'button', dataset: i.in_stock ? {} : { out: '' },
-        'aria-label': i.in_stock ? `${shown(i)} is in stock. Mark out of stock` : `${shown(i)}: ${i.stock_label}. Mark in stock`,
+        class: `btn ${i.in_stock ? 'btn-ghost' : 'btn-secondary'} btn-xs m-only`, type: 'button',
+        'aria-label': i.in_stock ? `Mark ${shown(i)} out of stock` : `Mark ${shown(i)} in stock`,
         onclick: () => i.in_stock ? stockSheet([i]) : setStock([i], 'in_stock'),
-      }, i.in_stock ? 'In stock' : (isDesktop() ? h('span', { class: 'badge badge-warn' }, icon('clock', 'ico-sm'), i.stock_label) : 'Mark in stock'))),
+      }, i.in_stock ? 'Mark out of stock' : 'Mark in stock')),
+    h('div', { class: 'item-stockcell' }, h('button', {
+      class: 'stock-btn', type: 'button', onclick: () => stockSheet([i]),
+      'aria-label': i.in_stock ? `${shown(i)} is in stock. Change stock` : `${shown(i)}: ${i.stock_label}. Change stock`,
+    }, stockBadge(''))),
     h('div', { class: 'item-active' }, toggleSwitch(i.is_active, `${shown(i)} active`, on => setActive(i, on), { hideLabel: true })));
 }
 
@@ -198,16 +208,17 @@ function replaceItems(updated) {
 }
 
 async function savePrice(item, input) {
-  const value = Number(input.value);
-  if (!(value > 0)) { input.value = Number(item.current_price).toFixed(2); toast('Price must be more than ₹0.', { kind: 'error' }); return; }
-  if (value.toFixed(2) === Number(item.current_price).toFixed(2)) return;
+  const value = parseMoney(input.value);
+  if (!(value > 0)) { input.value = money(item.current_price); toast('Price must be more than ₹0.', { kind: 'error' }); return; }
+  input.value = money(value);
+  if (samePrice(value, item.current_price)) return;
   try {
     const updated = await put(`/menu/${item.id}`, { current_price: value.toFixed(2) });
     replaceItems([updated]);
     toast(`${shown(item)} is now ${money(updated.current_price)}`);
     await refreshCheck();
   } catch (err) {
-    input.value = Number(item.current_price).toFixed(2);
+    input.value = money(item.current_price);
     toastError(err);
   }
 }
@@ -319,7 +330,7 @@ function editItem(item, { focus } = {}) {
   const short = field('Short name for WhatsApp', { value: item?.display_name, max: SHORT_MAX, autocomplete: 'off',
     hint: 'WhatsApp lists show 24 characters. Leave empty to use the name.' });
   const variant = field('Variant', { value: item?.variant, placeholder: 'e.g. Half, Large', autocomplete: 'off' });
-  const price = field('Price (₹)', { value: item ? Number(item.current_price).toFixed(2) : '', inputmode: 'decimal', required: true });
+  const price = field('Price', { value: item ? money(item.current_price) : '', placeholder: '₹0', inputmode: 'decimal', required: true });
   const cat = selectField('Category', [{ value: '', label: 'No category' }, ...state.categories.map(c => ({ value: c.id, label: c.name }))], item?.category_id || '');
   const longHint = h('p', { class: 'hint' });
   const syncLong = () => {
@@ -343,7 +354,7 @@ function editItem(item, { focus } = {}) {
 
   async function submit() {
     [name, price, short].forEach(f => f.setError(''));
-    const p = Number(price.input.value);
+    const p = parseMoney(price.input.value);
     let bad = false;
     if (!name.input.value.trim()) { name.setError('Enter a name.'); bad = true; }
     if (!(p > 0)) { price.setError('Enter a price more than ₹0.'); bad = true; }

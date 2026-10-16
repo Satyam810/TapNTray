@@ -1,6 +1,6 @@
 // Settings: opening hours with breaks, prep time, slot length, pickup instructions, theme, sign out.
 import { api, put } from './api.js';
-import { busy, clear, emptyState, errorState, field, h, icon, segmented, skeleton, toast } from './ui.js';
+import { busy, clear, errorState, field, h, icon, segmented, skeleton, toast } from './ui.js';
 import { signOut } from './app.js';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -36,10 +36,20 @@ async function load() {
   }
 }
 
+const DEFAULT_RANGE = { opens: '09:00', closes: '18:00' };
+const sameRanges = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const openDaysOf = hours => hours.map((r, d) => (r.length ? d : null)).filter(d => d !== null);
+
 function toForm(data) {
   const hours = DAYS.map(() => []);
   for (const r of data.opening_hours) hours[r.weekday].push({ opens: r.opens_at, closes: r.closes_at });
+  const open = openDaysOf(hours);
+  const template = open.length ? hours[open[0]] : [DEFAULT_RANGE];
   return {
+    // "same": one set of ranges for every open day; "per-day": a set per weekday. Both save the same payload.
+    mode: open.every(d => sameRanges(hours[d], template)) ? 'same' : 'per-day',
+    template: structuredClone(template),
+    openDays: open,
     hours,
     slot: data.slot_length_minutes,
     prep: data.prep_lead_minutes,
@@ -49,20 +59,43 @@ function toForm(data) {
   };
 }
 
-const isDirty = () => !!form && JSON.stringify({ ...form, configured: 0 }) !== JSON.stringify({ ...saved, configured: 0 });
+/** The hours that get saved, per weekday, whichever editor is showing. */
+function effectiveHours(f) {
+  if (f.mode === 'per-day') return f.hours;
+  return DAYS.map((_, d) => (f.openDays.includes(d) ? f.template.map(r => ({ ...r })) : []));
+}
+
+function payload(f) {
+  return {
+    slot_length_minutes: f.slot,
+    prep_lead_minutes: f.prep,
+    pickup_instructions: f.instructions.trim() || null,
+    opening_hours: effectiveHours(f).flatMap((ranges, weekday) =>
+      [...ranges].sort((a, b) => a.opens.localeCompare(b.opens)).map(r => ({ weekday, opens_at: r.opens, closes_at: r.closes }))),
+    capacity_rules: f.rules,
+  };
+}
+
+const isDirty = () => !!form && JSON.stringify(payload(form)) !== JSON.stringify(payload(saved));
+
+function rangeProblem(ranges) {
+  for (const r of ranges) {
+    if (!r.opens || !r.closes) return 'Fill in both times.';
+    if (r.closes <= r.opens) return 'Closing time must be after opening time.';
+  }
+  const sorted = [...ranges].sort((a, b) => a.opens.localeCompare(b.opens));
+  for (let i = 1; i < sorted.length; i++) if (sorted[i].opens < sorted[i - 1].closes) return 'These times overlap.';
+  return null;
+}
 
 function validate() {
   errors = {};
-  form.hours.forEach((ranges, day) => {
-    const sorted = [...ranges].sort((a, b) => a.opens.localeCompare(b.opens));
-    for (const r of ranges) {
-      if (!r.opens || !r.closes) errors[day] = 'Fill in both times.';
-      else if (r.closes <= r.opens) errors[day] = 'Closing time must be after opening time.';
-    }
-    for (let i = 1; i < sorted.length && !errors[day]; i++) {
-      if (sorted[i].opens < sorted[i - 1].closes) errors[day] = 'These times overlap.';
-    }
-  });
+  if (form.mode === 'same') {
+    if (form.openDays.length && !form.template.length) errors.same = 'Add the hours you are open.';
+    else if (form.openDays.length && rangeProblem(form.template)) errors.same = rangeProblem(form.template);
+  } else {
+    form.hours.forEach((ranges, day) => { const problem = rangeProblem(ranges); if (problem) errors[day] = problem; });
+  }
   return !Object.keys(errors).length;
 }
 
@@ -72,62 +105,100 @@ function changed() {
 }
 
 function render() {
-  const anyHours = form.hours.some(r => r.length);
   clear(parts.body,
     !saved.configured ? h('div', { class: 'banner banner-warn', role: 'status' }, icon('clock'),
       h('p', { class: 'grow', text: 'Your shop is closed online until you set opening hours.' })) : null,
-    hoursSection(anyHours),
+    hoursSection(),
     ordersSection(),
     displaySection());
   renderSavebar();
 }
 
-function hoursSection(anyHours) {
-  const days = form.hours.map((ranges, day) => dayRow(ranges, day));
-  return h('section', {},
-    h('div', { class: 'section-head' }, h('h3', { text: 'Opening hours' }),
-      h('span', { class: 'meta', text: 'Add a second range for a break' })),
-    anyHours ? null : h('div', { style: 'margin-bottom:12px' }, emptyState('No hours yet', 'Set Monday, then copy it to every day.')),
-    h('div', { class: 'panel' }, days));
+function setMode(perDay) {
+  if (perDay) {
+    form.hours = effectiveHours(form);
+    form.mode = 'per-day';
+  } else {
+    const open = openDaysOf(form.hours);
+    const differ = open.some(d => !sameRanges(form.hours[d], form.hours[open[0]]));
+    if (open.length) form.template = structuredClone(form.hours[open[0]]);
+    form.openDays = open;
+    form.mode = 'same';
+    if (differ) toast(`Every open day now has ${DAYS[open[0]]}'s hours. Save to keep it.`);
+  }
+  changed();
+  render();
 }
 
-function dayRow(ranges, day) {
+function hoursSection() {
+  const perDay = form.mode === 'per-day';
+  const input = h('input', { type: 'checkbox', checked: perDay, role: 'switch', 'aria-label': 'Different hours per day',
+    onchange: () => setMode(input.checked) });
+  const toggle = h('div', { class: 'panel-row panel-row-inline' },
+    h('div', { class: 'txt' }, h('strong', { text: 'Different hours per day' }),
+      h('span', { text: perDay ? 'Each day has its own hours.' : 'Off: every open day has the same hours.' })),
+    h('label', { class: 'switch' }, input, h('span', { class: 'switch-track' })));
+  const body = perDay
+    ? form.hours.map((ranges, day) => h('div', { class: 'day', dataset: { day } },
+      h('span', { class: 'day-name' }, h('span', { 'aria-hidden': 'true', text: SHORT[day] }), h('span', { class: 'sr-only', text: DAYS[day] })),
+      rangesEditor(ranges, String(day), DAYS[day], true)))
+    : [
+      h('div', { class: 'panel-row' },
+        h('span', { class: 'label', id: 'open-days', text: 'Open on' }),
+        h('div', { class: 'daypicks', role: 'group', 'aria-labelledby': 'open-days' }, DAYS.map((name, d) => h('button', {
+          class: 'daypick', type: 'button', 'aria-pressed': String(form.openDays.includes(d)), 'aria-label': name, text: SHORT[d],
+          onclick: e => {
+            form.openDays = form.openDays.includes(d) ? form.openDays.filter(x => x !== d) : [...form.openDays, d].sort();
+            e.currentTarget.setAttribute('aria-pressed', String(form.openDays.includes(d)));
+            changed();
+            refreshError('same');
+          },
+        })))),
+      h('div', { class: 'panel-row', dataset: { day: 'same' } },
+        h('span', { class: 'label', text: 'Hours' }),
+        rangesEditor(form.template, 'same', 'Every open day', false)),
+    ];
+  return h('section', {},
+    h('div', { class: 'section-head' }, h('h3', { text: 'Opening hours' }),
+      h('span', { class: 'meta', text: 'Add a break to close for lunch' })),
+    h('div', { class: 'panel' }, toggle, body));
+}
+
+function rangesEditor(ranges, key, label, perDay) {
   const rangeEls = ranges.map((r, idx) => {
-    const opens = h('input', { class: 'input', type: 'time', value: r.opens, 'aria-label': `${DAYS[day]} opens`, step: 300,
-      onchange: e => { r.opens = e.target.value; changed(); refreshError(day); } });
-    const closes = h('input', { class: 'input', type: 'time', value: r.closes, 'aria-label': `${DAYS[day]} closes`, step: 300,
-      onchange: e => { r.closes = e.target.value; changed(); refreshError(day); } });
+    const opens = h('input', { class: 'input', type: 'time', value: r.opens, 'aria-label': `${label} opens`, step: 300,
+      onchange: e => { r.opens = e.target.value; changed(); refreshError(key); } });
+    const closes = h('input', { class: 'input', type: 'time', value: r.closes, 'aria-label': `${label} closes`, step: 300,
+      onchange: e => { r.closes = e.target.value; changed(); refreshError(key); } });
     return h('div', { class: 'range' }, opens, h('span', { class: 'to', text: 'to' }), closes,
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': `Remove ${DAYS[day]} ${r.opens}–${r.closes}`,
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': `Remove ${label} ${r.opens}–${r.closes}`,
         onclick: () => { ranges.splice(idx, 1); changed(); render(); } }, icon('x')));
   });
   const add = h('button', { class: 'link-btn', type: 'button', onclick: () => {
     const last = ranges[ranges.length - 1];
-    ranges.push(last ? { opens: bump(last.closes, 60), closes: bump(last.closes, 240) } : { opens: '09:00', closes: '18:00' });
+    ranges.push(last ? { opens: bump(last.closes, 60), closes: bump(last.closes, 240) } : { ...DEFAULT_RANGE });
     changed();
     render();
-    root.querySelector(`[data-day="${day}"] .range:last-child input`)?.focus();
-  } }, ranges.length ? 'Add break' : 'Set hours');
-  const copy = ranges.length ? h('button', { class: 'link-btn', type: 'button', onclick: () => {
+    root.querySelector(`[data-day="${key}"] .range:last-child input`)?.focus();
+  } }, ranges.length ? 'Add break' : perDay ? 'Set hours' : 'Add hours');
+  const copy = perDay && ranges.length ? h('button', { class: 'link-btn', type: 'button', onclick: () => {
     form.hours = form.hours.map(() => ranges.map(r => ({ ...r })));
     changed();
     render();
-    toast(`Copied ${DAYS[day]} to every day. Save to keep it.`);
-  } }, h('span', { text: 'Copy to all days' })) : null;
-  const error = h('p', { class: 'error-text', role: 'alert', text: errors[day] || '', hidden: !errors[day] });
-  return h('div', { class: 'day', dataset: { day } },
-    h('span', { class: 'day-name' }, h('span', { 'aria-hidden': 'true', text: SHORT[day] }), h('span', { class: 'sr-only', text: DAYS[day] })),
-    h('div', { class: 'ranges' },
-      ranges.length ? rangeEls : h('span', { class: 'day-closed', text: 'Closed' }),
-      error,
-      h('div', { class: 'day-actions' }, add, copy)));
+    toast(`Copied ${label} to every day. Save to keep it.`);
+  } }, 'Copy to all days') : null;
+  const error = h('p', { class: 'error-text', role: 'alert', text: errors[key] || '', hidden: !errors[key] });
+  return h('div', { class: 'ranges' },
+    ranges.length ? rangeEls : h('span', { class: 'day-closed', text: 'Closed' }),
+    error,
+    h('div', { class: 'day-actions' }, add, copy));
 }
 
-function refreshError(day) {
-  const el = root.querySelector(`[data-day="${day}"] .error-text`);
+function refreshError(key) {
+  const el = root.querySelector(`[data-day="${key}"] .error-text`);
   if (!el) return;
-  el.textContent = errors[day] || '';
-  el.hidden = !errors[day];
+  el.textContent = errors[key] || '';
+  el.hidden = !errors[key];
 }
 
 /** "HH:MM" plus minutes, capped at 23:55 */
@@ -190,13 +261,7 @@ function renderSavebar() {
 
 async function saveAll() {
   if (!validate()) { render(); return; }
-  const body = {
-    slot_length_minutes: form.slot,
-    prep_lead_minutes: form.prep,
-    pickup_instructions: form.instructions.trim() || null,
-    opening_hours: form.hours.flatMap((ranges, weekday) => ranges.map(r => ({ weekday, opens_at: r.opens, closes_at: r.closes }))),
-    capacity_rules: form.rules,
-  };
+  const body = payload(form);
   try {
     saved = toForm(await put('/shop/settings', body));
     form = structuredClone(saved);

@@ -596,3 +596,51 @@ kbd {
 .ctl-value { white-space: nowrap; }
 .board-title { display: none; }
 @media (min-width: 1024px) { .board-title { display: block; font: var(--t-head); margin-right: auto; } }
+
+/* ── Polish pass (PR #4 review) ── */
+.d-only { display: none; }
+@media (min-width: 1024px) { .m-only { display: none !important; } .d-only { display: inline; } }
+.btn-xs { min-height: var(--tap); padding: 0 var(--s3); font: var(--t-small); font-weight: 600; }
+.item-side .btn-xs { margin-top: 2px; }
+.item-side { gap: 0; }
+.badge .dot { width: 6px; height: 6px; border-radius: 999px; background: var(--ready); }
+.badge-ok { background: transparent; border: 1px solid var(--line); color: var(--text-2); }
+.item-stockcell { display: none; }
+.stock-btn { border: 0; background: none; padding: 0; min-height: var(--tap); display: inline-flex; align-items: center; border-radius: 6px; }
+.stock-btn:hover .badge { border-color: var(--line-strong); color: var(--text); }
+.stock-btn:hover .badge-warn { background: var(--prep-soft); filter: brightness(.97); }
+.item-stock { display: none; }
+@media (min-width: 1024px) { .item-stockcell { display: flex; align-items: center; } }
+/* Switches are neutral: the accent is kept for primary buttons */
+.switch input:checked + .switch-track { background: var(--text-2); }
+.switch-track { width: 32px; height: 20px; }
+.switch-track::after { top: 3px; left: 3px; width: 14px; height: 14px; }
+.switch input:checked + .switch-track::after { transform: translateX(12px); }
+/* Orders header find (desktop) */
+.top-find { flex: 0 0 220px; }
+.top-find .input { min-height: 36px; }
+@media (min-width: 1024px) { .board-tools { min-height: 0; } }
+/* Requests: full width, 2 per row on tablet, 3 on desktop */
+@media (min-width: 768px) { .reqs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .reqs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Compact tickets: status beside the number, tighter items and footer */
+.ticket-top { align-items: center; padding: var(--s3) var(--s4) var(--s2); }
+.ticket-id { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s1) var(--s3); min-width: 0; }
+.ticket-items { padding: var(--s2) 0; gap: 2px; }
+.ticket-foot { padding: var(--s1) var(--s4) var(--s3); }
+.ticket-status { display: none; }
+/* Settings: open-day picker */
+.daypicks { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s1); max-width: 420px; }
+.daypick { min-height: var(--tap); border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--surface);
+  color: var(--text-2); font: var(--t-small); font-weight: 600; }
+.daypick:hover { background: var(--sunken); }
+.daypick[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
+.panel-row[data-day="same"] .ranges { max-width: 420px; }
+/* Self-critique pass (polish) */
+.item-name .d-only { display: none; }
+@media (min-width: 1024px) {
+  .item-name .d-only { display: inline; }
+  .ticket-id .status:not([data-s="late"]) { display: none; }   /* the column head already names it */
+}
+.item-side .btn-ghost { color: var(--text-2); padding: 0 var(--s2); margin-right: calc(var(--s2) * -1); font-weight: 500; }
+.switch input:checked + .switch-track { background: var(--text-3); }

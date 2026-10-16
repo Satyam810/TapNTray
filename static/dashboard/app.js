@@ -99,6 +99,7 @@ async function show(name) {
   document.querySelectorAll('.view').forEach(v => { v.hidden = v.dataset.view !== name; });
   $('top-title').textContent = TITLES[name];
   $('top-scan').hidden = name !== 'orders';
+  $('top-find').hidden = name !== 'orders';
   const el = $(`view-${name}`);
   window.scrollTo(0, 0);
   if (!mounted.has(name)) {

@@ -46,6 +46,7 @@ export function mount(el) {
     class: 'input', type: 'search', placeholder: 'Find order #', inputmode: 'numeric', 'aria-label': 'Find order by number',
     oninput: () => { state.find = parts.findInput.value.trim().replace(/^#/, ''); renderBoard(); },
   });
+  document.getElementById('top-find').append(parts.findInput);   // desktop page header, next to Scan pickup
   const actionbar = h('div', { class: 'actionbar' },
     h('button', { class: 'btn btn-primary', type: 'button', onclick: openScan }, icon('scan'), 'Scan pickup'),
     h('button', { class: 'btn btn-secondary', type: 'button', 'aria-label': 'Type order number', onclick: () => openScan({ manual: true }) }, icon('hash')));
@@ -308,8 +309,7 @@ function renderBoard() {
   if (!parts.board) return;
   const seg = segmented(COLS.map(c => ({ value: c.key, label: c.label, count: state.loaded ? state.orders[c.key].length : '' })),
     state.tab, v => { state.tab = v; renderBoard(); }, 'Order status');
-  const tools = h('div', { class: 'board-tools' }, h('h3', { class: 'board-title', text: 'Paid orders' }), seg,
-    h('label', { class: 'find input-icon' }, icon('search'), parts.findInput));
+  const tools = h('div', { class: 'board-tools' }, h('h3', { class: 'board-title', text: 'Paid orders' }), seg);
 
   let body;
   if (state.error && !state.loaded) {
@@ -351,13 +351,13 @@ function ticket(o, col) {
     dataset: { id: o.id, ...(late ? { late: '' } : {}), ...(state.entering === o.id ? { entering: '' } : {}) },
   },
   h('div', { class: 'ticket-top' },
-    h('span', { class: 'ticket-no', text: `#${o.order_number ?? '—'}` }),
+    h('div', { class: 'ticket-id' },
+      h('span', { class: 'ticket-no', text: `#${o.order_number ?? '—'}` }),
+      h('span', { class: 'status', dataset: { s: col.key }, text: col.label }),
+      late ? h('span', { class: 'status', dataset: { s: 'late' }, text: 'Late' }) : null),
     h('div', { class: 'ticket-time' },
-      time ? h('strong', {}, time.main, h('small', { text: time.ampm })) : h('strong', { text: 'ASAP' }),
-      at ? h('span', { class: 'sr-only', text: 'pickup' }) : h('span', { text: `Ordered ${clockTime(o.created_at)}` }))),
-  h('div', { class: 'ticket-status' },
-    h('span', { class: 'status', dataset: { s: col.key }, text: col.label }),
-    late ? h('span', { class: 'status', dataset: { s: 'late' }, text: 'Late' }) : null),
+      time ? h('strong', {}, h('span', { class: 'sr-only', text: 'Pickup ' }), time.main, h('small', { text: time.ampm })) : h('strong', { text: 'ASAP' }),
+      at ? null : h('span', { text: `Ordered ${clockTime(o.created_at)}` }))),
   itemList(o.order_items.map(i => ({ qty: i.qty, name: i.menu_item.name, variant: i.variant_name }))),
   h('div', { class: 'ticket-foot' }, h('span', { class: 'ticket-total', text: money(total) }), button));
   return el;
