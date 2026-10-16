@@ -37,3 +37,10 @@ Tap N Tray is campus food pre-ordering over WhatsApp. Students order and pay thr
 - Test: `pytest -q`
 - Lint: `ruff check app tests`
 - Migrate: `alembic revision --autogenerate -m "..."` then `alembic upgrade head`
+
+## Working rules
+- Before every push: run `scripts/prepush_check.sh` (PowerShell: `scripts/prepush_check.ps1`). Fix whatever it blocks.
+- After every push: `gh run watch <id> --exit-status --compact`. On failure, only `gh run view <id> --log-failed | tail -80`, then fix and repeat until green.
+- Rigor by risk: money, concurrency and slots get the full test suite plus the Postgres tests (`tests/*_postgres.py`); UI and copy changes get the normal tests.
+- Locate code with grep/rg and read only the line ranges you need.
+- Feature branches go through a PR into `develop`. Never push or merge to `main`. Never use Copilot PRs.

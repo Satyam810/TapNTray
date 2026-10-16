@@ -20,6 +20,18 @@ jobs:
             requirements.txt
             requirements-dev.txt
       - run: pip install -r requirements-dev.txt
+      - name: Single Alembic head
+        # Two heads means two branches added migrations; merge them before this can go further.
+        env:
+          DATABASE_URL: sqlite+aiosqlite:///./heads.db
+          DB_SSL: "false"
+          ENV: development
+          PRODUCTION_DB_HOST_MARKER: ""
+        run: |
+          heads=$(alembic heads | grep -c '(head)' || true)
+          echo "alembic heads: $heads"
+          alembic heads
+          test "$heads" -eq 1
       - name: Ruff
         run: ruff check app tests alembic scripts
       - name: Pytest

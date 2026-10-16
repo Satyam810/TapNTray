@@ -23,6 +23,21 @@ os.environ.update({
     "WHATSAPP_APP_SECRET": "placeholder",
     "ADMIN_ALERT_PHONE": "",
     "PRODUCTION_DB_HOST_MARKER": "",
+    # Timing and limit settings are pinned to the code defaults so a local .env can't change results.
+    "ACCESS_TOKEN_EXPIRE_MINUTES": "1440",
+    "VENDOR_ACCEPT_TIMEOUT_MINUTES": "2",
+    "PAYMENT_WINDOW_MINUTES": "2",
+    "ORDER_PICKUP_TIMEOUT_MINUTES": "30",
+    "MENU_PAGINATION_PAGE_SIZE": "15",
+    "SESSION_STALENESS_TIMEOUT_MINUTES": "15",
+    "PICKUP_GRACE_MINUTES": "20",
+    "REMINDER_LEAD_MINUTES": "10",
+    "SLOT_FEW_LEFT_THRESHOLD": "2",
+    "SLOT_LIST_PAGE_SIZE": "8",
+    "SLOT_BOOKING_OPENS_AT": "06:00",
+    "ADMIN_LOGIN_RATE_LIMIT_MAX_ATTEMPTS": "5",
+    "ADMIN_LOGIN_RATE_LIMIT_WINDOW_MINUTES": "15",
+    "PAYMENT_GATEWAY_FEE_RATE": "0.0236",
 })
 
 import pytest  # noqa: E402
