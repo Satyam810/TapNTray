@@ -3,9 +3,10 @@ A tiny fixed campus for the bot replay tests. IDs are fixed so that button/list 
 (var_<uuid>, top_<uuid>) in the recorded transcripts never change between runs.
 """
 import uuid
+from datetime import time
 from decimal import Decimal
 
-from app.models import Area, Category, MenuItem, Shop, SubArea
+from app.models import Area, Category, MenuItem, Shop, ShopOpeningHours, SubArea
 
 
 def uid(n: int) -> uuid.UUID:
@@ -42,6 +43,11 @@ async def seed_campus(session) -> None:
     Alpha Cafe: Beverages (Coffee in 4 sizes, Tea with slot capacity 1), Snacks (17 items, 2 menu pages),
                 Empty Cat (no items).
     Beta Pizza: Pizza (Farmhouse, Margherita Regular/Large), Toppings (Olives 20, Cheese 30 twice).
+
+    Pickup slots (15 min): Alpha Cafe open 09:00-17:00 every day, at most 3 online orders per slot.
+    Beta Pizza open 09:00-13:00 and 14:00-17:00 (lunch break) with auto-accept paused, so every
+    Beta order is a request. Closed Corner has online orders closed. Delta Empty has no hours
+    rows, so it gets the 09:00-17:00 default.
     """
     session.add_all([
         Area(id=NORTH, name="North Campus"),
@@ -49,12 +55,20 @@ async def seed_campus(session) -> None:
         Area(id=CLOSED_AREA, name="Zz Closed Area", is_active=False),
         SubArea(id=BLOCK_A, area_id=NORTH, name="Block A"),
         SubArea(id=BLOCK_EMPTY, area_id=NORTH, name="Block Empty"),
-        Shop(id=ALPHA, sub_area_id=BLOCK_A, name="Alpha Cafe"),
-        Shop(id=BETA, sub_area_id=BLOCK_A, name="Beta Pizza"),
+        Shop(id=ALPHA, sub_area_id=BLOCK_A, name="Alpha Cafe", max_orders_per_slot=3),
+        Shop(id=BETA, sub_area_id=BLOCK_A, name="Beta Pizza", auto_accept_enabled=False),
         Shop(id=CLOSED_SHOP, sub_area_id=BLOCK_A, name="Closed Corner", is_accepting_orders=False),
         Shop(id=DELTA, sub_area_id=BLOCK_A, name="Delta Empty"),
     ])
     await session.flush()
+    session.add_all(
+        [ShopOpeningHours(id=uid(0x900 + d), shop_id=ALPHA, weekday=d, opens_at=time(9), closes_at=time(17))
+         for d in range(7)]
+        + [ShopOpeningHours(id=uid(0x910 + d), shop_id=BETA, weekday=d, opens_at=time(9), closes_at=time(13))
+           for d in range(7)]
+        + [ShopOpeningHours(id=uid(0x920 + d), shop_id=BETA, weekday=d, opens_at=time(14), closes_at=time(17))
+           for d in range(7)]
+    )
     session.add_all([
         Category(id=BEVERAGES, shop_id=ALPHA, name="Beverages", display_order=0),
         Category(id=SNACKS, shop_id=ALPHA, name="Snacks", display_order=1),
