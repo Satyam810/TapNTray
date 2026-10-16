@@ -95,20 +95,53 @@ async def test_home_shows_real_bot_messages_and_whatsapp_link(client):
     assert '<svg class="qr"' in resp.text
 
 
-async def test_home_lists_onboarded_shops_by_area_open_or_closed(client, factory):
-    open_shop = await factory.shop("Open Dhaba")
-    await factory.menu_item(open_shop)
-    closed = await factory.shop("No Hours Cafe", hours=False)
+async def test_home_lists_onboarded_shops_with_hours_and_when_closed_ones_open(client, factory):
+    from datetime import datetime
+    from sqlalchemy import delete
+    from app.models import ShopOpeningHours
+    from app.slots.engine import IST
+
+    today = datetime.now(IST).weekday()
+    other_day = (today + 2) % 7
+    later = await factory.shop("Later Dhaba")        # hours only on another weekday: closed today
+    await factory.session.execute(delete(ShopOpeningHours).where(ShopOpeningHours.shop_id == later.id,
+                                                                 ShopOpeningHours.weekday != other_day))
+    switched_off = await factory.shop("Paused Cafe")
+    switched_off.is_accepting_orders = False
+    await factory.shop("No Hours Cafe", hours=False)
     demo = await factory.shop("Demo Cafe")
     demo.status = "demo"
     await factory.session.commit()
 
     page = text_of((await client.get("/")).text)
 
-    assert "No Hours Cafe Closed" in page
-    assert "Demo Cafe" not in page
-    assert "Open Dhaba" in page
-    assert closed  # listed even without hours, as closed
+    day = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[other_day]
+    assert f"Later Dhaba Opens {day} 9:00 AM" in page
+    assert "Paused Cafe Closed" in page               # its own switch is off: no opening time promised
+    assert "No Hours Cafe" not in page and "Demo Cafe" not in page
+
+
+@pytest.mark.parametrize("now, expected", [
+    ("2026-10-19 06:30", "Opens 8:00 AM"),            # Monday morning, before the first window
+    ("2026-10-19 14:30", "Opens 3:00 PM"),            # Monday, during the break
+    ("2026-10-19 21:00", "Opens Wed 8:00 AM"),        # Monday night; closed on Tuesday
+    ("2026-10-25 12:00", "Opens Mon 8:00 AM"),        # Sunday: wraps to next week
+])
+def test_next_opening(now, expected):
+    from datetime import datetime, time
+    from app.site.shops import next_opening
+    from app.slots.engine import IST
+
+    rows = [(d, time(8), time(14)) for d in (0, 2, 3, 4, 5)] + [(d, time(15), time(20)) for d in (0, 2, 3, 4, 5)]
+
+    assert next_opening(rows, datetime.strptime(now, "%Y-%m-%d %H:%M").replace(tzinfo=IST)) == expected
+
+
+def test_next_opening_without_hours_is_none():
+    from datetime import datetime
+    from app.site.shops import next_opening
+
+    assert next_opening([], datetime(2026, 10, 19, 9)) is None
 
 
 BANNED = re.compile(r"\b\d{1,3}(,\d{3})+\+|testimonial|award|AI-powered|trusted by|★|⭐", re.I)

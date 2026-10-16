@@ -63,14 +63,14 @@
   <div class="wrap">
     <h2 id="shops-head">Shops on Tap N Tray</h2>
     {% if areas %}
-    <p class="sub">Open means you can order for a pickup time today. Updated every 5 minutes.</p>
+    <p class="sub">Open means you can order for a pickup time today. Closed shops show when they open next. Updated every 5 minutes.</p>
     <div class="areas">
       {% for area in areas %}
       <section class="area" aria-label="{{ area.name }}">
         <h3>{{ area.name }}</h3>
         <ul>
           {% for shop in area.shops %}
-          <li><span>{{ shop.name }}</span><span class="state {{ 'is-open' if shop.open else 'is-closed' }}">{{ 'Open' if shop.open else 'Closed' }}</span></li>
+          <li><span>{{ shop.name }}</span><span class="state {{ 'is-open' if shop.open else 'is-closed' }}">{{ 'Open' if shop.open else (shop.opens or 'Closed') }}</span></li>
           {% endfor %}
         </ul>
       </section>
