@@ -67,7 +67,7 @@ async def accepted_order(factory) -> uuid.UUID:
         area = Area(id=uuid.uuid4(), name=f"Area {uuid.uuid4().hex[:6]}")
         sub = SubArea(id=uuid.uuid4(), area_id=area.id, name="Block")
         shop = Shop(id=uuid.uuid4(), sub_area_id=sub.id, name="Route Cafe", razorpay_account_id=ACCOUNT,
-                    commission_percent=Decimal("5.00"))
+                    plan="commission", pricing_override={"commission_enabled": True, "commission_percent": "5.00"})
         item = MenuItem(id=uuid.uuid4(), shop_id=shop.id, name="Thali", current_price=Decimal("80.00"))
         order = Order(id=uuid.uuid4(), student_reg_no="PLACEHOLDER_REG_NO", phone_number="919876500001",
                       shop_id=shop.id, status=OrderStatus.awaiting_payment, order_number=1,
@@ -86,7 +86,7 @@ def test_route_split_is_saved_once_even_when_two_links_race(migrated, fake_razor
 
     assert all(link["transfer"] == Transfer(ACCOUNT, 15200) for link in fake_razorpay.links)
     assert order.razorpay_payment_link_id in {link["id"] for link in fake_razorpay.links}
-    assert (order.vendor_transfer_paise, order.commission_paise, order.route_account_id) == (15200, 800, ACCOUNT)
+    assert (order.shop_payout_paise, order.vendor_commission_paise, order.route_account_id) == (15200, 800, ACCOUNT)
     assert order.checkout_amount == calculate_checkout_amount(Decimal("160.00"))
 
 

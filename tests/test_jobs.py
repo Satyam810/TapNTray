@@ -292,5 +292,5 @@ def test_one_scheduler_registers_every_job_once():
     jobs_by_id = {job.id: job for job in scheduler.get_jobs()}
 
     assert set(jobs_by_id) == {"expire_requests", "expire_unpaid", "send_reminders", "mark_no_shows",
-                               "retry_refunds", "activate_old_scheduled", "cleanup"}
+                               "retry_refunds", "activate_old_scheduled", "cleanup", "run_billing"}
     assert {job.max_instances for job in jobs_by_id.values()} == {1}

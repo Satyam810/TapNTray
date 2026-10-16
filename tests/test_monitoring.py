@@ -35,11 +35,11 @@ async def test_ready_is_503_until_migrations_are_at_head(client, db_session):
 
     assert before.status_code == 503 and before.json()["migrations"] == "behind"
     assert behind.status_code == 503 and behind.json()["current"] == "0011_vendor_leads"
-    assert (ready.status_code, ready.json()["migrations"]) == (200, "0012_launch_ready")
+    assert (ready.status_code, ready.json()["migrations"]) == (200, "0013_earning_plans")
 
 
 def test_code_head_is_the_single_newest_migration():
-    assert code_head() == "0012_launch_ready"
+    assert code_head() == "0013_earning_plans"
 
 
 @pytest.mark.parametrize("raw, gone", [

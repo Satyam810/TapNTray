@@ -14,6 +14,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from app.core import alerts
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
+from app.billing.plans import run_billing
 from app.jobs import orders as jobs
 
 logger = logging.getLogger("app.jobs.scheduler")
@@ -27,6 +28,7 @@ SCHEDULE = (
     (jobs.activate_old_scheduled, 30),
     (jobs.retry_refunds, 120),
     (jobs.cleanup, 12 * 60 * 60),
+    (run_billing, 15 * 60),   # trial switch-over, subscription periods (app/billing/plans.py)
 )
 
 

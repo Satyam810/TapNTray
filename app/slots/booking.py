@@ -17,6 +17,7 @@ import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta, timezone
+from decimal import Decimal
 from typing import Literal
 
 from sqlalchemy import func, select
@@ -24,6 +25,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.billing.snapshot import apply_snapshot, quote_for_shop
 from app.core.config import settings
 from app.menu.stock import is_available
 from app.models import AuditLog, MenuItem, Order, OrderItem, OrderStatus, PickupSlot, Shop
@@ -148,6 +150,8 @@ async def book_order(
         order.payment_expires_at = now_utc + timedelta(minutes=settings.PAYMENT_WINDOW_MINUTES)
     else:
         order.request_expires_at = now_utc + timedelta(minutes=settings.VENDOR_ACCEPT_TIMEOUT_MINUTES)
+    # The money snapshot: what this order costs and pays out, fixed now (app/billing/snapshot.py)
+    apply_snapshot(order, await quote_for_shop(db, shop, sum((i.current_price * cart[i.id] for i in items), Decimal(0))))
     db.add(order)
     for item in items:
         db.add(OrderItem(

@@ -5,8 +5,7 @@ import { h, icon, clear, money, plural, hhmm12, sheet, field, toggleSwitch, toas
 import { viewHead, dataTable, dot, searchBox, filterSelect, loadingRows, int, WEEKDAYS } from './util.js';
 import { getShops, getAreas, forgetShops } from './store.js';
 
-/** "7.50" -> "7.5%", "5.00" -> "5%" */
-const pct = v => `${Number(v)}%`;
+const PLAN_LABEL = { trial: 'Trial', commission: 'Commission', subscription: 'Subscription' };
 
 const STATUS = {
   onboarded: { label: 'Onboarded', tone: 'ready', help: 'Everyone sees it in WhatsApp and can order.' },
@@ -51,11 +50,8 @@ export async function render(host, params = {}) {
       { key: 'status', label: 'Status', value: s => s.status, render: s => h('span', { class: 'cell-main' },
         dot(STATUS[s.status]?.tone || 'off', STATUS[s.status]?.label || s.status || 'Unknown'),
         s.is_accepting_orders === false ? dot('off', 'Not taking orders') : null) },
-      // What the shop really pays; "(default)" when it follows the platform setting
-      { key: 'commission_effective', label: 'Commission', num: true, value: s => Number(s.commission_effective ?? s.commission_percent ?? 0),
-        render: s => (s.commission_is_default
-          ? h('span', { class: 'muted', text: `${pct(s.commission_effective)} (default)` })
-          : pct(s.commission_percent)) },
+      // Earning plan; prices and switches live under Earnings
+      { key: 'plan', label: 'Plan', value: s => s.plan, render: s => PLAN_LABEL[s.plan] || s.plan || '' },
       { key: 'staff_count', label: 'Logins', num: true, value: s => Number(s.staff_count ?? 0), render: s => int(s.staff_count) },
       { key: 'orders_30d', label: '30-day orders', num: true, value: s => Number(s.orders_30d ?? 0), render: s => int(s.orders_30d) },
       { key: 'revenue_30d', label: '30-day revenue', num: true, value: s => Number(s.revenue_30d ?? 0), render: s => money(s.revenue_30d) },
@@ -156,15 +152,6 @@ function statusRadios(value) {
   return { el, get value() { return inputs.find(i => i.checked)?.value; } };
 }
 
-/** "12.5" -> 12.5; "" -> null; invalid -> NaN */
-function parseCommission(text) {
-  const t = String(text).trim().replace(/%$/, '').trim();
-  if (!t) return null;
-  if (!/^\d{1,2}(\.\d{1,2})?$/.test(t)) return NaN;
-  const n = Number(t);
-  return n >= 0 && n <= 30 ? n : NaN;
-}
-
 // ── Create ──
 
 async function openCreate() {
@@ -215,11 +202,6 @@ async function openEdit(shop) {
   const name = field('Shop name', { value: shop.name, max: 80, required: true });
   const sub = subAreaSelect(areas, shop.sub_area_id);
   const status = statusRadios(shop.status);
-  const hasCommission = shop.commission_percent !== null && shop.commission_percent !== undefined;
-  const commission = field('Commission (%)', {
-    value: hasCommission ? Number(shop.commission_percent).toFixed(2) : '', inputmode: 'decimal',
-    hint: 'Between 0 and 30, up to 2 decimals. Leave empty to use the platform default.',
-  });
   const account = field('Razorpay linked account id', {
     value: shop.razorpay_account_id || '', placeholder: 'acc_XXXXXXXXXXXXXX', autocomplete: 'off',
     hint: 'Payouts to this account stay off until Razorpay Route is enabled for the platform. Saving the id moves no money.',
@@ -227,8 +209,10 @@ async function openEdit(shop) {
   account.input.spellcheck = false;
   const trial = field('Trial ends on', {
     value: shop.trial_ends_on || '', type: 'date',
-    hint: 'Last day of the free trial. Overview reminds you a week before. Leave empty for no trial.',
+    hint: 'Last day of the free trial. Overview reminds you a week before. The plan after the trial is set under Earnings.',
   });
+  const planLink = h('p', { class: 'hint' }, `Plan: ${PLAN_LABEL[shop.plan] || shop.plan}. `,
+    h('a', { href: `#/earnings?tab=plans&shop=${encodeURIComponent(shop.id)}`, text: 'Change plan and prices' }));
   let accepting = !!shop.is_accepting_orders;
   const acceptRow = h('div', { class: 'panel-row-inline' },
     h('div', { class: 'txt' }, h('strong', { text: 'Accepting orders' }), h('span', { text: 'Off stops new orders from this shop until it is turned on again.' })),
@@ -238,7 +222,7 @@ async function openEdit(shop) {
   const save = h('button', { type: 'submit', class: 'btn btn-primary', text: 'Save changes' });
   const cancel = h('button', { type: 'button', class: 'btn btn-secondary', text: 'Cancel' });
   const form = h('form', { class: 'sheet-form', novalidate: true },
-    name.el, sub.el, status.el, commission.el, trial.el, account.el, acceptRow,
+    name.el, sub.el, status.el, trial.el, planLink, account.el, acceptRow,
     h('section', { class: 'sheet-section', 'aria-labelledby': `hrs-${shop.id}` },
       h('div', { class: 'section-head' }, h('h3', { id: `hrs-${shop.id}`, text: 'Opening hours' }),
         h('button', { type: 'button', class: 'link-btn', onclick: () => openHours([shop.id]), text: 'Set hours for this shop' })),
@@ -252,20 +236,16 @@ async function openEdit(shop) {
     e.preventDefault();
     if (save.disabled) return;
     const n = name.input.value.trim();
-    const c = parseCommission(commission.input.value);
     const acc = account.input.value.trim();
     name.setError(n ? '' : 'Enter a name.');
-    commission.setError(Number.isNaN(c) ? 'Use a number from 0 to 30 with at most 2 decimals, like 7.5.' : '');
     account.setError(acc && !ACCOUNT_RE.test(acc) ? 'Use acc_ followed by 14 letters or digits, or leave it empty.' : '');
-    if (!n || Number.isNaN(c) || (acc && !ACCOUNT_RE.test(acc))) return;
+    if (!n || (acc && !ACCOUNT_RE.test(acc))) return;
 
     // Only send what changed, so the audit log shows exactly what this save did
     const changes = {};
     if (n !== shop.name) changes.name = n;
     if (sub.select.value && sub.select.value !== String(shop.sub_area_id)) changes.sub_area_id = sub.select.value;
     if (status.value && status.value !== shop.status) changes.status = status.value;
-    const oldC = hasCommission ? Number(shop.commission_percent) : null;
-    if (c !== oldC) changes.commission_percent = c === null ? null : c.toFixed(2);
     if ((acc || null) !== (shop.razorpay_account_id || null)) changes.razorpay_account_id = acc || null;
     if ((trial.input.value || null) !== (shop.trial_ends_on || null)) changes.trial_ends_on = trial.input.value || null;
     if (accepting !== !!shop.is_accepting_orders) changes.is_accepting_orders = accepting;

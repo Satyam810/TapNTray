@@ -26,11 +26,13 @@ from app.admin.platform import ordering_paused, set_ordering_paused
 from app.api.deps import get_current_super_admin
 from app.api.menu import menu_problems
 from app.api.shop_reports import PAID_STATUSES
+from app.billing.plans import switch_blocked
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.logging_utils import mask_phone
 from app.models import (
-    AdminUser, AuditLog, Order, OrderItem, OrderStatus, PaymentRefund, Shop, ShopOpeningHours, Staff, VendorLead,
+    AdminUser, AuditLog, Order, OrderItem, OrderStatus, PaymentRefund, Shop, ShopOpeningHours, Staff,
+    SubscriptionPeriod, VendorLead,
 )
 from app.slots.engine import IST
 
@@ -127,11 +129,19 @@ async def overview(db: AsyncSession = Depends(get_db), admin: AdminUser = Depend
         "new_leads": await db.scalar(select(func.count(VendorLead.id)).where(VendorLead.status == "new")),
         "ordering_paused": await ordering_paused(db),
         "flagged_items": await _flagged(db, [s for s in shops if s.status != "hidden"]),
-        # Free trial ends within TRIAL_NOTICE (or already ended): decide on commission before then
-        "trials_ending": [{"id": str(s.id), "name": s.name, "trial_ends_on": s.trial_ends_on.isoformat()}
+        # Trial ends within TRIAL_NOTICE (or ended and couldn't switch): the plan it moves to, or
+        # why it can't move by itself (app/billing/plans.py)
+        "trials_ending": [{"id": str(s.id), "name": s.name, "trial_ends_on": s.trial_ends_on.isoformat(),
+                           "next_plan": s.next_plan, "blocked": switch_blocked(s)}
                           for s in sorted(shops, key=lambda s: (s.trial_ends_on or today, s.name))
-                          if s.trial_ends_on is not None and s.status != "hidden"
+                          if s.plan == "trial" and s.trial_ends_on is not None and s.status != "hidden"
                           and s.trial_ends_on <= today + TRIAL_NOTICE],
+        "subscriptions_overdue": [
+            {"id": str(p.id), "shop_id": str(p.shop_id), "shop_name": name, "amount_paise": p.amount_paise,
+             "due_on": p.due_on.isoformat(), "period_start": p.period_start.isoformat()}
+            for p, name in (await db.execute(
+                select(SubscriptionPeriod, Shop.name).join(Shop, Shop.id == SubscriptionPeriod.shop_id)
+                .where(SubscriptionPeriod.status == "overdue").order_by(SubscriptionPeriod.due_on))).all()],
         # Route on but no linked account: these shops' payments stay with the platform (no transfer)
         "route_without_account": [{"id": str(s.id), "name": s.name} for s in shops
                                   if settings.RAZORPAY_ROUTE_ENABLED and s.status == "onboarded"

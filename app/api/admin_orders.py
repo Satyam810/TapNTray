@@ -28,7 +28,7 @@ from app.core.database import get_db
 from app.core.logging_utils import mask_phone
 from app.core.phone import phone_variants
 from app.models import AdminUser, AuditLog, MenuItem, Order, OrderItem, OrderStatus, PaymentRefund, Shop, Staff
-from app.orders.refunds import execute_refund, start_refund
+from app.orders.refunds import execute_refund, refund_loss_paise, start_refund
 from app.orders.vendor_actions import after_vendor_cancel, cancel_by_vendor, order_ref
 from app.services.whatsapp import send_order_whatsapp
 from app.slots.engine import IST
@@ -231,10 +231,11 @@ async def mark_refund_manual(refund_id: uuid.UUID, payload: ManualIn, db: AsyncS
                              admin: AdminUser = Depends(get_current_super_admin)):
     """Only a failed refund: a pending one may still go through at Razorpay, which would pay twice."""
     row = await _refund_or_404(db, refund_id)
-    if not await _from_failed(db, refund_id, status="manual", last_error=None):
+    order = await db.get(Order, row.order_id)
+    lost = await refund_loss_paise(db, row.amount, order)
+    if not await _from_failed(db, refund_id, status="manual", last_error=None, gateway_fee_lost_paise=lost):
         await db.rollback()
         raise HTTPException(status_code=409, detail="Only a failed refund can be marked as paid by hand")
-    order = await db.get(Order, row.order_id)
     audit.record(db, admin, "refund_marked_manual", entity_type="refund", entity_id=refund_id, shop_id=order.shop_id,
                  order_id=row.order_id, old={"status": "failed"},
                  new={"status": "manual", "amount": row.amount, "note": payload.note})

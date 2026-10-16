@@ -37,6 +37,12 @@ class Template:
         return getattr(settings, UTILITY_TEMPLATES[self.kind])
 
 
+async def _log_sent(phone_number: str, kind: str) -> None:
+    """Cost log row for a message Meta accepted (app/billing/wa_costs.py). Never raises."""
+    from app.billing.wa_costs import record_outbound   # late: app.billing imports the models
+    await record_outbound(phone_number, kind)
+
+
 def _credentials_missing() -> bool:
     return (
         not settings.WHATSAPP_PHONE_NUMBER_ID
@@ -56,6 +62,12 @@ async def send_order_whatsapp(order, text: str, template: Template | None = None
     if not order.phone_number:
         logger.error(f"Order {order.id} has no phone number; skipping WhatsApp message.")
         return
+    from app.billing.wa_costs import about_shop   # late: app.billing imports the models
+    with about_shop(getattr(order, "shop_id", None)):
+        await _send_for_order(order, text, template)
+
+
+async def _send_for_order(order, text: str, template: Template | None) -> None:
     if await whatsapp_window.in_service_window(order.phone_number):
         await send_whatsapp_message(order.phone_number, text)
     elif template is not None:
@@ -102,6 +114,7 @@ async def send_whatsapp_template(phone_number: str, template: Template) -> None:
                              f"to {masked}: {resp.text}")
             else:
                 logger.info(f"Sent WhatsApp template {template.name} to {masked}")
+                await _log_sent(phone_number, "utility_template")
     except Exception as e:
         logger.error(f"Exception calling Meta API for template to {masked}: {e}", exc_info=True)
 
@@ -141,6 +154,7 @@ async def send_whatsapp_message(phone_number: str, text: str) -> None:
                 logger.error(f"Meta API failed status {resp.status_code} sending to {masked}: {resp.text}")
             else:
                 logger.info(f"Sent WhatsApp text message to {masked}")
+                await _log_sent(phone_number, "service")
     except Exception as e:
         logger.error(f"Exception calling Meta API for {masked}: {e}", exc_info=True)
 
@@ -205,6 +219,7 @@ async def send_whatsapp_interactive_buttons(phone_number: str, body_text: str, b
                 await send_whatsapp_message(phone_number, "\n".join(fallback_lines))
             else:
                 logger.info(f"Sent WhatsApp interactive buttons to {masked}")
+                await _log_sent(phone_number, "service")
     except Exception as e:
         logger.error(f"Exception calling Meta API for {masked}: {e}. Falling back to plain text.", exc_info=True)
         fallback_lines = [body_text + "\n"]
@@ -287,6 +302,7 @@ async def send_whatsapp_interactive_list(
                 await send_whatsapp_message(phone_number, "\n".join(fallback_lines))
             else:
                 logger.info(f"Sent WhatsApp interactive list to {masked}")
+                await _log_sent(phone_number, "service")
     except Exception as e:
         logger.error(f"Exception calling Meta API for {masked}: {e}. Falling back to plain text.", exc_info=True)
         fallback_lines = [body_text + "\n"]

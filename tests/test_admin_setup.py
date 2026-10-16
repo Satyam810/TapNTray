@@ -81,27 +81,27 @@ async def test_areas_create_rename_reorder_hide_with_audit(client, db_session, a
 
 # ── shops ──
 
-async def test_shop_create_and_edit_status_commission_and_account(client, db_session, factory, admin_h):
+async def test_shop_create_and_edit_status_and_account(client, db_session, factory, admin_h):
     existing = await factory.shop("Old Cafe")
     shop = (await client.post("/admin/shops", json={"name": "New Cafe", "sub_area_id": str(existing.sub_area_id)},
                               headers=admin_h)).json()
 
     edited = await client.patch(f"/admin/shops/{shop['id']}", headers=admin_h, json={
-        "status": "onboarded", "commission_percent": "7.25", "razorpay_account_id": "acc_ABCDEFGHIJ1234"})
+        "status": "onboarded", "razorpay_account_id": "acc_ABCDEFGHIJ1234"})
     hidden = await client.patch(f"/admin/shops/{shop['id']}", json={"status": "hidden"}, headers=admin_h)
 
     assert shop["status"] == "demo" and shop["hours_configured"] is False
-    assert edited.json()["commission_percent"] == "7.25"
+    assert edited.json()["plan"] == "trial"
     assert edited.json()["razorpay_account_id"] == "acc_ABCDEFGHIJ1234"
     assert hidden.json()["status"] == "hidden"
     row = (await audit_rows(db_session, "shop_updated"))[0]
-    assert json.loads(row.old_value) == {"status": "demo", "commission_percent": None, "razorpay_account_id": None}
-    assert json.loads(row.new_value)["commission_percent"] == "7.25"
+    assert json.loads(row.old_value) == {"status": "demo", "razorpay_account_id": None}
+    assert json.loads(row.new_value)["razorpay_account_id"] == "acc_ABCDEFGHIJ1234"
     assert row.shop_id == uuid.UUID(shop["id"])
 
 
 @pytest.mark.parametrize("body", [
-    {"commission_percent": "30.01"}, {"commission_percent": "-1"}, {"commission_percent": "5.123"},
+    {"commission_percent": "5"},   # set under Earnings now (/admin/billing/shops)
     {"razorpay_account_id": "acct_123"}, {"status": "live"}, {"name": None},
 ])
 async def test_shop_edit_rejects_bad_values(client, factory, admin_h, body):

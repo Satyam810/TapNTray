@@ -40,6 +40,8 @@ class PaymentRefund(Base):
     reason: Mapped[str] = mapped_column(String(40), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", server_default=text("'pending'"))
     razorpay_refund_id: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # What the platform loses on this refund: Razorpay keeps its fee (migration 0013)
+    gateway_fee_lost_paise: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     last_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())

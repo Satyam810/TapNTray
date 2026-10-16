@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.core.logging_utils import mask_phone
 from app.models.rate_limit import RateLimitAttempt
 from app.models.admin import AdminUser
+from app.core.email import send_admin_email
 from app.services.whatsapp import send_whatsapp_message
 
 logger = logging.getLogger("app.core.rate_limiter")
@@ -106,6 +107,9 @@ async def check_admin_login_anomaly_alert(db: AsyncSession, ip_address: str, use
         admin_user = (await db.execute(admin_stmt)).scalar_one_or_none()
         
         target_phone = admin_user.admin_phone if admin_user and admin_user.admin_phone else settings.ADMIN_ALERT_PHONE
+        await send_admin_email("Tap N Tray alert: failed admin logins",
+                               f"{failed_count} failed admin logins in the past hour for username {username} "
+                               f"from IP {ip_address}. If this wasn't you, check the admin password and TOTP secret.")
         if not target_phone:
             logger.warning(f"Repeated failed admin logins from IP {ip_address}, but no alert phone is configured; skipping WhatsApp alert.")
             return

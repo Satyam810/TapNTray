@@ -3,8 +3,8 @@ Admin: shops and opening hours (docs/plans/admin-panel.md, "Shops" and "Hours").
 
 - status: onboarded (everyone sees it in the bot), demo (only DEMO_TEST_PHONES), hidden (nobody).
   is_active is kept equal to status != 'hidden' so older filters keep working.
-- commission_percent: 0-30, two decimals, or null for the platform default.
 - trial_ends_on: last day of the shop's free trial (null = no trial); Overview lists trials ending soon.
+  The plan, commission and subscription are set under Earnings (app/api/admin_billing.py).
 - razorpay_account_id is only stored; Route payouts stay off while RAZORPAY_ROUTE_ENABLED is false.
 - Hours: one template (ranges minus breaks, on the chosen weekdays) applied to many shops in one
   transaction. Days not chosen are left alone.
@@ -23,9 +23,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin import audit
 from app.api.deps import get_current_super_admin
+from app.billing.plans import today_ist
 from app.api.shop_reports import PAID_STATUSES
 from app.api.shop_settings import _view as settings_view, _whole_minute
-from app.core.config import settings
 from app.core.database import get_db
 from app.core.events import manager
 from app.models import AdminUser, Area, Order, OrderItem, Shop, ShopOpeningHours, Staff, SubArea
@@ -34,7 +34,6 @@ router = APIRouter(prefix="/admin", tags=["Admin shops"])
 
 ShopStatus = Literal["onboarded", "demo", "hidden"]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
-Commission = Annotated[Decimal, Field(ge=0, le=30, max_digits=5, decimal_places=2)]
 LINKED_ACCOUNT = re.compile(r"^acc_[A-Za-z0-9]{14}$")
 DAY_MINUTES = 24 * 60
 
@@ -53,7 +52,6 @@ class ShopCreate(BaseModel):
     name: Name
     sub_area_id: uuid.UUID
     status: ShopStatus = "demo"
-    commission_percent: Commission | None = None
     razorpay_account_id: str | None = None
     trial_ends_on: date | None = None
 
@@ -65,7 +63,6 @@ class ShopPatch(BaseModel):
     name: Name | None = None
     sub_area_id: uuid.UUID | None = None
     status: ShopStatus | None = None
-    commission_percent: Commission | None = None
     razorpay_account_id: str | None = None
     trial_ends_on: date | None = None
     is_accepting_orders: bool | None = None
@@ -175,7 +172,6 @@ async def _shop_rows(db: AsyncSession, shop_ids: list[uuid.UUID] | None = None) 
         .join(OrderItem, OrderItem.order_id == Order.id)
         .where(Order.shop_id.in_(ids), Order.status.in_(PAID_STATUSES), Order.created_at >= since)
         .group_by(Order.shop_id))).all()}
-    default = Decimal(str(settings.PLATFORM_COMMISSION_PERCENT))
     out = []
     for shop, sub_name, area_name in rows:
         n, total = sales.get(shop.id, (0, 0))
@@ -186,10 +182,7 @@ async def _shop_rows(db: AsyncSession, shop_ids: list[uuid.UUID] | None = None) 
             "sub_area_id": str(shop.sub_area_id) if shop.sub_area_id else None,
             "sub_area_name": sub_name,
             "area_name": area_name,
-            "commission_percent": f"{shop.commission_percent:.2f}" if shop.commission_percent is not None else None,
-            # What the shop really pays: its own value, or the platform default
-            "commission_effective": f"{shop.commission_percent if shop.commission_percent is not None else default:.2f}",
-            "commission_is_default": shop.commission_percent is None,
+            "plan": shop.plan,
             "razorpay_account_id": shop.razorpay_account_id,
             "trial_ends_on": shop.trial_ends_on.isoformat() if shop.trial_ends_on else None,
             "is_accepting_orders": shop.is_accepting_orders,
@@ -220,7 +213,7 @@ async def create_shop(payload: ShopCreate, db: AsyncSession = Depends(get_db),
     if await db.get(SubArea, payload.sub_area_id) is None:
         raise HTTPException(status_code=404, detail="Sub-area not found")
     shop = Shop(id=uuid.uuid4(), name=payload.name, sub_area_id=payload.sub_area_id, status=payload.status,
-                is_active=payload.status != "hidden", commission_percent=payload.commission_percent,
+                is_active=payload.status != "hidden", plan_started_on=today_ist(),
                 razorpay_account_id=payload.razorpay_account_id, trial_ends_on=payload.trial_ends_on)
     db.add(shop)
     audit.record(db, admin, "shop_created", entity_type="shop", entity_id=shop.id, shop_id=shop.id,

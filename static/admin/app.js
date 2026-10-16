@@ -13,6 +13,7 @@ const SECTIONS = [
   { id: 'menus', label: 'Menus', icon: 'menu' },
   { id: 'orders', label: 'Orders', icon: 'orders' },
   { id: 'analytics', label: 'Analytics', icon: 'reports' },
+  { id: 'earnings', label: 'Earnings', icon: 'wallet' },
   { id: 'audit', label: 'Audit', icon: 'list' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ];

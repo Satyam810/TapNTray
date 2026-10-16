@@ -34,6 +34,16 @@ class FakeRazorpay:
         self.links.append(link)
         return link["id"], link["url"]
 
+    async def create_billing_link(self, *, reference_id: str, amount: Decimal, description: str,
+                                  notes: dict) -> tuple[str, str]:
+        if self.fail_links:
+            raise RazorpayError("billing link creation failed (fake)")
+        n = next(self._ids)
+        link = {"id": f"plink_fake_{n}", "url": f"https://rzp.io/i/fake{n}", "reference_id": reference_id,
+                "amount": amount, "description": description, "notes": notes}
+        self.links.append(link)
+        return link["id"], link["url"]
+
     async def cancel_payment_link(self, link_id: str) -> None:
         self.cancelled.append(link_id)
 
