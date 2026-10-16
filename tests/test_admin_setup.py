@@ -50,7 +50,7 @@ async def test_every_admin_route_needs_the_admin_token(client, factory, method, 
 
 
 def test_admin_routes_were_collected():
-    assert len(ADMIN_ROUTES) > 15
+    assert len(ADMIN_ROUTES) >= 48
 
 
 # ── areas ──
