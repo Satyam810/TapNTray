@@ -4,6 +4,7 @@ Admin: shops and opening hours (docs/plans/admin-panel.md, "Shops" and "Hours").
 - status: onboarded (everyone sees it in the bot), demo (only DEMO_TEST_PHONES), hidden (nobody).
   is_active is kept equal to status != 'hidden' so older filters keep working.
 - commission_percent: 0-30, two decimals, or null for the platform default.
+- trial_ends_on: last day of the shop's free trial (null = no trial); Overview lists trials ending soon.
 - razorpay_account_id is only stored; Route payouts stay off while RAZORPAY_ROUTE_ENABLED is false.
 - Hours: one template (ranges minus breaks, on the chosen weekdays) applied to many shops in one
   transaction. Days not chosen are left alone.
@@ -11,7 +12,7 @@ Every write adds an audit row (app/admin/audit.py).
 """
 import re
 import uuid
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -54,6 +55,7 @@ class ShopCreate(BaseModel):
     status: ShopStatus = "demo"
     commission_percent: Commission | None = None
     razorpay_account_id: str | None = None
+    trial_ends_on: date | None = None
 
     _account = field_validator("razorpay_account_id")(_linked_account)
 
@@ -65,6 +67,7 @@ class ShopPatch(BaseModel):
     status: ShopStatus | None = None
     commission_percent: Commission | None = None
     razorpay_account_id: str | None = None
+    trial_ends_on: date | None = None
     is_accepting_orders: bool | None = None
 
     _account = field_validator("razorpay_account_id")(_linked_account)
@@ -188,6 +191,7 @@ async def _shop_rows(db: AsyncSession, shop_ids: list[uuid.UUID] | None = None) 
             "commission_effective": f"{shop.commission_percent if shop.commission_percent is not None else default:.2f}",
             "commission_is_default": shop.commission_percent is None,
             "razorpay_account_id": shop.razorpay_account_id,
+            "trial_ends_on": shop.trial_ends_on.isoformat() if shop.trial_ends_on else None,
             "is_accepting_orders": shop.is_accepting_orders,
             "hours_configured": shop.id in with_hours,
             "staff_count": staff.get(shop.id, 0),
@@ -217,7 +221,7 @@ async def create_shop(payload: ShopCreate, db: AsyncSession = Depends(get_db),
         raise HTTPException(status_code=404, detail="Sub-area not found")
     shop = Shop(id=uuid.uuid4(), name=payload.name, sub_area_id=payload.sub_area_id, status=payload.status,
                 is_active=payload.status != "hidden", commission_percent=payload.commission_percent,
-                razorpay_account_id=payload.razorpay_account_id)
+                razorpay_account_id=payload.razorpay_account_id, trial_ends_on=payload.trial_ends_on)
     db.add(shop)
     audit.record(db, admin, "shop_created", entity_type="shop", entity_id=shop.id, shop_id=shop.id,
                  new=payload.model_dump(exclude_none=True))

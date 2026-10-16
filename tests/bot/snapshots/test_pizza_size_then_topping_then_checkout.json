@@ -177,7 +177,7 @@
       {
         "to": "919876500001",
         "kind": "buttons",
-        "text": "Beta Pizza\n1× Margherita (Large) ₹150, 1× Olives ₹20\nTotal ₹174.11 incl. ₹4.11 payment fee",
+        "text": "Beta Pizza\n1× Margherita (Large) ₹150, 1× Olives ₹20\nTotal ₹174.11 incl. ₹4.11 fee",
         "buttons": [
           {
             "id": "when_asap",

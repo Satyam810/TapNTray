@@ -157,7 +157,7 @@
       {
         "to": "919876500001",
         "kind": "buttons",
-        "text": "Beta Pizza\n1× Farmhouse ₹200\nTotal ₹204.83 incl. ₹4.83 payment fee",
+        "text": "Beta Pizza\n1× Farmhouse ₹200\nTotal ₹204.84 incl. ₹4.84 fee",
         "buttons": [
           {
             "id": "when_asap",

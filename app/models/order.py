@@ -43,6 +43,9 @@ class Order(Base):
         ),
         Index("ix_orders_pickup_slot_status", "pickup_slot_id", "status"),
         CheckConstraint("accept_mode IS NULL OR accept_mode IN ('auto', 'manual')", name="ck_orders_accept_mode"),
+        CheckConstraint("vendor_transfer_paise IS NULL OR vendor_transfer_paise >= 0",
+                        name="ck_orders_vendor_transfer_paise_nonneg"),
+        CheckConstraint("commission_paise IS NULL OR commission_paise >= 0", name="ck_orders_commission_paise_nonneg"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -108,6 +111,12 @@ class Order(Base):
     razorpay_payment_id: Mapped[str | None] = mapped_column(Text, nullable=True)
     reminder_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     cancel_reason: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # Split worked out with the payment link (migration 0012, app/orders/split.py). item total =
+    # vendor_transfer_paise + commission_paise; the fee stays with the platform.
+    vendor_transfer_paise: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    commission_paise: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Linked account the Route transfer went to; set = refunds reverse the transfer
+    route_account_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     # Relationships
     shop: Mapped["Shop"] = relationship(back_populates="orders")

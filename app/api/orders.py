@@ -24,7 +24,7 @@ from app.schemas.order import OrderResponse
 from app.services.whatsapp import send_order_whatsapp
 from app.services.payment import calculate_checkout_amount, create_razorpay_refund
 from app.core.events import manager
-from app.bot import messages
+from app.bot import messages, templates
 from app.bot.notify import notify_request_accepted, notify_request_declined
 from app.orders.vendor_actions import (
     NotARequest, RequestExpired, accept_request, after_vendor_cancel, cancel_by_vendor, decline_request,
@@ -425,7 +425,8 @@ async def mark_order_ready(
     receipt_url = order_receipt_url(order.id)
     deadline = messages.clock(order.pickup_deadline) if order.pickup_deadline is not None else None
     shop = await db.get(Shop, order.shop_id)
-    await send_order_whatsapp(order, messages.order_ready(order.order_number, shop.name, deadline, receipt_url))
+    await send_order_whatsapp(order, messages.order_ready(order.order_number, shop.name, deadline, receipt_url),
+                              templates.order_ready(order.order_number, shop.name, receipt_url))
     
     return order
 

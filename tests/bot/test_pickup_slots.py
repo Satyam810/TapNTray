@@ -59,7 +59,7 @@ async def test_done_offers_asap_and_choose_a_time(bot, campus):
 
     assert out == [{
         "to": PHONE, "kind": "buttons",
-        "text": "Alpha Cafe\n2× Snack 01 ₹23\nTotal ₹23.56 incl. ₹0.56 payment fee",
+        "text": "Alpha Cafe\n2× Snack 01 ₹23\nTotal ₹23.56 incl. ₹0.56 fee",
         "buttons": [{"id": "when_asap", "title": "⚡ ASAP · 10:15 AM"},
                     {"id": "when_choose", "title": "⏰ Pick a time"},
                     {"id": "edit_cart", "title": "Edit cart"}],
@@ -98,7 +98,7 @@ async def test_prices_come_from_the_menu_not_the_cart(bot, campus):
     out = await bot.say("done")
     await bot.tap("when_asap")
 
-    assert out[0]["text"] == "Alpha Cafe · Snack 01 now ₹12\n2× Snack 01 ₹24\nTotal ₹24.58 incl. ₹0.58 payment fee"
+    assert out[0]["text"] == "Alpha Cafe · Snack 01 now ₹12\n2× Snack 01 ₹24\nTotal ₹24.59 incl. ₹0.59 fee"
     [order] = await bot.orders()
     assert [line.price_at_order_time for line in order.order_items] == [Decimal("12.00")]
     bot.check_snapshot()

@@ -9,6 +9,7 @@ Tests replace get_razorpay_client with a fake (tests/fake_razorpay.py).
 """
 import logging
 import uuid
+from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
@@ -21,6 +22,13 @@ logger = logging.getLogger("app.services.razorpay_client")
 API = "https://api.razorpay.com/v1"
 PLACEHOLDER_KEY_ID = "rzp_test_placeholder"
 PLACEHOLDER_KEY_SECRET = "rzp_secret_placeholder"
+
+
+@dataclass(frozen=True)
+class Transfer:
+    """Razorpay Route: part of a payment that goes to a shop's linked account (amount in paise)."""
+    account: str
+    amount_paise: int
 
 
 class RazorpayError(Exception):
@@ -56,7 +64,7 @@ class DevMockRazorpayClient:
     """Development only: behaves like Razorpay accepted everything."""
 
     async def create_payment_link(self, *, order_id: uuid.UUID, amount: Decimal, phone: str | None,
-                                  expire_by: datetime | None) -> tuple[str, str]:
+                                  expire_by: datetime | None, transfer: Transfer | None = None) -> tuple[str, str]:
         link_id, url = _mock_link_id()
         logger.info(f"[Razorpay mock] payment link {link_id} for order {order_id}, Rs. {amount}")
         return link_id, url
@@ -64,7 +72,7 @@ class DevMockRazorpayClient:
     async def cancel_payment_link(self, link_id: str) -> None:
         logger.info(f"[Razorpay mock] cancelled payment link {link_id}")
 
-    async def create_refund(self, payment_id: str, amount: Decimal, notes: dict) -> str:
+    async def create_refund(self, payment_id: str, amount: Decimal, notes: dict, reverse_all: bool = False) -> str:
         refund_id = f"rfnd_mock_{uuid.uuid4().hex[:12]}"
         logger.info(f"[Razorpay mock] refund {refund_id} of Rs. {amount} for {payment_id}")
         return refund_id
@@ -94,7 +102,7 @@ class HttpRazorpayClient:
         return RazorpayError(f"Razorpay {what} failed with HTTP {resp.status_code}")
 
     async def create_payment_link(self, *, order_id: uuid.UUID, amount: Decimal, phone: str | None,
-                                  expire_by: datetime | None) -> tuple[str, str]:
+                                  expire_by: datetime | None, transfer: Transfer | None = None) -> tuple[str, str]:
         payload = {
             "amount": to_paise(amount),
             "currency": "INR",
@@ -109,6 +117,15 @@ class HttpRazorpayClient:
             payload["expire_by"] = int(expire_by.timestamp())
         if phone:
             payload["customer"] = {"contact": phone}
+        if transfer is not None:
+            # Route: Razorpay moves this part to the shop's linked account once the link is paid
+            payload["options"] = {"order": {"transfers": [{
+                "account": transfer.account,
+                "amount": transfer.amount_paise,
+                "currency": "INR",
+                "notes": {"order_id": str(order_id)},
+                "on_hold": False,
+            }]}}
         resp = await self._request("POST", "/payment_links", payload)
         if resp.status_code in (200, 201):
             data = resp.json()
@@ -124,9 +141,12 @@ class HttpRazorpayClient:
         if resp.status_code not in (200, 201):
             raise self._fail(f"cancelling payment link {link_id}", resp)
 
-    async def create_refund(self, payment_id: str, amount: Decimal, notes: dict) -> str:
-        resp = await self._request("POST", f"/payments/{payment_id}/refund",
-                                   {"amount": to_paise(amount), "speed": "normal", "notes": notes})
+    async def create_refund(self, payment_id: str, amount: Decimal, notes: dict, reverse_all: bool = False) -> str:
+        """reverse_all: take a Route transfer back from the linked account first (full refunds only)."""
+        body = {"amount": to_paise(amount), "speed": "normal", "notes": notes}
+        if reverse_all:
+            body["reverse_all"] = True
+        resp = await self._request("POST", f"/payments/{payment_id}/refund", body)
         if resp.status_code not in (200, 201):
             raise self._fail(f"refund of {payment_id}", resp)
         return resp.json()["id"]

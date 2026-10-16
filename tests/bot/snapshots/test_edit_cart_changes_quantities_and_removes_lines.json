@@ -473,7 +473,7 @@
       {
         "to": "919876500001",
         "kind": "buttons",
-        "text": "Alpha Cafe\n2× Snack 01 ₹23\nTotal ₹23.56 incl. ₹0.56 payment fee",
+        "text": "Alpha Cafe\n2× Snack 01 ₹23\nTotal ₹23.56 incl. ₹0.56 fee",
         "buttons": [
           {
             "id": "when_asap",

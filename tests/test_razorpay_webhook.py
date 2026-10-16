@@ -16,7 +16,7 @@ from tests.bot.harness import patch_everywhere
 def sent(monkeypatch):
     messages = []
 
-    async def fake_order_msg(order, text):
+    async def fake_order_msg(order, text, template=None):
         messages.append(text)
 
     patch_everywhere(monkeypatch, whatsapp_module.send_order_whatsapp, fake_order_msg)

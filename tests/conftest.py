@@ -57,6 +57,7 @@ os.environ.update({
 
 import pytest  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
+from sqlalchemy import text  # noqa: E402
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine  # noqa: E402
 
 from app.core.database import get_db  # noqa: E402
@@ -69,6 +70,8 @@ async def db_engine():
     engine = create_async_engine(TEST_DB_URL)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
+        # Not in the metadata; tests of /ready create it themselves
+        await conn.execute(text("DROP TABLE IF EXISTS alembic_version"))
         await conn.run_sync(Base.metadata.create_all)
     yield engine
     await engine.dispose()
@@ -144,7 +147,7 @@ def sent_whatsapp(monkeypatch):
 
     messages: list[tuple[str | None, str]] = []
 
-    async def fake_order_msg(order, text):
+    async def fake_order_msg(order, text, template=None):
         messages.append((order.phone_number, text))
 
     async def fake_text(phone_number, text):

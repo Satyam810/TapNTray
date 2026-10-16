@@ -511,7 +511,7 @@ def pickup_choice(shop_name: str, lines: List[str], checkout_total, fee, note: s
     items = ", ".join(lines[:3]) + (f", +{len(lines) - 3} more" if len(lines) > 3 else "")
     total = f"Total {format_inr(checkout_total)}"
     if fee:
-        total += f" incl. {format_inr(fee)} payment fee"
+        total += f" incl. {format_inr(fee)} fee"
     first = f"{shop_name} · {note}" if note else shop_name
     return f"{first}\n{items}\n{total}"
 

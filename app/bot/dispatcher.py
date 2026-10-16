@@ -40,6 +40,7 @@ from app.services.whatsapp import (
     send_whatsapp_interactive_list,
     send_whatsapp_message,
 )
+from app.services.whatsapp_window import record_inbound
 from app.shops.visibility import viewing_as
 
 logger = logging.getLogger("app.bot.dispatcher")
@@ -140,7 +141,9 @@ async def process_whatsapp_payload_background(payload: dict):
                 await db.rollback()
                 logger.info(f"Skipped repeat WhatsApp message from {mask_phone(phone_number)}")
                 return {"status": "duplicate"}
-            await db.commit()
+        # The 24-hour window opens again with every message (app/services/whatsapp_window.py)
+        await record_inbound(db, phone_number, datetime.now(timezone.utc))
+        await db.commit()
         try:
             state = await load_state(db, phone_number)
             state_key = state.phone_number if state is not None else None

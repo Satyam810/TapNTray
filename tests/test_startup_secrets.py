@@ -9,9 +9,12 @@ from app.core.config import (
 )
 
 GOOD_SECRETS = {
+    "DATABASE_URL": "postgresql+asyncpg://app:pw@db.example.test/tapntray",
     "JWT_SECRET": "j" * 48,
+    "RAZORPAY_KEY_ID": "rzp_test_AbCdEfGh123456",
     "RAZORPAY_KEY_SECRET": "real-razorpay-key-secret-value",
     "RAZORPAY_WEBHOOK_SECRET": "real-razorpay-webhook-secret",
+    "WHATSAPP_PHONE_NUMBER_ID": "123456789012345",
     "WHATSAPP_ACCESS_TOKEN": "meta-access-token-for-tests",
     "WHATSAPP_APP_SECRET": "real-meta-app-secret-value",
     "WHATSAPP_WEBHOOK_VERIFY_TOKEN": "real-verify-token-value",
@@ -77,3 +80,32 @@ async def test_app_lifespan_refuses_to_start_in_production_with_defaults(monkeyp
     with pytest.raises(InsecureConfigurationError):
         async with main.lifespan(main.app):
             pass
+
+
+def test_test_keys_with_payments_live_block_production():
+    with pytest.raises(InsecureConfigurationError) as exc:
+        validate_production_secrets(make_settings(PAYMENTS_LIVE=True))
+
+    assert "PAYMENTS_LIVE" in str(exc.value)
+
+
+def test_live_keys_need_payments_live():
+    with pytest.raises(InsecureConfigurationError) as exc:
+        validate_production_secrets(make_settings(RAZORPAY_KEY_ID="rzp_live_AbCdEfGh123456"))
+
+    assert "PAYMENTS_LIVE is false" in str(exc.value)
+
+
+def test_live_keys_with_payments_live_pass():
+    validate_production_secrets(make_settings(RAZORPAY_KEY_ID="rzp_live_AbCdEfGh123456", PAYMENTS_LIVE=True))
+
+
+def test_test_mode_launch_passes_with_test_keys():
+    validate_production_secrets(make_settings(PAYMENTS_LIVE=False))
+
+
+def test_sqlite_database_blocks_production():
+    with pytest.raises(InsecureConfigurationError) as exc:
+        validate_production_secrets(make_settings(DATABASE_URL="sqlite+aiosqlite:///./prod.db"))
+
+    assert "SQLite" in str(exc.value)

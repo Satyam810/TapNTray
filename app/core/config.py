@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import field_validator
 
@@ -16,6 +18,11 @@ class Settings(BaseSettings):
     RAZORPAY_KEY_SECRET: str = "rzp_secret_placeholder"
     RAZORPAY_WEBHOOK_SECRET: str = "rzp_webhook_placeholder"
     PAYMENT_GATEWAY_FEE_RATE: float = 0.0236
+    # Flat platform fee in rupees added to every order (0 during the shop trial). The student pays
+    # (items + PLATFORM_FEE_FLAT) / (1 - PAYMENT_GATEWAY_FEE_RATE); the shop gets the item total.
+    PLATFORM_FEE_FLAT: Decimal = Decimal("0")
+    # Real money: true only with live Razorpay keys (rzp_live_...). The startup guard checks both.
+    PAYMENTS_LIVE: bool = False
     
     # ── Tunable Operational Timeouts & Limits ──────────────────
     VENDOR_ACCEPT_TIMEOUT_MINUTES: int = 2
@@ -58,6 +65,22 @@ class Settings(BaseSettings):
 
     ENV: str = "production"
 
+    # ── Monitoring ──────────────────────────────────────────────
+    SENTRY_DSN: str = ""                 # empty = Sentry off
+    SENTRY_TRACES_SAMPLE_RATE: float = 0.0
+    # At most one admin alert per failing scheduler job in this many minutes
+    JOB_FAILURE_ALERT_MINUTES: int = 60
+
+    # ── WhatsApp templates (docs/whatsapp-templates.md) ─────────
+    # Outside the 24-hour window only approved UTILITY templates may be sent. Names are whatever
+    # Meta approved; change them here (env) after approval, no code change needed.
+    WHATSAPP_TEMPLATE_LANGUAGE: str = "en"
+    WHATSAPP_TEMPLATE_ORDER_READY: str = "order_ready"
+    WHATSAPP_TEMPLATE_PICKUP_REMINDER: str = "pickup_reminder"
+    WHATSAPP_TEMPLATE_REFUND_STARTED: str = "refund_started"
+    WHATSAPP_TEMPLATE_REFUND_DELAYED: str = "refund_delayed"
+    WHATSAPP_TEMPLATE_ORDER_CANCELLED_BY_SHOP: str = "order_cancelled_by_shop"
+
     WHATSAPP_PHONE_NUMBER_ID: str = "placeholder"
     WHATSAPP_BUSINESS_ACCOUNT_ID: str = "placeholder"
     WHATSAPP_ACCESS_TOKEN: str = "placeholder"
@@ -91,11 +114,15 @@ class Settings(BaseSettings):
         return v
 
 
-# Secrets that must be real values before the app may start with ENV=production
+# Settings that must be real values before the app may start with ENV=production
+# (docs/runbooks/launch.md lists them with where each one comes from)
 REQUIRED_PRODUCTION_SECRETS = (
+    "DATABASE_URL",
     "JWT_SECRET",
+    "RAZORPAY_KEY_ID",
     "RAZORPAY_KEY_SECRET",
     "RAZORPAY_WEBHOOK_SECRET",
+    "WHATSAPP_PHONE_NUMBER_ID",
     "WHATSAPP_ACCESS_TOKEN",
     "WHATSAPP_APP_SECRET",
     "WHATSAPP_WEBHOOK_VERIFY_TOKEN",
@@ -133,6 +160,16 @@ def validate_production_secrets(cfg: Settings) -> None:
 
     if len(cfg.JWT_SECRET or "") < MIN_PRODUCTION_JWT_SECRET_LENGTH:
         problems.append(f"JWT_SECRET must be at least {MIN_PRODUCTION_JWT_SECRET_LENGTH} characters")
+
+    if (cfg.DATABASE_URL or "").startswith("sqlite"):
+        problems.append("DATABASE_URL must be the Postgres database, not SQLite")
+
+    # Real money only with live keys, and live keys only when real money is meant
+    key_id = (cfg.RAZORPAY_KEY_ID or "").strip()
+    if cfg.PAYMENTS_LIVE and not key_id.startswith("rzp_live_"):
+        problems.append("PAYMENTS_LIVE is true but RAZORPAY_KEY_ID is not a live key (rzp_live_...)")
+    if not cfg.PAYMENTS_LIVE and key_id.startswith("rzp_live_"):
+        problems.append("RAZORPAY_KEY_ID is a live key but PAYMENTS_LIVE is false")
 
     if problems:
         raise InsecureConfigurationError(

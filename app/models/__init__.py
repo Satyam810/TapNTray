@@ -25,6 +25,7 @@ from app.models.payment_refund import PaymentRefund
 from app.models.menu_change import MenuChange
 from app.models.platform_setting import PlatformSetting
 from app.models.vendor_lead import VendorLead
+from app.models.whatsapp_contact import WhatsAppContact
 
 __all__ = [
     "Base",
@@ -54,4 +55,5 @@ __all__ = [
     "MenuChange",
     "PlatformSetting",
     "VendorLead",
+    "WhatsAppContact",
 ]

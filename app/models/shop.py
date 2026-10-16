@@ -1,9 +1,9 @@
 from __future__ import annotations
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional, TYPE_CHECKING
 from decimal import Decimal
-from sqlalchemy import String, DateTime, ForeignKey, Boolean, CheckConstraint, Index, Integer, Numeric
+from sqlalchemy import Date, String, DateTime, ForeignKey, Boolean, CheckConstraint, Index, Integer, Numeric
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text, func
@@ -75,6 +75,8 @@ class Shop(Base):
                                         server_default=text("'onboarded'"))
     # Platform commission for Razorpay Route (Task 7b). None = PLATFORM_COMMISSION_PERCENT.
     commission_percent: Mapped[Optional[Decimal]] = mapped_column(Numeric(5, 2), nullable=True)
+    # Last day of the shop's free trial (migration 0012); admin "Needs attention" a week before
+    trial_ends_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

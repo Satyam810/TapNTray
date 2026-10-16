@@ -267,7 +267,7 @@
       {
         "to": "919876500001",
         "kind": "buttons",
-        "text": "Alpha Cafe\n2× Snack 01 ₹23, 1× Tea ₹15\nTotal ₹38.92 incl. ₹0.92 payment fee",
+        "text": "Alpha Cafe\n2× Snack 01 ₹23, 1× Tea ₹15\nTotal ₹38.92 incl. ₹0.92 fee",
         "buttons": [
           {
             "id": "when_asap",
@@ -354,7 +354,7 @@
       {
         "to": "919876500001",
         "kind": "buttons",
-        "text": "Alpha Cafe\n2× Snack 01 ₹23, 1× Tea ₹15\nTotal ₹38.92 incl. ₹0.92 payment fee",
+        "text": "Alpha Cafe\n2× Snack 01 ₹23, 1× Tea ₹15\nTotal ₹38.92 incl. ₹0.92 fee",
         "buttons": [
           {
             "id": "when_asap",

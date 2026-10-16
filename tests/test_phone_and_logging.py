@@ -53,7 +53,11 @@ async def test_order_with_phone_is_sent_to_that_phone(monkeypatch):
     async def fake_send(phone, text):
         sent.append(phone)
 
+    async def inside_window(phone):
+        return True
+
     monkeypatch.setattr(whatsapp, "send_whatsapp_message", fake_send)
+    monkeypatch.setattr(whatsapp.whatsapp_window, "in_service_window", inside_window)
 
     await whatsapp.send_order_whatsapp(types.SimpleNamespace(id="o1", phone_number="+919800000001"), "hi")
 

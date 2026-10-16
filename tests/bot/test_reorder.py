@@ -54,7 +54,7 @@ async def test_reorder_rebuilds_the_cart_then_pays(bot, campus):
     out = await bot.tap(f"re_{first.id}", kind="list")
     total = calculate_checkout_amount(Decimal("38.00"))
     assert out[0]["text"] == (f"Alpha Cafe\n2× Snack 01 ₹23, 1× Tea ₹15\n"
-                              f"Total ₹{total} incl. ₹{total - Decimal('38.00')} payment fee")
+                              f"Total ₹{total} incl. ₹{total - Decimal('38.00')} fee")
     assert (await bot.state()).current_step == "awaiting_pickup_choice"
     await bot.tap("when_asap")
     second = await bot.last_order()
@@ -72,7 +72,7 @@ async def test_reorder_at_todays_prices_without_what_is_not_sold_today(bot, camp
     await bot.tap("reorder")
     out = await bot.tap(f"re_{first.id}", kind="list")
 
-    assert out[0]["text"] == "Alpha Cafe · Tea not available today\n2× Snack 01 ₹24\nTotal ₹24.58 incl. ₹0.58 payment fee"
+    assert out[0]["text"] == "Alpha Cafe · Tea not available today\n2× Snack 01 ₹24\nTotal ₹24.59 incl. ₹0.59 fee"
     assert list((await bot.state()).cart_json["items"]) == [str(c.snack_id(1))]
     bot.check_snapshot()
 
