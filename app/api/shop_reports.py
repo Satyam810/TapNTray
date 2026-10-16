@@ -29,7 +29,7 @@ router = APIRouter(prefix="/shop/reports", tags=["Shop reports"])
 
 PAID_STATUSES = (OrderStatus.confirmed, OrderStatus.preparing, OrderStatus.ready, OrderStatus.picked_up,
                  OrderStatus.abandoned)
-REFUND_COUNTS = ("pending", "processed")   # a failed refund hasn't returned the money
+REFUND_COUNTS = ("pending", "processed", "manual")   # failed hasn't returned the money; manual was paid by hand
 BEST_SELLERS = 10
 ZERO = Decimal("0.00")
 

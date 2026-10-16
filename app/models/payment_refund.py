@@ -18,14 +18,15 @@ class PaymentRefund(Base):
     One full refund of one Razorpay payment (see app/orders/refunds.py). The unique payment id
     makes claiming a refund idempotent: a second claim for the same payment inserts nothing.
     status: pending (claimed, or Razorpay not reached yet / refused; retried), processed
-    (Razorpay accepted it: razorpay_refund_id is set), failed (gave up; needs a person).
+    (Razorpay accepted it: razorpay_refund_id is set), failed (gave up; needs a person), manual (the
+    admin paid it back outside Razorpay and noted how, in the audit log).
     """
     __tablename__ = "payment_refunds"
     __table_args__ = (
         UniqueConstraint("razorpay_payment_id", name="uq_payment_refunds_payment_id"),
         CheckConstraint("amount > 0", name="ck_payment_refunds_amount_pos"),
         CheckConstraint(f"reason IN ({REFUND_REASONS_SQL})", name="ck_payment_refunds_reason"),
-        CheckConstraint("status IN ('pending', 'processed', 'failed')", name="ck_payment_refunds_status"),
+        CheckConstraint("status IN ('pending', 'processed', 'failed', 'manual')", name="ck_payment_refunds_status"),
         Index("ix_payment_refunds_order_id", "order_id"),
         Index("ix_payment_refunds_status_updated", "status", "updated_at"),
     )

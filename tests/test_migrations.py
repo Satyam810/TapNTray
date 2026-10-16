@@ -41,10 +41,10 @@ def render_sql(cfg, *args, **kwargs) -> str:
 def test_chain_is_linear_with_expected_revisions(alembic_cfg):
     script = ScriptDirectory.from_config(alembic_cfg)
 
-    assert script.get_heads() == ["0009_admin_panel"]
+    assert script.get_heads() == ["0010_refund_manual"]
     revisions = [rev.revision for rev in script.walk_revisions("base", "heads")]
     assert revisions == [
-        "0009_admin_panel", "0008_payment_link_url", "0007_search_trgm", "0006_vendor_dashboard", "0005_pickup_slots_v2", "0004_menu_cleanup", "0003_deactivate_zero_price", "0002_reconcile", "0001_baseline",
+        "0010_refund_manual", "0009_admin_panel", "0008_payment_link_url", "0007_search_trgm", "0006_vendor_dashboard", "0005_pickup_slots_v2", "0004_menu_cleanup", "0003_deactivate_zero_price", "0002_reconcile", "0001_baseline",
     ]
 
 
@@ -54,6 +54,7 @@ def test_old_migrations_are_gone():
         "0001_baseline.py", "0002_reconcile.py", "0003_deactivate_zero_price_items.py", "0004_menu_cleanup.py",
         "0005_pickup_slots_v2.py", "0006_vendor_dashboard.py", "0007_search_trgm.py",
         "0008_payment_link_url.py", "0009_admin_panel.py",
+        "0010_refund_manual.py",
     ]
 
 
@@ -199,3 +200,11 @@ def test_offline_downgrade_renders(alembic_cfg, offline_postgres):
     assert "DROP TABLE menu_cleanup_log" in sql
     assert "ON DELETE CASCADE" in sql
     assert "DROP TABLE orders" in sql
+
+
+def test_offline_0010_only_widens_the_refund_status_check(alembic_cfg, offline_postgres):
+    up = render_sql(alembic_cfg, "upgrade", "0009_admin_panel:0010_refund_manual")
+    down = render_sql(alembic_cfg, "downgrade", "0010_refund_manual:0009_admin_panel")
+
+    assert "'manual'" in up and "DROP TABLE" not in up
+    assert "UPDATE payment_refunds SET status = 'processed' WHERE status = 'manual'" in down

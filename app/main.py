@@ -25,7 +25,7 @@ from app.api.admin_areas import router as admin_areas_router
 from app.api.admin_shops import router as admin_shops_router
 from app.api.admin_staff import router as admin_staff_router
 from app.api.admin_menu_import import router as admin_menu_import_router
-from app.api.admin_orders import router as admin_orders_router
+from app.api.admin_orders import router as admin_orders_router, refunds_router as admin_refunds_router
 from app.api.admin_platform import router as admin_platform_router
 from app.api.public import router as public_router
 
@@ -111,6 +111,7 @@ app.include_router(admin_staff_router)
 app.include_router(admin_menu_router)
 app.include_router(admin_menu_import_router)
 app.include_router(admin_orders_router)
+app.include_router(admin_refunds_router)
 app.include_router(admin_platform_router)
 app.include_router(public_router)
 

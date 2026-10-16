@@ -2,16 +2,22 @@
 Admin: order support (docs/plans/admin-panel.md, "Orders"). Find an order by number (+ IST date)
 or phone, see its timeline, cancel it, or refund it. Phones are always masked.
 
+Failed refunds (status failed, after 5 attempts) can be retried, which moves the row back to
+pending and runs the same execute_refund (it first asks Razorpay for a refund with our reference,
+so it can't pay twice), or marked as paid back by hand with a note (status manual).
+
 Cancel goes through cancel_by_vendor (transition_order, full refund for a paid order). Refund uses
 start_refund: one claim per Razorpay payment, so a second click finds the existing claim and never
 calls Razorpay again. Only the request that made the claim runs it.
 """
 import logging
 import uuid
+from typing import Annotated
 from datetime import date, datetime, time, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
+from pydantic import BaseModel, ConfigDict, StringConstraints
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -29,6 +35,7 @@ from app.slots.engine import IST
 
 logger = logging.getLogger("app.api.admin_orders")
 router = APIRouter(prefix="/admin/orders", tags=["Admin orders"])
+refunds_router = APIRouter(prefix="/admin/refunds", tags=["Admin orders"])
 
 PAID = {OrderStatus.confirmed, OrderStatus.preparing, OrderStatus.ready, OrderStatus.picked_up,
         OrderStatus.abandoned, OrderStatus.scheduled}
@@ -169,3 +176,65 @@ async def refund_order(order_id: uuid.UUID, db: AsyncSession = Depends(get_db),
             logger.error(f"Refund {claim.id} processed but the student message failed: {err}")
     return {"status": outcome.status, "already_refunded": False, "amount": f"{outcome.amount:.2f}"}
 
+
+# ── failed refunds ──
+
+class ManualIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=300)]
+
+
+async def _refund_or_404(db: AsyncSession, refund_id: uuid.UUID) -> PaymentRefund:
+    row = (await db.execute(select(PaymentRefund).where(PaymentRefund.id == refund_id)
+                            .execution_options(populate_existing=True))).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Refund not found")
+    return row
+
+
+async def _from_failed(db: AsyncSession, refund_id: uuid.UUID, **values) -> bool:
+    """Moves a failed refund on, only if it is still failed (two clicks: one wins)."""
+    moved = (await db.execute(
+        update(PaymentRefund).where(PaymentRefund.id == refund_id, PaymentRefund.status == "failed")
+        .values(updated_at=datetime.now(timezone.utc), **values).returning(PaymentRefund.id)
+    )).scalar_one_or_none()
+    return moved is not None
+
+
+@refunds_router.post("/{refund_id}/retry")
+async def retry_refund(refund_id: uuid.UUID, db: AsyncSession = Depends(get_db),
+                       admin: AdminUser = Depends(get_current_super_admin)):
+    row = await _refund_or_404(db, refund_id)
+    if not await _from_failed(db, refund_id, status="pending", attempts=0, last_error=None):
+        await db.rollback()
+        row = await _refund_or_404(db, refund_id)
+        return {"status": row.status, "retried": False}
+    order = await db.get(Order, row.order_id)
+    audit.record(db, admin, "refund_retried", entity_type="refund", entity_id=refund_id, shop_id=order.shop_id,
+                 order_id=row.order_id, old={"status": "failed"}, new={"status": "pending"})
+    await db.commit()
+    outcome = await execute_refund(db, refund_id)
+    if outcome.became_processed:
+        order = await _order_or_404(db, outcome.order_id)
+        try:
+            await send_order_whatsapp(order, messages.refund_started(order_ref(order), outcome.amount,
+                                                                     outcome.razorpay_refund_id))
+        except Exception as err:   # the refund went through; only the message failed
+            logger.error(f"Refund {refund_id} processed but the student message failed: {err}")
+    return {"status": outcome.status, "retried": True}
+
+
+@refunds_router.post("/{refund_id}/manual")
+async def mark_refund_manual(refund_id: uuid.UUID, payload: ManualIn, db: AsyncSession = Depends(get_db),
+                             admin: AdminUser = Depends(get_current_super_admin)):
+    """Only a failed refund: a pending one may still go through at Razorpay, which would pay twice."""
+    row = await _refund_or_404(db, refund_id)
+    if not await _from_failed(db, refund_id, status="manual", last_error=None):
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="Only a failed refund can be marked as paid by hand")
+    order = await db.get(Order, row.order_id)
+    audit.record(db, admin, "refund_marked_manual", entity_type="refund", entity_id=refund_id, shop_id=order.shop_id,
+                 order_id=row.order_id, old={"status": "failed"},
+                 new={"status": "manual", "amount": row.amount, "note": payload.note})
+    await db.commit()
+    return {"status": "manual"}

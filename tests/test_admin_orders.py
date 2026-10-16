@@ -76,3 +76,64 @@ async def test_refund_refused_for_live_or_unpaid_orders(client, factory, fake_ra
     assert (await client.post(f"/admin/orders/{unpaid.id}/refund", headers=headers, json={})).status_code == 409
     assert fake_razorpay.refunds == []
     assert (await factory.session.get(Order, live.id)).status == OrderStatus.ready
+
+
+async def failed_refund(db, order):
+    import uuid as _uuid
+    from datetime import datetime, timezone
+    from decimal import Decimal
+    row = PaymentRefund(id=_uuid.uuid4(), order_id=order.id, razorpay_payment_id=order.razorpay_payment_id,
+                        amount=Decimal("82.00"), reason="vendor_cancelled", status="failed", attempts=5,
+                        last_error="BAD_REQUEST_ERROR", created_at=datetime.now(timezone.utc),
+                        updated_at=datetime.now(timezone.utc))
+    db.add(row)
+    await db.commit()
+    return row
+
+
+async def test_retry_failed_refund_runs_it_once(client, db_session, factory, fake_razorpay, sent_whatsapp):
+    admin, _ = await factory.admin()
+    headers = factory.admin_headers(admin)
+    order = await paid(factory, status=OrderStatus.cancelled)
+    row = await failed_refund(db_session, order)
+
+    first = await client.post(f"/admin/refunds/{row.id}/retry", headers=headers, json={})
+    second = await client.post(f"/admin/refunds/{row.id}/retry", headers=headers, json={})
+
+    assert first.json() == {"status": "processed", "retried": True}
+    assert second.json() == {"status": "processed", "retried": False}
+    assert len(fake_razorpay.refunds) == 1
+    assert len(sent_whatsapp) == 1
+    assert await db_session.scalar(select(func.count(AuditLog.id)).where(AuditLog.action == "refund_retried")) == 1
+
+
+async def test_retry_that_fails_again_stays_pending_for_the_job(client, db_session, factory, fake_razorpay):
+    admin, _ = await factory.admin()
+    order = await paid(factory, status=OrderStatus.cancelled)
+    row = await failed_refund(db_session, order)
+    fake_razorpay.fail_refunds = 1
+
+    resp = await client.post(f"/admin/refunds/{row.id}/retry", headers=factory.admin_headers(admin), json={})
+
+    assert resp.json() == {"status": "pending", "retried": True}
+
+
+async def test_mark_paid_manually_needs_a_note_and_a_failed_refund(client, db_session, factory, fake_razorpay):
+    admin, _ = await factory.admin()
+    headers = factory.admin_headers(admin)
+    order = await paid(factory, status=OrderStatus.cancelled)
+    row = await failed_refund(db_session, order)
+
+    no_note = await client.post(f"/admin/refunds/{row.id}/manual", headers=headers, json={"note": ""})
+    done = await client.post(f"/admin/refunds/{row.id}/manual", headers=headers,
+                             json={"note": "Paid by UPI, ref 4411"})
+    again = await client.post(f"/admin/refunds/{row.id}/manual", headers=headers, json={"note": "again"})
+    retry = await client.post(f"/admin/refunds/{row.id}/retry", headers=headers, json={})
+
+    assert no_note.status_code == 422
+    assert done.json() == {"status": "manual"}
+    assert again.status_code == 409
+    assert retry.json() == {"status": "manual", "retried": False}
+    assert fake_razorpay.refunds == []
+    audit = (await db_session.execute(select(AuditLog).where(AuditLog.action == "refund_marked_manual"))).scalar_one()
+    assert "Paid by UPI, ref 4411" in audit.new_value and audit.admin_id == admin.id
