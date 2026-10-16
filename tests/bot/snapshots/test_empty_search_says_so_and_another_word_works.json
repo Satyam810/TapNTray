@@ -1,0 +1,103 @@
+[
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "What would you like to do?",
+        "buttons": [
+          {
+            "id": "browse",
+            "title": "Browse"
+          },
+          {
+            "id": "search",
+            "title": "Search"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "[button] search",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Type a dish or shop name, e.g. dosa."
+      }
+    ]
+  },
+  {
+    "in": "zzzz",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "No match for \"zzzz\". Try another word.",
+        "buttons": [
+          {
+            "id": "browse",
+            "title": "Browse"
+          },
+          {
+            "id": "menu",
+            "title": "Menu"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "t",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Type at least 2 letters to search."
+      }
+    ]
+  },
+  {
+    "in": "tea",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Results for \"tea\"\nTap one to order.",
+        "button": "Results",
+        "rows": [
+          {
+            "id": "i_aaaaaaaa-0000-4000-8000-000000000505",
+            "title": "Tea",
+            "description": "Alpha Cafe · ₹15"
+          }
+        ],
+        "section": "Results"
+      }
+    ]
+  },
+  {
+    "in": "[button] browse",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Pick your area.",
+        "button": "Areas",
+        "rows": [
+          {
+            "id": "1",
+            "title": "North Campus"
+          },
+          {
+            "id": "2",
+            "title": "South Campus"
+          }
+        ],
+        "section": "Areas"
+      }
+    ]
+  }
+]

@@ -66,7 +66,7 @@ async def test_menu_paging_next_and_prev(bot, campus):
 
 async def test_invalid_menu_input_says_so_with_a_menu_button(bot, campus):
     await open_snacks(bot)
-    out = await bot.say("n", "pizza please")
+    out = await bot.say("n", "?!")   # words would search the shop (test_search.py); this is unreadable
     assert out == [{"to": PHONE, "kind": "buttons", "text": UNKNOWN, "buttons": [{"id": "menu", "title": "Menu"}]}]
     await bot.say("18")
     assert bot.last_text() == UNKNOWN

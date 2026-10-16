@@ -3,7 +3,7 @@ import uuid
 from decimal import Decimal
 from datetime import datetime
 from typing import Optional, TYPE_CHECKING
-from sqlalchemy import String, DateTime, ForeignKey, Boolean, Numeric, Integer, Text, CheckConstraint
+from sqlalchemy import String, DateTime, ForeignKey, Boolean, Numeric, Integer, Text, CheckConstraint, Index
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text, func
@@ -20,6 +20,10 @@ class MenuItem(Base):
     __table_args__ = (
         CheckConstraint("current_price >= 0", name="ck_menu_items_price_nonneg"),
         CheckConstraint("default_slot_capacity > 0", name="ck_menu_items_slot_capacity_pos"),
+        # Bot search (migration 0007): pg_trgm word similarity on Postgres
+        Index("ix_menu_items_name_trgm", "name", postgresql_using="gin", postgresql_ops={"name": "gin_trgm_ops"}),
+        Index("ix_menu_items_display_name_trgm", "display_name", postgresql_using="gin",
+              postgresql_ops={"display_name": "gin_trgm_ops"}),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(

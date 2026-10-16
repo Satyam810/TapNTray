@@ -1,0 +1,57 @@
+[
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "What would you like to do?",
+        "buttons": [
+          {
+            "id": "browse",
+            "title": "Browse"
+          },
+          {
+            "id": "search",
+            "title": "Search"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "tea",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Results for \"tea\"\nTap one to order.",
+        "button": "Results",
+        "rows": [
+          {
+            "id": "i_aaaaaaaa-0000-4000-8000-000000000505",
+            "title": "Tea",
+            "description": "Alpha Cafe · ₹15"
+          }
+        ],
+        "section": "Results"
+      }
+    ]
+  },
+  {
+    "in": "[list] i_aaaaaaaa-0000-4000-8000-000000000505",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "That item just sold out. Search again or tap Menu.",
+        "buttons": [
+          {
+            "id": "menu",
+            "title": "Menu"
+          }
+        ]
+      }
+    ]
+  }
+]

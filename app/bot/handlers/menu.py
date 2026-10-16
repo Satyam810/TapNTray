@@ -11,7 +11,7 @@ from app.bot.catalog import (
     unique_variants,
 )
 from app.bot.context import Reply, Turn, buttons, list_message, unknown, update_state
-from app.bot.handlers import cart_edit, checkout
+from app.bot.handlers import cart_edit, checkout, search
 from app.bot.parsing import parse_item_selection
 from app.models import Category, MenuItem
 
@@ -111,11 +111,16 @@ async def handle(turn: Turn) -> Reply:
         return await menu_list(turn.db, grouped_items, cat_name, current_page, total_pages, cart)
 
     selection = parse_item_selection(turn.message_text)
+    if not selection and search.looks_like_query(turn.message_text):
+        return await search.run(turn, turn.message_text, shop_id=state.selected_shop_id)
     if not selection or selection[0] > len(grouped_items):
         return unknown()
+    return await pick_entry(turn, cart, grouped_items[selection[0] - 1], selection[1])
 
-    selected_entry = grouped_items[selection[0] - 1]
-    qty = selection[1]
+
+async def pick_entry(turn: Turn, cart: dict, selected_entry: dict, qty: int) -> Reply:
+    """An item of the selected category was picked: ask its size, or its topping, or add it."""
+    state = turn.state
     variants = unique_variants(selected_entry["variants"])
 
     if len(variants) > 1:

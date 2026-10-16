@@ -282,7 +282,7 @@ def menu_rows(grouped_items: List[dict], page: int, total_pages: int, cart_has_i
         else:
             description = f"{len(variants)} sizes · {_price_range(variants)}"
         title = entry.get("display_name") or entry["name"]
-        if len(title) > MAX_ROW_TITLE:
+        if len(title) > MAX_ROW_TITLE or title != entry["name"]:   # a short display_name: full name below
             description = f"{entry['name']} · {description}"
         rows.append({"id": str(idx), "title": short(title, MAX_ROW_TITLE),
                      "description": short(description, MAX_ROW_DESCRIPTION)})
@@ -361,6 +361,57 @@ def price_changed(label: str, price) -> str:
 
 def cart_sold_out(names: List[str], shop_name: str) -> str:
     return f"{', '.join(names)} sold out. Cart is empty.\n{category_list(shop_name)}"
+
+
+# ── search (campus-wide from the main menu, or typed words inside a shop) ──
+
+SEARCH_PROMPT = "Type a dish or shop name, e.g. dosa."
+QUERY_TOO_SHORT = "Type at least 2 letters to search."
+SEARCH_LIST_BUTTON, SEARCH_SECTION = "Results", "Results"
+SHOP_RESULT_PREFIX, ITEM_RESULT_PREFIX = "s_", "i_"
+ITEM_SOLD_OUT = "That item just sold out. Search again or tap Menu."
+
+
+def search_results(query: str, shop_name: str | None = None) -> str:
+    where = f" at {shop_name}" if shop_name else ""
+    return f'Results for "{query}"{where}\nTap one to order.'
+
+
+def no_search_results(query: str) -> str:
+    return f'No match for "{query}". Try another word.'
+
+
+def no_search_results_in_shop(query: str, shop_name: str) -> str:
+    return f'No match for "{query}" at {shop_name}.\n{category_list(shop_name)}'
+
+
+def _sizes_and_price(variants) -> str:
+    if len(variants) == 1:
+        size = f"{variants[0].variant} · " if variants[0].variant else ""
+        return size + format_inr(safe_float_price(variants[0].current_price))
+    return f"{len(variants)} sizes · {_price_range(variants)}"
+
+
+def search_shop_row(shop, is_open: bool) -> dict:
+    description = f"Shop · {'Open' if is_open else 'Closed'}"
+    if len(shop.name) > MAX_ROW_TITLE:
+        description = f"{shop.name} · {description}"
+    return {"id": f"{SHOP_RESULT_PREFIX}{shop.id}", "title": short(shop.name, MAX_ROW_TITLE),
+            "description": short(description, MAX_ROW_DESCRIPTION)}
+
+
+def search_item_row(hit, is_open: bool, with_shop: bool) -> dict:
+    """An item result: the shop (campus-wide) and the price; sizes of one item are one row."""
+    title = hit.display_name or hit.name
+    parts = [hit.shop.name] if with_shop else []
+    parts.append(_sizes_and_price(hit.variants))
+    if not is_open:
+        parts.append("Closed")
+    description = " · ".join(parts)
+    if len(title) > MAX_ROW_TITLE or title != hit.name:
+        description = f"{hit.name} · {description}"
+    return {"id": f"{ITEM_RESULT_PREFIX}{hit.variants[0].id}", "title": short(title, MAX_ROW_TITLE),
+            "description": short(description, MAX_ROW_DESCRIPTION)}
 
 
 # ── sizes ──

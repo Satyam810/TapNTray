@@ -1,0 +1,63 @@
+[
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "What would you like to do?",
+        "buttons": [
+          {
+            "id": "browse",
+            "title": "Browse"
+          },
+          {
+            "id": "search",
+            "title": "Search"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "beta",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Results for \"beta\"\nTap one to order.",
+        "button": "Results",
+        "rows": [
+          {
+            "id": "s_aaaaaaaa-0000-4000-8000-000000000302",
+            "title": "Beta Pizza",
+            "description": "Shop · Open"
+          }
+        ],
+        "section": "Results"
+      }
+    ]
+  },
+  {
+    "in": "[list] s_aaaaaaaa-0000-4000-8000-000000000302",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Beta Pizza: pick a category",
+        "button": "Categories",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Pizza"
+          },
+          {
+            "id": "2",
+            "title": "Toppings"
+          }
+        ],
+        "section": "Categories"
+      }
+    ]
+  }
+]

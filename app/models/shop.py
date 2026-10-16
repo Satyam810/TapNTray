@@ -2,7 +2,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from typing import Optional, TYPE_CHECKING
-from sqlalchemy import String, DateTime, ForeignKey, Boolean, CheckConstraint, Integer
+from sqlalchemy import String, DateTime, ForeignKey, Boolean, CheckConstraint, Index, Integer
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text, func
@@ -22,6 +22,8 @@ class Shop(Base):
         CheckConstraint("max_orders_per_slot BETWEEN 1 AND 200", name="ck_shops_max_orders_per_slot"),
         CheckConstraint("prep_lead_minutes BETWEEN 0 AND 120", name="ck_shops_prep_lead_minutes"),
         CheckConstraint("busy_extra_minutes BETWEEN 0 AND 60", name="ck_shops_busy_extra_minutes"),
+        # Bot search (migration 0007): pg_trgm word similarity on Postgres
+        Index("ix_shops_name_trgm", "name", postgresql_using="gin", postgresql_ops={"name": "gin_trgm_ops"}),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(

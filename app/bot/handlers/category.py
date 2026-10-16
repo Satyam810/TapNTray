@@ -4,7 +4,7 @@ import copy
 from app.bot import messages
 from app.bot.catalog import get_grouped_distinct_items, list_categories, list_menu_items
 from app.bot.context import Reply, Turn, unknown, update_state
-from app.bot.handlers import cart_edit, checkout
+from app.bot.handlers import cart_edit, checkout, search
 from app.bot.handlers.menu import menu_list, total_pages_for
 from app.bot.handlers.shop import category_list
 from app.bot.parsing import parse_item_selection
@@ -23,6 +23,8 @@ async def handle(turn: Turn) -> Reply:
     if (page := paging(turn, len(categories))) is not None:
         return category_list(shop.name, categories, page, commit=True)
     selection = parse_item_selection(turn.message_text)
+    if not selection and search.looks_like_query(turn.message_text):
+        return await search.run(turn, turn.message_text, shop_id=state.selected_shop_id)
     if not selection or selection[0] > len(categories):
         return unknown()
 

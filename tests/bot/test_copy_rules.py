@@ -66,6 +66,9 @@ SAMPLES = {
     "sold_out_removed": (["Tea", "Samosa"],),
     "price_changed": ("Tea", Decimal("18")),
     "cart_sold_out": (["Tea", "Samosa"], "Alpha Cafe"),
+    "search_results": ("x" * 40, "Shop With A Really Long Name"),
+    "no_search_results": ("x" * 40,),
+    "no_search_results_in_shop": ("x" * 40, "Alpha Cafe"),
     "variant_prompt": ("Coffee",),
     "topping_prompt": ("Margherita (Large)",),
     "pickup_choice": ("Alpha Cafe", ["2× Masala Dosa ₹120", "1× Tea ₹15", "1× Vada ₹30", "1× Coffee ₹25"],
@@ -106,7 +109,8 @@ NOT_MESSAGES = {
     "format_inr", "short", "time_label", "slot_range", "hhmm", "clock", "item_label", "minutes",
     "asap_button", "pickup_buttons", "book_button", "picker_rows", "pick_pages", "shop_rows",
     "shop_page_bounds", "shop_pages", "main_menu_buttons",
-    "menu_rows", "cart_count", "cart_line_row", "variant_buttons", "variant_rows", "topping_rows", "cart_line", "slot_row",
+    "menu_rows", "cart_count", "cart_line_row",
+    "search_shop_row", "search_item_row", "_sizes_and_price", "variant_buttons", "variant_rows", "topping_rows", "cart_line", "slot_row",
     "earlier_times_row", "more_times_row",
 }
 
@@ -131,6 +135,17 @@ def all_buttons() -> list[dict]:
             + m.ADDED_BUTTONS + m.main_menu_buttons(True) + m.QTY_BUTTONS + [m.MENU_BUTTON, m.OTHER_SHOPS_BUTTON, m.SEE_ALL_TIMES_BUTTON, m.PICK_TIME_BUTTON])
 
 
+def search_rows() -> list[dict]:
+    long_shop = SimpleNamespace(id=uuid.uuid4(), name="Shop With A Really Long Name Indeed")
+    hit = SimpleNamespace(shop=long_shop, name="Item With A Very Long Menu Name", display_name=None,
+                          variants=[item(), item(price="80.5")])
+    short_hit = SimpleNamespace(shop=long_shop, name="Chicken Biryani Full Plate", display_name="Biryani",
+                                variants=[item(variant=None)])
+    return [m.search_shop_row(long_shop, True), m.search_shop_row(long_shop, False),
+            m.search_item_row(hit, False, True), m.search_item_row(short_hit, True, True),
+            m.search_item_row(short_hit, True, False)]
+
+
 def all_rows() -> list[dict]:
     long_names = [f"Shop With A Really Long Name {n}" for n in range(12)]
     grouped = [{"name": f"Item With A Very Long Menu Name {n}", "variants": [item(), item(price="80.5")]}
@@ -141,6 +156,7 @@ def all_rows() -> list[dict]:
             + m.variant_rows([item(variant="Extra Extra Large Party Size")] * 4)
             + [m.cart_line_row("x" * 36, "Masala Dosa With Extra Chutney (Large)", 2, Decimal("240"), False),
                m.cart_line_row("y" * 36, "Tea", 1, 0, True)] + m.CART_ROWS_END
+            + search_rows()
             + m.topping_rows([item(name="Double Mozzarella Cheese Burst")] * 12)
             + [m.slot_row(time(11, 45), time(12, 0), 2, True), m.earlier_times_row(time(11, 45)),
                m.more_times_row(time(16, 45))])

@@ -41,10 +41,10 @@ def render_sql(cfg, *args, **kwargs) -> str:
 def test_chain_is_linear_with_expected_revisions(alembic_cfg):
     script = ScriptDirectory.from_config(alembic_cfg)
 
-    assert script.get_heads() == ["0006_vendor_dashboard"]
+    assert script.get_heads() == ["0007_search_trgm"]
     revisions = [rev.revision for rev in script.walk_revisions("base", "heads")]
     assert revisions == [
-        "0006_vendor_dashboard", "0005_pickup_slots_v2", "0004_menu_cleanup", "0003_deactivate_zero_price", "0002_reconcile", "0001_baseline",
+        "0007_search_trgm", "0006_vendor_dashboard", "0005_pickup_slots_v2", "0004_menu_cleanup", "0003_deactivate_zero_price", "0002_reconcile", "0001_baseline",
     ]
 
 
@@ -52,7 +52,7 @@ def test_old_migrations_are_gone():
     names = sorted(p.name for p in (ROOT / "alembic" / "versions").glob("*.py"))
     assert names == [
         "0001_baseline.py", "0002_reconcile.py", "0003_deactivate_zero_price_items.py", "0004_menu_cleanup.py",
-        "0005_pickup_slots_v2.py", "0006_vendor_dashboard.py",
+        "0005_pickup_slots_v2.py", "0006_vendor_dashboard.py", "0007_search_trgm.py",
     ]
 
 
@@ -105,6 +105,10 @@ def test_offline_upgrade_renders_expected_statements(alembic_cfg, offline_postgr
         "ALTER TABLE shops ADD COLUMN pickup_instructions VARCHAR(60)",
         "CREATE TABLE menu_change_log",
         "CREATE INDEX ix_menu_change_log_shop_created ON menu_change_log (shop_id, created_at)",
+        "CREATE EXTENSION IF NOT EXISTS pg_trgm",
+        "CREATE INDEX ix_shops_name_trgm ON shops USING gin (name gin_trgm_ops)",
+        "CREATE INDEX ix_menu_items_name_trgm ON menu_items USING gin (name gin_trgm_ops)",
+        "CREATE INDEX ix_menu_items_display_name_trgm ON menu_items USING gin (display_name gin_trgm_ops)",
     ):
         assert expected in sql, expected
     assert "CONCURRENTLY" not in sql
@@ -142,6 +146,16 @@ def test_offline_downgrade_of_0006_drops_only_its_objects(alembic_cfg, offline_p
         assert expected in sql, expected
     assert "DROP TABLE menu_items" not in sql
     assert "DROP TABLE shops" not in sql
+
+
+def test_offline_downgrade_of_0007_drops_only_its_indexes(alembic_cfg, offline_postgres):
+    sql = render_sql(alembic_cfg, "downgrade", "0007_search_trgm:0006_vendor_dashboard")
+
+    for expected in ("DROP INDEX ix_menu_items_display_name_trgm", "DROP INDEX ix_menu_items_name_trgm",
+                     "DROP INDEX ix_shops_name_trgm"):
+        assert expected in sql, expected
+    assert "DROP EXTENSION" not in sql
+    assert "DROP TABLE" not in sql
 
 
 def test_offline_downgrade_renders(alembic_cfg, offline_postgres):
