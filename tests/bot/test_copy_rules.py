@@ -58,10 +58,18 @@ SAMPLES = {
     "menu_body": ("Snacks", 2, 3, "Cart: 3 items · ₹140"),
     "cart_summary": (3, Decimal("140")),
     "added_to_cart": (2, "Margherita", "Large", 150.0, 3, ("Olives", 20.0)),
+    "cart_edit_body": (3, Decimal("49.50"), "Removed Masala Dosa With Extra Chutney (Large)."),
+    "cart_line_prompt": (2, "Masala Dosa (Large)", Decimal("240")),
+    "line_removed": ("Masala Dosa (Large)",),
+    "line_changed": ("Masala Dosa (Large)", 3),
+    "cart_now_empty": ("Alpha Cafe",),
+    "sold_out_removed": (["Tea", "Samosa"],),
+    "price_changed": ("Tea", Decimal("18")),
+    "cart_sold_out": (["Tea", "Samosa"], "Alpha Cafe"),
     "variant_prompt": ("Coffee",),
     "topping_prompt": ("Margherita (Large)",),
     "pickup_choice": ("Alpha Cafe", ["2× Masala Dosa ₹120", "1× Tea ₹15", "1× Vada ₹30", "1× Coffee ₹25"],
-                      Decimal("195.71"), Decimal("4.71")),
+                      Decimal("195.71"), Decimal("4.71"), "Tea sold out, removed · Vada now ₹30"),
     "slot_list_body": (m.TIME_NO_LONGER_BOOKABLE,),
     "all_times_full": ("Alpha Cafe",),
     "typed_time_unavailable": ("1:00 PM", ["1:15 PM", "12:45 PM"]),
@@ -98,7 +106,7 @@ NOT_MESSAGES = {
     "format_inr", "short", "time_label", "slot_range", "hhmm", "clock", "item_label", "minutes",
     "asap_button", "pickup_buttons", "book_button", "picker_rows", "pick_pages", "shop_rows",
     "shop_page_bounds", "shop_pages", "main_menu_buttons",
-    "menu_rows", "cart_count", "variant_buttons", "variant_rows", "topping_rows", "cart_line", "slot_row",
+    "menu_rows", "cart_count", "cart_line_row", "variant_buttons", "variant_rows", "topping_rows", "cart_line", "slot_row",
     "earlier_times_row", "more_times_row",
 }
 
@@ -120,7 +128,7 @@ def all_buttons() -> list[dict]:
     variants = [item(variant=v, price=p) for v, p in (("Regular", "100"), ("Extra Large Mug", "1250.50"),
                                                       (None, "35"))]
     return (m.variant_buttons(variants) + m.pickup_buttons("12:45 PM") + [m.book_button(time(12, 45))]
-            + m.ADDED_BUTTONS + m.main_menu_buttons(True) + [m.MENU_BUTTON, m.OTHER_SHOPS_BUTTON, m.SEE_ALL_TIMES_BUTTON, m.PICK_TIME_BUTTON])
+            + m.ADDED_BUTTONS + m.main_menu_buttons(True) + m.QTY_BUTTONS + [m.MENU_BUTTON, m.OTHER_SHOPS_BUTTON, m.SEE_ALL_TIMES_BUTTON, m.PICK_TIME_BUTTON])
 
 
 def all_rows() -> list[dict]:
@@ -131,6 +139,8 @@ def all_rows() -> list[dict]:
     return (m.shop_rows(shops, {0, 2, 4}, 0) + m.shop_rows(shops, {0, 2, 4}, 1) + m.picker_rows(long_names, 0)
             + m.picker_rows(long_names, 1) + m.menu_rows(grouped, 2, 3, cart_has_items=True)
             + m.variant_rows([item(variant="Extra Extra Large Party Size")] * 4)
+            + [m.cart_line_row("x" * 36, "Masala Dosa With Extra Chutney (Large)", 2, Decimal("240"), False),
+               m.cart_line_row("y" * 36, "Tea", 1, 0, True)] + m.CART_ROWS_END
             + m.topping_rows([item(name="Double Mozzarella Cheese Burst")] * 12)
             + [m.slot_row(time(11, 45), time(12, 0), 2, True), m.earlier_times_row(time(11, 45)),
                m.more_times_row(time(16, 45))])

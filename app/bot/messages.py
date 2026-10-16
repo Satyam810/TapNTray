@@ -91,7 +91,7 @@ SEE_ALL_TIMES_BUTTON = {"id": CHOOSE_ID, "title": "See all times"}
 OTHER_SHOPS_BUTTON = {"id": OTHER_SHOPS_ID, "title": "Other shops"}
 EDIT_CART_BUTTON = {"id": EDIT_CART_ID, "title": "Edit cart"}
 CHECKOUT_BUTTON = {"id": CHECKOUT_ID, "title": "Checkout"}
-ADDED_BUTTONS = [CHECKOUT_BUTTON, {"id": ADD_MORE_ID, "title": "Add more"}]
+ADDED_BUTTONS = [CHECKOUT_BUTTON, {"id": ADD_MORE_ID, "title": "Add more"}, EDIT_CART_BUTTON]
 
 
 def asap_button(asap_time: str) -> dict:
@@ -309,6 +309,60 @@ def added_to_cart(qty: int, name: str, variant: str | None, price: float, items_
 EMPTY_CART = "Your cart is empty. Tap an item first."
 
 
+# ── edit cart: the cart's lines, then −1 / +1 / Remove for one line ──
+
+CART_LIST_BUTTON, CART_SECTION = "Cart", "Your cart"
+LINE_PREFIX = "line_"
+QTY_DEC_ID, QTY_INC_ID, QTY_REMOVE_ID = "qty_dec", "qty_inc", "qty_remove"
+QTY_BUTTONS = [{"id": QTY_DEC_ID, "title": "−1"}, {"id": QTY_INC_ID, "title": "+1"},
+               {"id": QTY_REMOVE_ID, "title": "Remove"}]
+CART_ROWS_END = [{"id": CHECKOUT_ID, "title": "Checkout"}, {"id": ADD_MORE_ID, "title": "Add items"}]
+CART_LINES_SHOWN = 8   # + Checkout + Add items = WhatsApp's 10 rows
+
+
+def cart_edit_body(count: int, total, note: str | None = None) -> str:
+    lines = [note] if note else []
+    lines += [f"Your cart · {count} {'item' if count == 1 else 'items'} · {format_inr(total)}",
+              "Tap an item to change it."]
+    return "\n".join(lines)
+
+
+def cart_line_row(item_id: str, label: str, qty: int, line_total, sold_out: bool) -> dict:
+    description = "Sold out · tap to remove" if sold_out else f"{qty}× · {format_inr(line_total)}"
+    row = {"id": f"{LINE_PREFIX}{item_id}", "title": short(label, MAX_ROW_TITLE), "description": description}
+    if len(label) > MAX_ROW_TITLE:
+        row["description"] = short(f"{label} · {description}", MAX_ROW_DESCRIPTION)
+    return row
+
+
+def cart_line_prompt(qty: int, label: str, line_total) -> str:
+    return f"{qty}× {label} {format_inr(line_total)}"
+
+
+def line_removed(label: str) -> str:
+    return f"Removed {label}."
+
+
+def line_changed(label: str, qty: int) -> str:
+    return f"{label}: {qty} in cart."
+
+
+def cart_now_empty(shop_name: str) -> str:
+    return f"Cart is empty.\n{category_list(shop_name)}"
+
+
+def sold_out_removed(names: List[str]) -> str:
+    return f"{', '.join(names)} sold out, removed"
+
+
+def price_changed(label: str, price) -> str:
+    return f"{label} now {format_inr(price)}"
+
+
+def cart_sold_out(names: List[str], shop_name: str) -> str:
+    return f"{', '.join(names)} sold out. Cart is empty.\n{category_list(shop_name)}"
+
+
 # ── sizes ──
 
 VARIANT_LIST_BUTTON = "See sizes"
@@ -369,13 +423,17 @@ def cart_line(qty: int, name: str, variant: str | None, line_total) -> str:
     return f"{qty}× {item_label(name, variant)} {format_inr(line_total)}"
 
 
-def pickup_choice(shop_name: str, lines: List[str], checkout_total, fee) -> str:
-    """The cart before checkout, one line of items (3 shown at most)."""
+def pickup_choice(shop_name: str, lines: List[str], checkout_total, fee, note: str | None = None) -> str:
+    """
+    The cart before checkout, one line of items (3 shown at most). `note` says what changed since
+    the items were picked (sold out and removed, a new price, not available on a reorder).
+    """
     items = ", ".join(lines[:3]) + (f", +{len(lines) - 3} more" if len(lines) > 3 else "")
     total = f"Total {format_inr(checkout_total)}"
     if fee:
         total += f" incl. {format_inr(fee)} payment fee"
-    return f"{shop_name}\n{items}\n{total}"
+    first = f"{shop_name} · {note}" if note else shop_name
+    return f"{first}\n{items}\n{total}"
 
 
 def slot_list_body(prefix: str | None = None) -> str:

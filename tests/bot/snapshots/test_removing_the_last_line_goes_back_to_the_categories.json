@@ -169,26 +169,6 @@
           {
             "id": "add_more",
             "title": "Add more"
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "in": "done",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "buttons",
-        "text": "Alpha Cafe\n2× Snack 01 ₹23\nTotal ₹23.56 incl. ₹0.56 payment fee",
-        "buttons": [
-          {
-            "id": "when_asap",
-            "title": "⚡ ASAP · 10:15 AM"
-          },
-          {
-            "id": "when_choose",
-            "title": "⏰ Pick a time"
           },
           {
             "id": "edit_cart",
@@ -204,7 +184,58 @@
       {
         "to": "919876500001",
         "kind": "list",
-        "text": "Alpha Cafe: pick a category",
+        "text": "Your cart · 2 items · ₹23\nTap an item to change it.",
+        "button": "Cart",
+        "rows": [
+          {
+            "id": "line_aaaaaaaa-0000-4000-8000-000000000801",
+            "title": "Snack 01",
+            "description": "2× · ₹23"
+          },
+          {
+            "id": "done",
+            "title": "Checkout"
+          },
+          {
+            "id": "add_more",
+            "title": "Add items"
+          }
+        ],
+        "section": "Your cart"
+      }
+    ]
+  },
+  {
+    "in": "[list] line_aaaaaaaa-0000-4000-8000-000000000801",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "2× Snack 01 ₹23",
+        "buttons": [
+          {
+            "id": "qty_dec",
+            "title": "−1"
+          },
+          {
+            "id": "qty_inc",
+            "title": "+1"
+          },
+          {
+            "id": "qty_remove",
+            "title": "Remove"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "[button] qty_remove",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Cart is empty.\nAlpha Cafe: pick a category",
         "button": "Categories",
         "rows": [
           {
@@ -221,54 +252,6 @@
           }
         ],
         "section": "Categories"
-      }
-    ]
-  },
-  {
-    "in": "1",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "list",
-        "text": "Beverages\nTap an item. Type 1 x2 for two.",
-        "button": "See items",
-        "rows": [
-          {
-            "id": "1",
-            "title": "Coffee",
-            "description": "4 sizes · ₹20–₹35"
-          },
-          {
-            "id": "2",
-            "title": "Tea",
-            "description": "₹15"
-          },
-          {
-            "id": "done",
-            "title": "Checkout"
-          }
-        ],
-        "section": "Beverages"
-      }
-    ]
-  },
-  {
-    "in": "2",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "buttons",
-        "text": "Added 1× Tea ₹15\nCart: 3 items",
-        "buttons": [
-          {
-            "id": "done",
-            "title": "Checkout"
-          },
-          {
-            "id": "add_more",
-            "title": "Add more"
-          }
-        ]
       }
     ]
   }

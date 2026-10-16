@@ -26,7 +26,10 @@ standard that file follows. Tests in `tests/bot/test_copy_rules.py` and the repl
 | Area list | `Pick your area.` |
 | Shops | `Shops in {area}`: every block of the area together, open shops first, then closed ones; rows say `Open` / `Closed`. 9 a page + `More shops`. |
 | Categories | `{shop}: pick a category` |
-| Cart | `{shop}` / `2× Masala Dosa ₹120` / `Total ₹140`, buttons [⚡ ASAP · 10:15 AM] [⏰ Pick a time] [Edit cart] |
+| Items list | `{category}` / `Tap an item. Type 1 x2 for two.` / `Cart: 3 items · ₹140` (last line only with a cart; a Checkout row too) |
+| Added | `Added 2× Masala Dosa ₹120` / `Cart: 3 items`, buttons [Checkout] [Add more] [Edit cart] |
+| Edit cart | `Your cart · 3 items · ₹140` / `Tap an item to change it.`, rows per line + Checkout + Add items; a line: `2× Masala Dosa ₹120` [−1] [+1] [Remove]; after a change the list again with `Removed Tea.` or `Tea: 2 in cart.` on top |
+| Cart | `{shop}` / `2× Masala Dosa ₹120` / `Total ₹140`, buttons [⚡ ASAP · 10:15 AM] [⏰ Pick a time] [Edit cart]. What changed since the pick goes after the shop: `{shop} · Tea sold out, removed · Vada now ₹30` |
 | Time list | `Pickup today · 🟢 open 🟡 few left` / `Or type a time, e.g. 1:15 pm` |
 | Accepted | `Order #12 accepted · Pickup 1:15–1:30 PM` / `Pay ₹120 within 2 min: {link}` |
 | Slot full | `1:15 PM is full. Asked {shop} to fit you in. Answer within 2 min.` |

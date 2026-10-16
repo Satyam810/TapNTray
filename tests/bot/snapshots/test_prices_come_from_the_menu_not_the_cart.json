@@ -169,6 +169,10 @@
           {
             "id": "add_more",
             "title": "Add more"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
           }
         ]
       }
@@ -180,7 +184,7 @@
       {
         "to": "919876500001",
         "kind": "buttons",
-        "text": "Alpha Cafe\n2× Snack 01 ₹24\nTotal ₹24.58 incl. ₹0.58 payment fee",
+        "text": "Alpha Cafe · Snack 01 now ₹12\n2× Snack 01 ₹24\nTotal ₹24.58 incl. ₹0.58 payment fee",
         "buttons": [
           {
             "id": "when_asap",

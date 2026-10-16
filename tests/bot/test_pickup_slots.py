@@ -69,21 +69,6 @@ async def test_done_offers_asap_and_choose_a_time(bot, campus):
     bot.check_snapshot()
 
 
-async def test_edit_cart_goes_back_to_the_categories_and_keeps_the_cart(bot, campus):
-    await snacks_in_cart(bot)
-    await bot.say("done")
-    out = await bot.tap("edit_cart")
-
-    assert out[0]["kind"] == "list"
-    assert out[0]["text"] == "Alpha Cafe: pick a category"
-    state = await bot.state()
-    assert state.current_step == "awaiting_category"
-    assert {v["qty"] for v in state.cart_json["items"].values()} == {2}
-    await bot.say("1", "2")             # Beverages, Tea
-    assert bot.last_text() == "Added 1× Tea ₹15\nCart: 3 items"
-    bot.check_snapshot()
-
-
 async def test_asap_with_room_is_accepted_with_a_two_minute_pay_link(bot, campus):
     await snacks_in_cart(bot)
     await bot.say("done")
@@ -113,7 +98,7 @@ async def test_prices_come_from_the_menu_not_the_cart(bot, campus):
     out = await bot.say("done")
     await bot.tap("when_asap")
 
-    assert out[0]["text"] == "Alpha Cafe\n2× Snack 01 ₹24\nTotal ₹24.58 incl. ₹0.58 payment fee"
+    assert out[0]["text"] == "Alpha Cafe · Snack 01 now ₹12\n2× Snack 01 ₹24\nTotal ₹24.58 incl. ₹0.58 payment fee"
     [order] = await bot.orders()
     assert [line.price_at_order_time for line in order.order_items] == [Decimal("12.00")]
     bot.check_snapshot()

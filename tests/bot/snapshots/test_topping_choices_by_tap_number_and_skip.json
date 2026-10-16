@@ -164,6 +164,10 @@
           {
             "id": "add_more",
             "title": "Add more"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
           }
         ]
       }
@@ -212,6 +216,10 @@
           {
             "id": "add_more",
             "title": "Add more"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
           }
         ]
       }
@@ -260,6 +268,10 @@
           {
             "id": "add_more",
             "title": "Add more"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
           }
         ]
       }
@@ -308,6 +320,10 @@
           {
             "id": "add_more",
             "title": "Add more"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
           }
         ]
       }

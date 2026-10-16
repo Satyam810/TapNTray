@@ -6,6 +6,7 @@ Slots and ids: a slot is chosen only by a button/list id ("slot_1315") or by a t
 ("1:15", "13:15", "1:15 pm"). A typed plain number is never read as a list row (bug #3).
 Prices always come from the menu at checkout, never from the cart (bug #5).
 """
+import copy
 import logging
 import re
 import uuid
@@ -16,6 +17,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot import messages
+from app.bot.cart import cart_menu_items
+from app.bot.catalog import list_categories
 from app.bot.context import Reply, Turn, buttons, list_message, text, update_state, with_menu
 from app.core.config import settings
 from app.menu.stock import is_available
@@ -101,8 +104,35 @@ async def priced_lines(db: AsyncSession, state: ConversationState) -> tuple[list
     return lines, total
 
 
-async def pickup_prompt(turn: Turn) -> Reply:
-    """The cart with ⚡ ASAP / ⏰ Pick a time / Edit cart, after the cart is done."""
+async def refresh_cart(db: AsyncSession, state: ConversationState) -> tuple[list[str], list[str]]:
+    """
+    Brings the cart in line with the menu before checkout: lines whose item is no longer sold are
+    removed, and a price that changed since the item was picked is updated. Returns the labels
+    removed and the "X now ₹N" notes, so the student is told about both.
+    """
+    cart = copy.deepcopy(state.cart_json or {})
+    items = await cart_menu_items(db, cart)
+    removed, changed = [], []
+    for key, entry in list((cart.get("items") or {}).items()):
+        label = messages.item_label(entry.get("name") or "Item", entry.get("variant_name"))
+        item = items.get(key)
+        if item is None or not is_available(item):
+            removed.append(label)
+            del cart["items"][key]
+        elif Decimal(str(entry.get("price", 0))).quantize(Decimal("0.01")) != item.current_price:
+            changed.append(messages.price_changed(label, item.current_price))
+            entry["price"] = float(item.current_price)
+    if removed or changed:
+        update_state(state, cart_json=cart)
+    return removed, changed
+
+
+async def pickup_prompt(turn: Turn, note: str | None = None) -> Reply:
+    """
+    The cart with ⚡ ASAP / ⏰ Pick a time / Edit cart, after the cart is done. Sold-out items are
+    taken out first and new prices used; the first line says so (with `note`, e.g. a reorder's
+    "Samosa not available today").
+    """
     state = turn.state
     shop = await _shop(turn.db, state)
     if shop is None or not shop.is_accepting_orders:
@@ -110,13 +140,21 @@ async def pickup_prompt(turn: Turn) -> Reply:
     first = asap(await _views(turn.db, shop, state))
     if first is None:
         return await _no_times_reply(shop)
+    removed, changed = await refresh_cart(turn.db, state)
+    if not (state.cart_json or {}).get("items"):
+        update_state(state, current_step="awaiting_category")
+        categories = await list_categories(turn.db, shop.id)
+        return list_message(messages.cart_sold_out(removed, shop.name), messages.CATEGORY_BUTTON,
+                            messages.picker_rows([c.name for c in categories], 0), commit=True,
+                            section_title=messages.CATEGORY_SECTION)
     priced = await priced_lines(turn.db, state)
     if priced is None:
         return with_menu(messages.CART_ITEMS_GONE)
     lines, total = priced
     checkout = calculate_checkout_amount(total)
+    notes = [n for n in (note, messages.sold_out_removed(removed) if removed else None, *changed) if n]
     update_state(state, current_step="awaiting_pickup_choice")
-    body = messages.pickup_choice(shop.name, lines, checkout, checkout - total)
+    body = messages.pickup_choice(shop.name, lines, checkout, checkout - total, " · ".join(notes) or None)
     return buttons(body, messages.pickup_buttons(messages.time_label(first.slot.start)), commit=True)
 
 

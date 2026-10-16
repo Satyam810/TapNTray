@@ -140,6 +140,10 @@
           {
             "id": "add_more",
             "title": "Add more"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
           }
         ]
       }

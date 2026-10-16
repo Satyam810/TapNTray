@@ -169,6 +169,10 @@
           {
             "id": "add_more",
             "title": "Add more"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
           }
         ]
       }
@@ -180,7 +184,7 @@
       {
         "to": "919876500001",
         "kind": "list",
-        "text": "Snacks · page 1/3\nTap an item. Type 1 x2 for two.",
+        "text": "Snacks · page 1/3\nTap an item. Type 1 x2 for two.\nCart: 2 items · ₹23",
         "button": "See items",
         "rows": [
           {
@@ -246,6 +250,10 @@
           {
             "id": "add_more",
             "title": "Add more"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
           }
         ]
       }
@@ -266,6 +274,10 @@
           {
             "id": "add_more",
             "title": "Add more"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
           }
         ]
       }
@@ -286,6 +298,10 @@
           {
             "id": "add_more",
             "title": "Add more"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
           }
         ]
       }

@@ -21,7 +21,8 @@ Copy rewrite (docs/bot-copy.md): the menu is a WhatsApp list (7 items a page, ro
 from tests.bot import campus as c
 from tests.bot.harness import PHONE
 
-ADDED_BUTTONS = [{"id": "done", "title": "Checkout"}, {"id": "add_more", "title": "Add more"}]
+ADDED_BUTTONS = [{"id": "done", "title": "Checkout"}, {"id": "add_more", "title": "Add more"},
+                 {"id": "edit_cart", "title": "Edit cart"}]
 UNKNOWN = "Didn't get that. Tap an option below."
 
 
