@@ -610,10 +610,15 @@ def legacy_order_accepted_pay(order_ref, total, url: str) -> str:
 NO_ACTIVE_ORDER = "No active order to cancel."
 
 
+def refund_days() -> str:
+    """"5–7": how long a refund takes to reach the original payment method (also the refund policy page)."""
+    return f"{settings.REFUND_DAYS_MIN}–{settings.REFUND_DAYS_MAX}"
+
+
 def _refund_lines(amount, refund_id: str | None, order_ref, what: str = "refund") -> str:
     """Two lines when Razorpay has accepted the refund; the delay notice otherwise."""
     if refund_id:
-        return f"{format_inr(amount)} {what} started (5–7 working days).\nRef: {refund_id}"
+        return f"{format_inr(amount)} {what} started ({refund_days()} working days).\nRef: {refund_id}"
     return f"Refund for #{order_ref} is delayed. We're on it."
 
 

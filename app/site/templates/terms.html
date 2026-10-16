@@ -1,0 +1,41 @@
+{% extends "legal.html" %}
+{% block legal %}
+<p class="intro">These terms apply when you order food through Tap N Tray, the WhatsApp ordering service run by {{ entity }} ("we"). By ordering you agree to them.</p>
+
+<h2>1. What Tap N Tray does</h2>
+<p>Tap N Tray lets you order from food shops on the Lovely Professional University campus on WhatsApp, choose a pickup time, pay online and collect your order at the shop. The shops make and sell the food. We run the ordering, payment links and pickup codes.</p>
+
+<h2>2. Who can use it</h2>
+<p>You need a WhatsApp account on a phone number you control. Orders are for pickup on campus only. Don't share your order's QR code: whoever shows it can collect the order.</p>
+
+<h2>3. Prices and payment</h2>
+<ul>
+  <li>Shops set their prices. The bot shows the total, including the payment fee, before you pay.</li>
+  <li>Payments are handled by Razorpay. We never see or store your card, UPI PIN or bank login.</li>
+  <li>An order is placed only once it is paid within {{ rules.pay_minutes }} minutes of being accepted.</li>
+</ul>
+
+<h2>4. Pickup</h2>
+<p>Collect your order at the shop during your pickup slot by showing the QR code from WhatsApp. Orders not collected within {{ rules.grace_minutes }} minutes after the slot ends are not refunded.</p>
+
+<h2>5. Cancellations and refunds</h2>
+<p>Cancellations and refunds follow the <a href="/refunds">refund and cancellation policy</a>.</p>
+
+<h2>6. The food</h2>
+<p>Each shop is responsible for the food it prepares, its quality and its ingredients. If you have an allergy, ask the shop before you order.</p>
+
+<h2>7. Fair use</h2>
+<p>Don't use Tap N Tray to place orders you don't mean to collect, to send abusive messages, or to try to break or overload the service. We may stop serving a number that does.</p>
+
+<h2>8. Availability</h2>
+<p>We try to keep the service running during shop hours, but it can be interrupted, for example when WhatsApp or Razorpay is down. If ordering is paused, the bot says so.</p>
+
+<h2>9. Liability</h2>
+<p>As far as the law allows, our responsibility for an order is limited to the amount you paid for it.</p>
+
+<h2>10. Changes</h2>
+<p>We may update these terms. The date at the top shows the latest version.</p>
+
+<h2>11. Law and disputes</h2>
+<p>These terms are governed by the laws of India. Write to the grievance officer first (see <a href="/contact#grievance">Contact</a>). Disputes go to the courts having jurisdiction over our registered address: {{ address }}.</p>
+{% endblock %}

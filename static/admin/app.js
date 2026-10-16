@@ -9,6 +9,7 @@ const SECTIONS = [
   { id: 'shops', label: 'Shops', icon: 'store' },
   { id: 'areas', label: 'Areas', icon: 'pin' },
   { id: 'vendors', label: 'Vendors', icon: 'users' },
+  { id: 'leads', label: 'Leads', icon: 'inbox' },
   { id: 'menus', label: 'Menus', icon: 'menu' },
   { id: 'orders', label: 'Orders', icon: 'orders' },
   { id: 'analytics', label: 'Analytics', icon: 'reports' },

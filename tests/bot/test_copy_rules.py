@@ -113,7 +113,7 @@ NOT_MESSAGES = {
     "menu_rows", "cart_count", "cart_line_row",
     "search_shop_row", "search_item_row", "_sizes_and_price",
     "reorder_row", "day_label", "variant_buttons", "variant_rows", "topping_rows", "cart_line", "slot_row",
-    "earlier_times_row", "more_times_row",
+    "earlier_times_row", "more_times_row", "refund_days",
 }
 
 

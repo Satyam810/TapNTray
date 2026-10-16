@@ -28,7 +28,9 @@ from app.api.menu import menu_problems
 from app.api.shop_reports import PAID_STATUSES
 from app.core.database import get_db
 from app.core.logging_utils import mask_phone
-from app.models import AdminUser, AuditLog, Order, OrderItem, OrderStatus, PaymentRefund, Shop, ShopOpeningHours, Staff
+from app.models import (
+    AdminUser, AuditLog, Order, OrderItem, OrderStatus, PaymentRefund, Shop, ShopOpeningHours, Staff, VendorLead,
+)
 from app.slots.engine import IST
 
 router = APIRouter(prefix="/admin", tags=["Admin platform"])
@@ -120,6 +122,7 @@ async def overview(db: AsyncSession = Depends(get_db), admin: AdminUser = Depend
             for r, number, shop_name in stuck],
         "shops_without_login": [{"id": str(s.id), "name": s.name} for s in shops
                                 if s.id not in with_login and s.status != "hidden"],
+        "new_leads": await db.scalar(select(func.count(VendorLead.id)).where(VendorLead.status == "new")),
         "ordering_paused": await ordering_paused(db),
         "flagged_items": await _flagged(db, [s for s in shops if s.status != "hidden"]),
     }

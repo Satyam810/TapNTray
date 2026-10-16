@@ -41,6 +41,21 @@ class Settings(BaseSettings):
     # Platform commission for shops without their own commission_percent
     PLATFORM_COMMISSION_PERCENT: float = 0.0
 
+    # ── Public website and legal pages (app/site/) ─────────────
+    SITE_URL: str = "https://tapntray.onrender.com"   # canonical links, sitemap, Open Graph
+    WHATSAPP_PUBLIC_NUMBER: str = ""   # the bot's number students message, E.164 digits; empty = no button
+    LEGAL_DRAFT: bool = True           # shows "Draft — under legal review" on the legal pages
+    LEGAL_LAST_UPDATED: str = "2026-10-17"
+    LEGAL_ENTITY_NAME: str = ""
+    LEGAL_ADDRESS: str = ""
+    SUPPORT_EMAIL: str = ""
+    GRIEVANCE_OFFICER_NAME: str = ""
+    GRIEVANCE_OFFICER_EMAIL: str = ""
+    # Refunds reach the original payment method in this many working days (bot copy and refund policy)
+    REFUND_DAYS_MIN: int = 5
+    REFUND_DAYS_MAX: int = 7
+    LEAD_RATE_LIMIT_PER_HOUR: int = 5  # vendor lead form, per IP
+
     ENV: str = "production"
 
     WHATSAPP_PHONE_NUMBER_ID: str = "placeholder"

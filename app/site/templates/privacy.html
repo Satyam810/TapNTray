@@ -1,0 +1,53 @@
+{% extends "legal.html" %}
+{% block legal %}
+<p class="intro">This policy explains what personal data Tap N Tray collects, why, how long we keep it and how you can use your rights under India's Digital Personal Data Protection Act, 2023. The data fiduciary is {{ entity }}, {{ address }}.</p>
+
+<h2>What we collect</h2>
+<ul>
+  <li><strong>Your WhatsApp number</strong>, so we can answer your messages and send you order updates. We read your messages to answer them but don't store a transcript of the chat.</li>
+  <li><strong>Your orders:</strong> shop, items, prices, pickup time, order status and pickup code.</li>
+  <li><strong>Payment references</strong> from Razorpay: payment, payment link and refund IDs and amounts. We don't collect card numbers, UPI PINs or bank details; Razorpay handles those.</li>
+  <li><strong>If you fill in the form for shops:</strong> your name, shop name, mobile number, where the shop is and your message.</li>
+  <li><strong>Technical data:</strong> IP addresses, kept for 2 days to limit repeated form submissions and logins.</li>
+</ul>
+<p>We don't ask for your name, email, student ID or location, and we don't use advertising or tracking cookies.</p>
+
+<h2>Why we use it</h2>
+<ul>
+  <li>To take, pay for, prepare and hand over your order, and to send you its status.</li>
+  <li>To refund payments under the <a href="/refunds">refund policy</a>.</li>
+  <li>To keep accounts as the law requires and to handle complaints.</li>
+  <li>To show shops their orders and how many they had.</li>
+</ul>
+<p>We process this data because you chose to order by messaging the bot (your consent) and, for accounts, because the law requires it.</p>
+
+<h2>Who else sees it</h2>
+<p>Only the services we need to run Tap N Tray: Meta (WhatsApp), Razorpay (payments), our database and hosting providers, and the shop you order from. We don't sell personal data.</p>
+
+<h2>How long we keep it</h2>
+<ul>
+  <li>Your place in the conversation with the bot (cart and current step) is deleted when an order is placed. An unfinished one stays until your next message replaces it.</li>
+  <li>Orders and payment records are kept as long as accounting and tax law requires.</li>
+  <li>Records of repeated attempts (IP addresses) are deleted after 2 days.</li>
+  <li>Form details from shops are kept while we talk to the shop, and deleted on request.</li>
+</ul>
+
+<h2>Your rights</h2>
+<p>Under the DPDP Act you can ask us to:</p>
+<ul>
+  <li>tell you what personal data we hold about you and who we shared it with;</li>
+  <li>correct or complete it;</li>
+  <li>delete it, unless the law requires us to keep it (for example payment records);</li>
+  <li>stop using it: withdraw your consent by asking for deletion and no longer messaging the bot;</li>
+  <li>let someone you name use these rights for you if you can't.</li>
+</ul>
+
+<h2>How to ask</h2>
+<p>Email the grievance officer, {{ grievance_name }}, at {{ grievance_email }}, and include the WhatsApp number the request is about. We may message that number on WhatsApp to confirm it is you. If you are not satisfied with our answer, you can complain to the Data Protection Board of India.</p>
+
+<h2>Security</h2>
+<p>Data is stored in a managed database with access limited to the people who run the service. Phone numbers are masked in our logs.</p>
+
+<h2>Changes</h2>
+<p>When this policy changes, the date at the top changes too.</p>
+{% endblock %}

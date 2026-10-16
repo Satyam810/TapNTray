@@ -27,7 +27,8 @@ from app.api.admin_staff import router as admin_staff_router
 from app.api.admin_menu_import import router as admin_menu_import_router
 from app.api.admin_orders import router as admin_orders_router, refunds_router as admin_refunds_router
 from app.api.admin_platform import router as admin_platform_router
-from app.api.public import router as public_router
+from app.api.admin_leads import router as admin_leads_router
+from app.site.pages import router as site_router
 
 logger = logging.getLogger("app.main")
 
@@ -72,14 +73,15 @@ async def add_security_headers(request: Request, call_next):
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     response.headers["X-XSS-Protection"] = "1; mode=block"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Content-Security-Policy"] = (
+    # setdefault: a route may set a stricter policy (the public website, app/site/pages.py)
+    response.headers.setdefault("Content-Security-Policy", (
         "default-src 'self'; "
         "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; "
         "font-src 'self' https://fonts.gstatic.com; "
         "img-src 'self' data: https:; "
         "connect-src 'self' https:;"
-    )
+    ))
     return response
 
 # ── Production Generic Exception Handler (No Stack Trace Leaks) ─
@@ -113,7 +115,8 @@ app.include_router(admin_menu_import_router)
 app.include_router(admin_orders_router)
 app.include_router(admin_refunds_router)
 app.include_router(admin_platform_router)
-app.include_router(public_router)
+app.include_router(admin_leads_router)
+app.include_router(site_router)
 
 @app.get("/receipt/{order_id}", include_in_schema=False)
 async def redirect_receipt(order_id: str):

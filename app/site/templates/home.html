@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Tap N Tray · Order campus food on WhatsApp{% endblock %}
+{% block path %}/{% endblock %}
+{% block main %}
+<section class="hero">
+  <div class="wrap hero-row">
+    <div class="hero-copy">
+      <p class="kicker">For students at LPU</p>
+      <h1>Order from campus food shops on WhatsApp. Pick a pickup time. Skip the queue.</h1>
+      <p class="hero-lead">No app to install. You pay on a Razorpay link and show a QR code at the counter when your food is ready.</p>
+      {% if whatsapp_link %}
+      <p class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="{{ whatsapp_link }}" rel="noopener">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.4 7.9L3 21l1.1-4.5A9 9 0 1 1 21 12Z"/></svg>
+          Order on WhatsApp
+        </a>
+        <span class="hint">Opens a chat. Send "hi" to start.</span>
+      </p>
+      {% else %}
+      <p class="hint">The WhatsApp number goes here before launch.</p>
+      {% endif %}
+    </div>
+    {% if qr %}
+    <figure class="qr-card">
+      {{ qr }}
+      <figcaption>On a laptop? Scan with your phone to open the chat.</figcaption>
+    </figure>
+    {% endif %}
+  </div>
+</section>
+
+<section id="how" class="band" aria-labelledby="how-head">
+  <div class="wrap">
+    <h2 id="how-head">How it works</h2>
+    <ol class="steps">
+      {% for step in steps %}
+      <li class="step">
+        <div class="step-copy">
+          <span class="step-n" aria-hidden="true">{{ loop.index }}</span>
+          <h3>{{ step.title }}</h3>
+          <p>{{ step.text }}</p>
+        </div>
+        <div class="phone" role="img" aria-label="WhatsApp chat: {% for b in step.chat %}{{ b.text | replace('\n', ' ') }} {% endfor %}">
+          <div class="phone-bar" aria-hidden="true"><span class="phone-dot"></span>Tap N Tray</div>
+          <div class="chat" aria-hidden="true">
+            {% for b in step.chat %}
+            <div class="bubble bubble-{{ b.from }}">
+              <p>{{ b.text }}</p>
+              {% if b.rows %}<ul class="chat-rows">{% for r in b.rows %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+            {% if b.buttons %}<div class="chat-buttons">{% for t in b.buttons %}<span>{{ t }}</span>{% endfor %}</div>{% endif %}
+            {% endfor %}
+          </div>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    <p class="note">Messages shown are the bot's real wording. Shop names, prices and times are examples.</p>
+  </div>
+</section>
+
+<section id="shops" class="band band-plain" aria-labelledby="shops-head">
+  <div class="wrap">
+    <h2 id="shops-head">Shops on Tap N Tray</h2>
+    {% if areas %}
+    <p class="sub">Open means you can order for a pickup time today. Closed shops show when they open next. Updated every 5 minutes.</p>
+    <div class="areas">
+      {% for area in areas %}
+      <section class="area" aria-label="{{ area.name }}">
+        <h3>{{ area.name }}</h3>
+        <ul>
+          {% for shop in area.shops %}
+          <li><span>{{ shop.name }}</span><span class="state {{ 'is-open' if shop.open else 'is-closed' }}">{{ 'Open' if shop.open else (shop.opens or 'Closed') }}</span></li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="sub">No shops are listed yet. The first ones are being set up.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section id="vendors" class="band" aria-labelledby="vendors-head">
+  <div class="wrap vendors">
+    <div class="vendors-copy">
+      <h2 id="vendors-head">For shops on campus</h2>
+      <ul class="benefits">
+        <li><strong>Orders come with a pickup time.</strong> You see them on a dashboard on your phone or a laptop, in the order you need to cook them.</li>
+        <li><strong>Students pay before you cook.</strong> An order reaches you only after it is paid, or after you accept it when you're busy.</li>
+        <li><strong>You set the limits.</strong> Opening hours, breaks, how many orders per time slot, and items that are sold out today.</li>
+        <li><strong>Pickup by QR code.</strong> Scan it at the counter to hand over the right order.</li>
+        <li><strong>Nothing to install for students.</strong> They use WhatsApp, which they already have.</li>
+      </ul>
+    </div>
+    <div class="vendors-form">
+      {% if sent %}
+      <div class="sent" role="status">
+        <h3>Thanks, we got it.</h3>
+        <p>We'll call you on the number you gave to set up your shop.</p>
+      </div>
+      {% else %}
+      <form class="lead" method="post" action="/vendors/lead#vendors" novalidate>
+        <h3>Put your shop on Tap N Tray</h3>
+        {% if errors.form %}<p class="form-error" role="alert">{{ errors.form }}</p>{% endif %}
+        {% for f in [("name", "Your name", "text", "name"), ("shop_name", "Shop name", "text", "organization"), ("phone", "Mobile number", "tel", "tel"), ("area", "Where on campus", "text", "off")] %}
+        <div class="field{{ ' has-error' if errors[f[0]] }}">
+          <label for="lead-{{ f[0] }}">{{ f[1] }}</label>
+          <input id="lead-{{ f[0] }}" name="{{ f[0] }}" type="{{ f[2] }}" autocomplete="{{ f[3] }}" value="{{ form[f[0]] or '' }}" required{% if f[0] == 'phone' %} inputmode="tel" placeholder="98765 43210"{% endif %}{% if f[0] == 'area' %} placeholder="e.g. Block 34, near the library"{% endif %}{% if errors[f[0]] %} aria-invalid="true" aria-describedby="lead-{{ f[0] }}-err"{% endif %}>
+          {% if errors[f[0]] %}<p class="field-error" id="lead-{{ f[0] }}-err">{{ errors[f[0]] }}</p>{% endif %}
+        </div>
+        {% endfor %}
+        <div class="field{{ ' has-error' if errors.message }}">
+          <label for="lead-message">Anything we should know <span class="opt">(optional)</span></label>
+          <textarea id="lead-message" name="message" rows="3" maxlength="1000">{{ form.message or '' }}</textarea>
+          {% if errors.message %}<p class="field-error">{{ errors.message }}</p>{% endif %}
+        </div>
+        <div class="hp" aria-hidden="true">
+          <label for="lead-website">Leave this empty</label>
+          <input id="lead-website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+        <button class="btn btn-primary" type="submit">Send</button>
+        <p class="hint">We use these details only to contact you about joining. See the <a href="/privacy">privacy policy</a>.</p>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

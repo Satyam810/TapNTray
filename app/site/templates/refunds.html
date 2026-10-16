@@ -1,0 +1,37 @@
+{% extends "legal.html" %}
+{% block legal %}
+<p class="intro">These are the rules the app follows for every order. In short: you are never charged for an order that wasn't placed, you can cancel for a full refund until shortly before your pickup time, and orders that are not picked up are not refunded.</p>
+
+<h2>Orders that are not placed: nothing to pay</h2>
+<ul>
+  <li><strong>The shop says no.</strong> When your time slot is full or the shop confirms orders by hand, it gets {{ rules.vendor_minutes }} minutes to accept. If it rejects the order or doesn't answer in {{ rules.vendor_minutes }} minutes, the order is not placed and you are not charged.</li>
+  <li><strong>You don't pay in time.</strong> After an order is accepted you have {{ rules.pay_minutes }} minutes to pay on the Razorpay link. If you don't, the order is not placed and you are not charged.</li>
+</ul>
+
+<h2>Payments we refund automatically</h2>
+<ul>
+  <li><strong>Paid too late.</strong> If a payment reaches us after the {{ rules.pay_minutes }} minutes have run out, the order is not placed and we refund the full amount automatically.</li>
+  <li><strong>Paid twice.</strong> If the same order is paid twice, the extra payment is refunded in full automatically.</li>
+  <li><strong>The shop cancels a paid order.</strong> You get a full refund.</li>
+</ul>
+
+<h2>Cancelling a paid order</h2>
+<ul>
+  <li>You can cancel in WhatsApp and get a <strong>full refund</strong> until your pickup slot's start time minus the shop's preparation time. For example, with a 1:15 PM slot and a shop that needs {{ rules.default_prep_minutes }} minutes, you can cancel until 1:05 PM. Shops set their own preparation time.</li>
+  <li>After that the shop is already cooking, so the order <strong>can't be cancelled</strong> and is not refunded.</li>
+</ul>
+
+<h2>Orders not picked up</h2>
+<p>If you don't collect your order within <strong>{{ rules.grace_minutes }} minutes after your pickup slot ends</strong>, it is marked as not collected and is <strong>not refunded</strong>. The food was made for you.</p>
+
+<h2>How refunds are paid</h2>
+<ul>
+  <li>A full refund is the whole amount you paid, including the payment fee.</li>
+  <li>Refunds go back to the original payment method (UPI, card or net banking) through Razorpay and usually take <strong>{{ rules.refund_days }} working days</strong> to reach you.</li>
+  <li>When Razorpay accepts the refund, the bot sends you the refund ID. Your bank can trace the refund with it.</li>
+  <li>If a refund is delayed, the bot tells you, and we keep retrying it.</li>
+</ul>
+
+<h2>Something went wrong?</h2>
+<p>Write to {{ support_email }} with your order number (it looks like #12) and the date. See <a href="/contact">Contact</a> for the grievance officer.</p>
+{% endblock %}

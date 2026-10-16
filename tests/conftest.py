@@ -41,6 +41,18 @@ os.environ.update({
     "DEMO_TEST_PHONES": "+919999900001",
     "RAZORPAY_ROUTE_ENABLED": "false",
     "PLATFORM_COMMISSION_PERCENT": "0",
+    "SITE_URL": "https://tapntray.test",
+    "WHATSAPP_PUBLIC_NUMBER": "919999900002",
+    "LEGAL_DRAFT": "true",
+    "LEGAL_LAST_UPDATED": "2026-10-17",
+    "LEGAL_ENTITY_NAME": "",
+    "LEGAL_ADDRESS": "",
+    "SUPPORT_EMAIL": "",
+    "GRIEVANCE_OFFICER_NAME": "",
+    "GRIEVANCE_OFFICER_EMAIL": "",
+    "REFUND_DAYS_MIN": "5",
+    "REFUND_DAYS_MAX": "7",
+    "LEAD_RATE_LIMIT_PER_HOUR": "5",
 })
 
 import pytest  # noqa: E402
