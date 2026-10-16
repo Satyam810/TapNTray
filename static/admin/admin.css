@@ -306,3 +306,7 @@ th[aria-sort="ascending"] .th-sort, th[aria-sort="descending"] .th-sort { color:
   .refund-row .row-actions .btn { min-height: var(--tap); }
 }
 .admin-menu-editor { display: grid; gap: var(--s4); min-width: 0; }
+
+/* Leads */
+.lead-msg { display: block; max-width: 36ch; white-space: normal; color: var(--text-2); }
+.select-sm { min-height: 36px; padding: 0 var(--s2); }

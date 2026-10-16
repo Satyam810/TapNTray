@@ -1,0 +1,19 @@
+{% extends "legal.html" %}
+{% block legal %}
+<h2>Contact</h2>
+<dl class="details">
+  <dt>Run by</dt><dd>{{ entity }}</dd>
+  <dt>Address</dt><dd>{{ address }}</dd>
+  <dt>Email</dt><dd>{{ support_email }}</dd>
+  {% if whatsapp_link %}<dt>WhatsApp</dt><dd><a href="{{ whatsapp_link }}" rel="noopener">Open the Tap N Tray chat</a></dd>{% endif %}
+</dl>
+<p>For a problem with an order, include the order number (like #12), the shop and the date.</p>
+
+<h2 id="grievance">Grievance officer</h2>
+<p>For complaints about an order, a refund or your personal data, write to the grievance officer:</p>
+<dl class="details">
+  <dt>Name</dt><dd>{{ grievance_name }}</dd>
+  <dt>Email</dt><dd>{{ grievance_email }}</dd>
+</dl>
+<p>We confirm that we received your complaint within 48 hours and aim to resolve it within 30 days.</p>
+{% endblock %}

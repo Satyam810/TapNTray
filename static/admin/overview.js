@@ -53,6 +53,9 @@ function needsList(o, hoursNotSet) {
   const refunds = arr(o.refunds_needing_attention);
   if (refunds.length) rows.push(refundGroup(refunds));
 
+  if (numOf(o.new_leads)) {
+    rows.push(link('#/leads', `${plural(numOf(o.new_leads), 'new shop lead')}`, 'Shops asked to join from the website. Call them back.'));
+  }
   for (const s of hoursNotSet) {
     rows.push(link(`#/shops?open=${encodeURIComponent(s.id)}`, `${s.name} has no opening hours`,
       "Students can't order until hours are set"));
