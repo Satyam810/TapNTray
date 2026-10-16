@@ -197,7 +197,9 @@ async def compare(db: AsyncSession, shop_id: uuid.UUID, rows: list[list[str]]) -
                 row.kind = "unchanged" if match.current_price == price else "changed"
         out.append(row)
 
-    summary = {k: sum(1 for r in out if r.kind == k) for k in ("new", "changed", "unchanged", "error")}
+    summary = {"new": 0, "changed": 0, "unchanged": 0, "errors": 0}
+    for r in out:
+        summary["errors" if r.kind == "error" else r.kind] += 1
     digest = hashlib.sha256(json.dumps([asdict(r) for r in out], sort_keys=True).encode()).hexdigest()
     return {"hash": digest, "summary": summary, "rows": [asdict(r) for r in out]}
 

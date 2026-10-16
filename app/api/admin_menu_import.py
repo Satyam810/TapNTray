@@ -58,7 +58,7 @@ async def apply_import(shop_id: uuid.UUID, request: Request, filename: str = Fil
     diff = await _diff(db, shop_id, filename, request)
     if diff["hash"] != preview_hash:
         raise HTTPException(status_code=409, detail="The file or the menu changed since the preview. Preview again.")
-    if diff["summary"]["error"]:
+    if diff["summary"]["errors"]:
         raise HTTPException(status_code=422, detail="Fix the rows with errors, then import again.")
     # Menu history per item (no staff); one audit row for the whole import
     result = await apply(db, MenuScope(shop_id=shop_id), diff)

@@ -22,18 +22,6 @@ async def test_receipt_escapes_shop_and_item_names(client, factory):
     assert "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;" in page
 
 
-def _esc_function(html_text: str) -> str:
-    match = re.search(r"function escHtml\(value\) \{.*?\n\}", html_text, re.S)
-    assert match, "escHtml helper missing"
-    return match.group(0)
-
-
-def test_admin_escape_helper_covers_quotes():
-    helper = _esc_function((STATIC / "admin.html").read_text(encoding="utf-8"))
-    for needle in ("&amp;", "&lt;", "&gt;", "&quot;", "&#39;"):
-        assert needle in helper, f"admin.html escHtml does not produce {needle}"
-
-
 DASHBOARD_FILES = [STATIC / "dashboard.html", *sorted((STATIC / "dashboard").glob("*.js"))]
 HTML_SINKS = re.compile(r"\.innerHTML|\.outerHTML|insertAdjacentHTML|document\.write|createContextualFragment")
 
@@ -52,8 +40,14 @@ def test_dashboard_helper_sets_text_not_markup():
     assert "document.createTextNode(String(child))" in ui
 
 
-def test_admin_staff_reset_button_does_not_inline_username_into_js():
-    page = (STATIC / "admin.html").read_text(encoding="utf-8")
+ADMIN_FILES = [STATIC / "admin.html", *sorted((STATIC / "admin").glob("*.js"))]
 
-    assert "promptResetStaffPassword('${s.id}'" not in page
-    assert "promptResetStaffPassword(this.dataset.staffId, this.dataset.username)" in page
+
+def test_admin_panel_never_parses_strings_as_html():
+    """The admin panel builds every node with the dashboard's h()/textContent, like the vendor dashboard."""
+    assert len(ADMIN_FILES) > 5
+    for path in ADMIN_FILES:
+        text = path.read_text(encoding="utf-8")
+        assert not HTML_SINKS.search(text), f"{path.name} writes HTML from a string"
+    page = (STATIC / "admin.html").read_text(encoding="utf-8")
+    assert 'href="/dashboard/tokens.css"' in page

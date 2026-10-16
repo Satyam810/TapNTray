@@ -38,7 +38,7 @@ async def test_preview_classifies_rows_with_row_numbers(client, factory):
 
     body = resp.json()
     assert resp.status_code == 200
-    assert body["summary"] == {"new": 1, "changed": 1, "unchanged": 1, "error": 3}
+    assert body["summary"] == {"new": 1, "changed": 1, "unchanged": 1, "errors": 3}
     kinds = {r["row"]: (r["kind"], r["old_price"], r["price"]) for r in body["rows"]}
     assert kinds[2] == ("unchanged", "80.00", "80.00")
     assert kinds[3] == ("changed", "60.00", "65.50")

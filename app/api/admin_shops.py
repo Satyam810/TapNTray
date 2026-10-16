@@ -254,11 +254,15 @@ async def get_shop_hours(shop_id: uuid.UUID, db: AsyncSession = Depends(get_db),
     return await settings_view(db, shop)
 
 
-def _hours_text(rows) -> dict:
-    by_day: dict[str, list[str]] = {}
+DAY_NAMES = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def _hours_text(days: list[int], rows) -> dict:
+    """{"Mon": "08:00-14:00, 15:00-20:00", "Sun": "closed"} for the audit trail."""
+    by_day: dict[int, list[str]] = {d: [] for d in days}
     for weekday, opens_at, closes_at in rows:
-        by_day.setdefault(str(weekday), []).append(f"{opens_at:%H:%M}-{closes_at:%H:%M}")
-    return by_day
+        by_day[weekday].append(f"{opens_at:%H:%M}-{closes_at:%H:%M}")
+    return {DAY_NAMES[d]: ", ".join(w) or "closed" for d, w in sorted(by_day.items())}
 
 
 @router.post("/hours/apply")
@@ -285,8 +289,8 @@ async def apply_hours(payload: HoursTemplate, db: AsyncSession = Depends(get_db)
         db.add_all([ShopOpeningHours(shop_id=shop.id, weekday=d, opens_at=lo, closes_at=hi)
                     for d in days for lo, hi in new_windows])
         audit.record(db, admin, "hours_applied", entity_type="shop", entity_id=shop.id, shop_id=shop.id,
-                     old={"hours": _hours_text(before)},
-                     new={"hours": _hours_text([(d, lo, hi) for d in days for lo, hi in new_windows])})
+                     old=_hours_text(days, before),
+                     new=_hours_text(days, [(d, lo, hi) for d in days for lo, hi in new_windows]))
     await db.commit()
     for shop in shops:
         manager.notify(shop.id, "refresh")

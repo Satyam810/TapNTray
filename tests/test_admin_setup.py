@@ -141,7 +141,11 @@ async def test_bulk_hours_apply_cuts_breaks_and_leaves_other_days(client, db_ses
     sunday = [(h["opens_at"], h["closes_at"]) for h in hours if h["weekday"] == 6]
     assert monday == [("08:00", "14:00"), ("15:00", "20:00")]
     assert sunday == [("09:00", "17:00")]           # not in the template: untouched
-    assert len(await audit_rows(db_session, "hours_applied")) == 2
+    rows = await audit_rows(db_session, "hours_applied")
+    assert len(rows) == 2
+    shop_a = next(r for r in rows if r.shop_id == a.id)
+    assert json.loads(shop_a.old_value) == {"Mon": "09:00-17:00", "Tue": "09:00-17:00"}
+    assert json.loads(shop_a.new_value) == {"Mon": "08:00-14:00, 15:00-20:00", "Tue": "08:00-14:00, 15:00-20:00"}
 
 
 async def test_bulk_hours_with_an_unknown_shop_changes_nothing(client, db_session, factory, admin_h):
