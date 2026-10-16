@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 import uuid
 from datetime import datetime
-from sqlalchemy import String, DateTime, Boolean, UniqueConstraint
+from sqlalchemy import String, DateTime, Boolean, Integer, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text, func
@@ -30,6 +30,8 @@ class Area(Base):
         server_default=text("true"),
         index=True
     )
+    # The order the bot lists areas in (admin panel)
+    display_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

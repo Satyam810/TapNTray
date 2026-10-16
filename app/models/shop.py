@@ -2,7 +2,8 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from typing import Optional, TYPE_CHECKING
-from sqlalchemy import String, DateTime, ForeignKey, Boolean, CheckConstraint, Index, Integer
+from decimal import Decimal
+from sqlalchemy import String, DateTime, ForeignKey, Boolean, CheckConstraint, Index, Integer, Numeric
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text, func
@@ -22,6 +23,9 @@ class Shop(Base):
         CheckConstraint("max_orders_per_slot BETWEEN 1 AND 200", name="ck_shops_max_orders_per_slot"),
         CheckConstraint("prep_lead_minutes BETWEEN 0 AND 120", name="ck_shops_prep_lead_minutes"),
         CheckConstraint("busy_extra_minutes BETWEEN 0 AND 60", name="ck_shops_busy_extra_minutes"),
+        CheckConstraint("status IN ('onboarded', 'demo', 'hidden')", name="ck_shops_status"),
+        CheckConstraint("commission_percent IS NULL OR (commission_percent >= 0 AND commission_percent <= 30)",
+                        name="ck_shops_commission_percent"),
         # Bot search (migration 0007): pg_trgm word similarity on Postgres
         Index("ix_shops_name_trgm", "name", postgresql_using="gin", postgresql_ops={"name": "gin_trgm_ops"}),
     )
@@ -65,6 +69,12 @@ class Shop(Base):
     busy_extra_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     # One line sent under "Paid ✓" (vendor settings), at most 60 characters
     pickup_instructions: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
+    # Who sees the shop in the bot: onboarded = everyone, demo = DEMO_TEST_PHONES only, hidden = nobody.
+    # is_active is kept equal to status != 'hidden' (app/admin/shops.py), so older filters still work.
+    status: Mapped[str] = mapped_column(String(12), nullable=False, default="onboarded",
+                                        server_default=text("'onboarded'"))
+    # Platform commission for Razorpay Route (Task 7b). None = PLATFORM_COMMISSION_PERCENT.
+    commission_percent: Mapped[Optional[Decimal]] = mapped_column(Numeric(5, 2), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

@@ -41,10 +41,10 @@ def render_sql(cfg, *args, **kwargs) -> str:
 def test_chain_is_linear_with_expected_revisions(alembic_cfg):
     script = ScriptDirectory.from_config(alembic_cfg)
 
-    assert script.get_heads() == ["0008_payment_link_url"]
+    assert script.get_heads() == ["0009_admin_panel"]
     revisions = [rev.revision for rev in script.walk_revisions("base", "heads")]
     assert revisions == [
-        "0008_payment_link_url", "0007_search_trgm", "0006_vendor_dashboard", "0005_pickup_slots_v2", "0004_menu_cleanup", "0003_deactivate_zero_price", "0002_reconcile", "0001_baseline",
+        "0009_admin_panel", "0008_payment_link_url", "0007_search_trgm", "0006_vendor_dashboard", "0005_pickup_slots_v2", "0004_menu_cleanup", "0003_deactivate_zero_price", "0002_reconcile", "0001_baseline",
     ]
 
 
@@ -53,7 +53,7 @@ def test_old_migrations_are_gone():
     assert names == [
         "0001_baseline.py", "0002_reconcile.py", "0003_deactivate_zero_price_items.py", "0004_menu_cleanup.py",
         "0005_pickup_slots_v2.py", "0006_vendor_dashboard.py", "0007_search_trgm.py",
-        "0008_payment_link_url.py",
+        "0008_payment_link_url.py", "0009_admin_panel.py",
     ]
 
 
@@ -165,6 +165,30 @@ def test_offline_downgrade_of_0008_drops_only_its_column(alembic_cfg, offline_po
 
     assert "ALTER TABLE orders DROP COLUMN payment_link_url" in sql
     assert "DROP TABLE" not in sql
+
+
+def test_offline_upgrade_of_0009_backfills_status_and_adds_only(alembic_cfg, offline_postgres):
+    sql = render_sql(alembic_cfg, "upgrade", "0008_payment_link_url:0009_admin_panel")
+
+    for expected in (
+        "ALTER TABLE shops ADD COLUMN status VARCHAR(12) DEFAULT 'onboarded' NOT NULL",
+        "UPDATE shops SET status = 'hidden' WHERE is_active = false",
+        "ADD CONSTRAINT ck_shops_commission_percent",
+        "ALTER TABLE audit_log ADD COLUMN admin_id UUID",
+        "CREATE TABLE platform_settings",
+    ):
+        assert expected in sql, expected
+    assert "DROP " not in sql
+
+
+def test_offline_downgrade_of_0009_drops_only_its_objects(alembic_cfg, offline_postgres):
+    sql = render_sql(alembic_cfg, "downgrade", "0009_admin_panel:0008_payment_link_url")
+
+    for expected in ("DROP TABLE platform_settings", "ALTER TABLE shops DROP COLUMN status",
+                     "ALTER TABLE audit_log DROP COLUMN admin_id", "ALTER TABLE areas DROP COLUMN display_order"):
+        assert expected in sql, expected
+    assert "DROP TABLE audit_log" not in sql
+    assert "DROP TABLE shops" not in sql
 
 
 def test_offline_downgrade_renders(alembic_cfg, offline_postgres):
