@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from app.orders.links import receipt_url as order_receipt_url
 from app.core.config import settings
 from app.core.database import get_db
 from app.models import Order, OrderStatus, AuditLog, Staff, OrderItem, Shop
@@ -421,7 +422,7 @@ async def mark_order_ready(
     order = (await db.execute(stmt)).scalar_one()
     
     # Notify student
-    receipt_url = f"https://tapntray.onrender.com/orders/receipt/{order.id}"
+    receipt_url = order_receipt_url(order.id)
     deadline = messages.clock(order.pickup_deadline) if order.pickup_deadline is not None else None
     shop = await db.get(Shop, order.shop_id)
     await send_order_whatsapp(order, messages.order_ready(order.order_number, shop.name, deadline, receipt_url))

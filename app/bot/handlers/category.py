@@ -4,6 +4,7 @@ import copy
 from app.bot import messages
 from app.bot.catalog import get_grouped_distinct_items, list_categories, list_menu_items
 from app.bot.context import Reply, Turn, unknown, update_state
+from app.bot.handlers import cart_edit, checkout, search
 from app.bot.handlers.menu import menu_list, total_pages_for
 from app.bot.handlers.shop import category_list
 from app.bot.parsing import parse_item_selection
@@ -15,9 +16,15 @@ async def handle(turn: Turn) -> Reply:
     state = turn.state
     categories = await list_categories(turn.db, state.selected_shop_id)
     shop = await turn.db.get(Shop, state.selected_shop_id)
+    if turn.clean_text == messages.EDIT_CART_ID:
+        return await cart_edit.cart_edit_list(turn)
+    if turn.clean_text == messages.CHECKOUT_ID:
+        return await checkout.handle_done(turn, copy.deepcopy(state.cart_json or {}))
     if (page := paging(turn, len(categories))) is not None:
         return category_list(shop.name, categories, page, commit=True)
     selection = parse_item_selection(turn.message_text)
+    if not selection and search.looks_like_query(turn.message_text):
+        return await search.run(turn, turn.message_text, shop_id=state.selected_shop_id)
     if not selection or selection[0] > len(categories):
         return unknown()
 
@@ -33,4 +40,5 @@ async def handle(turn: Turn) -> Reply:
     cart = copy.deepcopy(state.cart_json or {})
     cart["menu_page"] = 1
     update_state(state, cart_json=cart, current_step="awaiting_menu_selection")
-    return menu_list(grouped_items, selected_cat.name, 1, total_pages_for(grouped_items), cart, commit=True)
+    return await menu_list(turn.db, grouped_items, selected_cat.name, 1, total_pages_for(grouped_items), cart,
+                           commit=True)

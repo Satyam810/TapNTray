@@ -77,7 +77,7 @@ def minutes(n: int) -> str:
 
 # ── shared buttons ──
 
-MENU_ID = "menu"   # a greeting, so the dispatcher restarts at the area list
+MENU_ID = "menu"   # a greeting, so the dispatcher restarts at the main menu
 MENU_BUTTON = {"id": MENU_ID, "title": "Menu"}
 NEXT_ID, PREV_ID = "next", "prev"
 CHECKOUT_ID = "done"
@@ -90,7 +90,8 @@ PICK_TIME_BUTTON = {"id": CHOOSE_ID, "title": "⏰ Pick a time"}
 SEE_ALL_TIMES_BUTTON = {"id": CHOOSE_ID, "title": "See all times"}
 OTHER_SHOPS_BUTTON = {"id": OTHER_SHOPS_ID, "title": "Other shops"}
 EDIT_CART_BUTTON = {"id": EDIT_CART_ID, "title": "Edit cart"}
-ADDED_BUTTONS = [{"id": CHECKOUT_ID, "title": "Checkout"}, {"id": ADD_MORE_ID, "title": "Add more"}]
+CHECKOUT_BUTTON = {"id": CHECKOUT_ID, "title": "Checkout"}
+ADDED_BUTTONS = [CHECKOUT_BUTTON, {"id": ADD_MORE_ID, "title": "Add more"}, EDIT_CART_BUTTON]
 
 
 def asap_button(asap_time: str) -> dict:
@@ -112,11 +113,49 @@ UNEXPECTED_ERROR = "Something broke on our side. Tap Menu to start again."
 NO_ACTIVE_AREAS = "No areas are taking orders right now."
 
 
-# ── area / block / shop / category lists ──
+# ── main menu (a greeting, an unknown first message, a stale or finished conversation) ──
+
+MAIN_MENU_BODY = "What would you like to do?"
+BROWSE_ID, SEARCH_ID, REORDER_ID = "browse", "search", "reorder"
+BROWSE_BUTTON = {"id": BROWSE_ID, "title": "Browse"}
+SEARCH_BUTTON = {"id": SEARCH_ID, "title": "Search"}
+REORDER_BUTTON = {"id": REORDER_ID, "title": "Reorder"}
+
+
+def main_menu(notice: str | None = None) -> str:
+    """The student's latest active order, if there is one, goes on the first line."""
+    return f"{notice}\n{MAIN_MENU_BODY}" if notice else MAIN_MENU_BODY
+
+
+def main_menu_buttons(can_reorder: bool) -> List[dict]:
+    return [BROWSE_BUTTON, SEARCH_BUTTON] + ([REORDER_BUTTON] if can_reorder else [])
+
+
+# The latest active order, one line above the main menu
+
+def status_waiting(order_ref, shop_name: str) -> str:
+    return f"Order #{order_ref} · Waiting for {shop_name} to confirm"
+
+
+def status_pay(order_ref, amount, minutes_left: int, url: str | None) -> str:
+    """minutes_left: what is left of the pay window, rounded up (at least 1)."""
+    where = f": {url}" if url else " with the link above"
+    return f"Order #{order_ref} · Pay {format_inr(amount)} within {minutes(minutes_left)}{where}"
+
+
+def status_confirmed(order_ref, ready_time: str | None) -> str:
+    """Paid, or paid and being prepared."""
+    return f"Order #{order_ref} · Confirmed for {ready_time}" if ready_time else f"Order #{order_ref} · Confirmed"
+
+
+def status_ready(order_ref, receipt_url: str) -> str:
+    return f"Order #{order_ref} is ready. Show QR: {receipt_url}"
+
+
+# ── area / shop / category lists ──
 
 AREA_BODY = "Pick your area."
 AREA_BUTTON, AREA_SECTION = "Areas", "Areas"
-SUB_AREA_BUTTON, SUB_AREA_SECTION = "Blocks", "Blocks"
 SHOP_BUTTON, SHOP_SECTION = "Shops", "Shops"
 CATEGORY_BUTTON, CATEGORY_SECTION = "Categories", "Categories"
 
@@ -143,24 +182,46 @@ def pick_pages(count: int) -> int:
     return max(1, (count + PICK_PAGE_SIZE - 1) // PICK_PAGE_SIZE)
 
 
-def area_has_no_sub_areas(area_name: str) -> str:
-    return f"No blocks in {area_name} are taking orders. Pick another area."
+def shop_list(area_name: str) -> str:
+    return f"Shops in {area_name}"
 
 
-def sub_area_list(area_name: str) -> str:
-    return f"Blocks in {area_name}"
+SHOP_PAGE_ROWS = 10   # one WhatsApp list: 9 shops + "More shops", or up to 10 shops when the rest fit
 
 
-def sub_area_has_no_shops(sub_area_name: str) -> str:
-    return f"No shops in {sub_area_name} are taking orders. Pick another block."
+def shop_page_bounds(count: int, page: int) -> tuple[int, int]:
+    """[start, end) of one page of the shop list."""
+    start = 0
+    for _ in range(page):
+        if count - start <= SHOP_PAGE_ROWS:
+            break
+        start += SHOP_PAGE_ROWS - 1
+    end = count if count - start <= SHOP_PAGE_ROWS else start + SHOP_PAGE_ROWS - 1
+    return start, end
 
 
-def shop_list(sub_area_name: str) -> str:
-    return f"Shops in {sub_area_name}"
+def shop_pages(count: int) -> int:
+    pages, start = 1, 0
+    while count - start > SHOP_PAGE_ROWS:
+        start += SHOP_PAGE_ROWS - 1
+        pages += 1
+    return pages
 
 
-def shop_descriptions(shops) -> List[str]:
-    return ["🟢 Open" if s.is_accepting_orders else "🔴 Closed" for s in shops]
+def shop_rows(shops, open_ids, page: int = 0) -> List[dict]:
+    """Open shops first (the caller sorts them), each marked Open or Closed. Row id = position in the whole list."""
+    start, end = shop_page_bounds(len(shops), page)
+    rows = []
+    for idx in range(start, end):
+        shop = shops[idx]
+        description = "Open" if shop.id in open_ids else "Closed"
+        if len(shop.name) > MAX_ROW_TITLE:
+            description = f"{shop.name} · {description}"
+        rows.append({"id": str(idx + 1), "title": short(shop.name, MAX_ROW_TITLE),
+                     "description": short(description, MAX_ROW_DESCRIPTION)})
+    if end < len(shops):
+        rows.append({"id": NEXT_ID, "title": "More shops"})
+    return rows
 
 
 def shop_closed(shop_name: str, opens_at: str | None = None) -> str:
@@ -194,9 +255,15 @@ def _price_range(variants) -> str:
     return format_inr(low) if low == high else f"{format_inr(low)}–{format_inr(high)}"
 
 
-def menu_body(cat_name: str, page: int, total_pages: int) -> str:
+def cart_summary(count: int, total) -> str:
+    noun = "item" if count == 1 else "items"
+    return f"Cart: {count} {noun} · {format_inr(total)}"
+
+
+def menu_body(cat_name: str, page: int, total_pages: int, summary: str | None = None) -> str:
     title = f"{cat_name} · page {page}/{total_pages}" if total_pages > 1 else cat_name
-    return f"{title}\nTap an item. Type 1 x2 for two."
+    body = f"{title}\nTap an item. Type 1 x2 for two."
+    return f"{body}\n{summary}" if summary else body
 
 
 def menu_rows(grouped_items: List[dict], page: int, total_pages: int, cart_has_items: bool) -> List[dict]:
@@ -211,9 +278,10 @@ def menu_rows(grouped_items: List[dict], page: int, total_pages: int, cart_has_i
             description = size + format_inr(safe_float_price(variants[0].current_price))
         else:
             description = f"{len(variants)} sizes · {_price_range(variants)}"
-        if len(entry["name"]) > MAX_ROW_TITLE:
+        title = entry.get("display_name") or entry["name"]
+        if len(title) > MAX_ROW_TITLE or title != entry["name"]:   # a short display_name: full name below
             description = f"{entry['name']} · {description}"
-        rows.append({"id": str(idx), "title": short(entry["name"], MAX_ROW_TITLE),
+        rows.append({"id": str(idx), "title": short(title, MAX_ROW_TITLE),
                      "description": short(description, MAX_ROW_DESCRIPTION)})
     if page < total_pages:
         rows.append({"id": NEXT_ID, "title": "Next page"})
@@ -236,6 +304,139 @@ def added_to_cart(qty: int, name: str, variant: str | None, price: float, items_
 
 
 EMPTY_CART = "Your cart is empty. Tap an item first."
+
+
+# ── edit cart: the cart's lines, then −1 / +1 / Remove for one line ──
+
+CART_LIST_BUTTON, CART_SECTION = "Cart", "Your cart"
+LINE_PREFIX = "line_"
+QTY_DEC_ID, QTY_INC_ID, QTY_REMOVE_ID = "qty_dec", "qty_inc", "qty_remove"
+QTY_BUTTONS = [{"id": QTY_DEC_ID, "title": "−1"}, {"id": QTY_INC_ID, "title": "+1"},
+               {"id": QTY_REMOVE_ID, "title": "Remove"}]
+CART_ROWS_END = [{"id": CHECKOUT_ID, "title": "Checkout"}, {"id": ADD_MORE_ID, "title": "Add items"}]
+CART_LINES_SHOWN = 8   # + Checkout + Add items = WhatsApp's 10 rows
+
+
+def cart_edit_body(count: int, total, note: str | None = None) -> str:
+    lines = [note] if note else []
+    lines += [f"Your cart · {count} {'item' if count == 1 else 'items'} · {format_inr(total)}",
+              "Tap an item to change it."]
+    return "\n".join(lines)
+
+
+def cart_line_row(item_id: str, label: str, qty: int, line_total, sold_out: bool) -> dict:
+    description = "Sold out · tap to remove" if sold_out else f"{qty}× · {format_inr(line_total)}"
+    row = {"id": f"{LINE_PREFIX}{item_id}", "title": short(label, MAX_ROW_TITLE), "description": description}
+    if len(label) > MAX_ROW_TITLE:
+        row["description"] = short(f"{label} · {description}", MAX_ROW_DESCRIPTION)
+    return row
+
+
+def cart_line_prompt(qty: int, label: str, line_total) -> str:
+    return f"{qty}× {label} {format_inr(line_total)}"
+
+
+def line_removed(label: str) -> str:
+    return f"Removed {label}."
+
+
+def line_changed(label: str, qty: int) -> str:
+    return f"{label}: {qty} in cart."
+
+
+def cart_now_empty(shop_name: str) -> str:
+    return f"Cart is empty.\n{category_list(shop_name)}"
+
+
+def sold_out_removed(names: List[str]) -> str:
+    return f"{', '.join(names)} sold out, removed"
+
+
+def price_changed(label: str, price) -> str:
+    return f"{label} now {format_inr(price)}"
+
+
+def cart_sold_out(names: List[str], shop_name: str) -> str:
+    return f"{', '.join(names)} sold out. Cart is empty.\n{category_list(shop_name)}"
+
+
+# ── search (campus-wide from the main menu, or typed words inside a shop) ──
+
+SEARCH_PROMPT = "Type a dish or shop name, e.g. dosa."
+QUERY_TOO_SHORT = "Type a word of at least 3 letters to search."
+SEARCH_LIST_BUTTON, SEARCH_SECTION = "Results", "Results"
+SHOP_RESULT_PREFIX, ITEM_RESULT_PREFIX = "s_", "i_"
+ITEM_SOLD_OUT = "That item just sold out. Search again or tap Menu."
+
+
+def search_results(query: str, shop_name: str | None = None) -> str:
+    where = f" at {shop_name}" if shop_name else ""
+    return f'Results for "{query}"{where}\nTap one to order.'
+
+
+def no_search_results(query: str) -> str:
+    return f'No match for "{query}". Try another word.'
+
+
+def no_search_results_in_shop(query: str, shop_name: str) -> str:
+    return f'No match for "{query}" at {shop_name}.\n{category_list(shop_name)}'
+
+
+def _sizes_and_price(variants) -> str:
+    if len(variants) == 1:
+        size = f"{variants[0].variant} · " if variants[0].variant else ""
+        return size + format_inr(safe_float_price(variants[0].current_price))
+    return f"{len(variants)} sizes · {_price_range(variants)}"
+
+
+def search_shop_row(shop, is_open: bool) -> dict:
+    description = f"Shop · {'Open' if is_open else 'Closed'}"
+    if len(shop.name) > MAX_ROW_TITLE:
+        description = f"{shop.name} · {description}"
+    return {"id": f"{SHOP_RESULT_PREFIX}{shop.id}", "title": short(shop.name, MAX_ROW_TITLE),
+            "description": short(description, MAX_ROW_DESCRIPTION)}
+
+
+def search_item_row(hit, is_open: bool, with_shop: bool) -> dict:
+    """An item result: the shop (campus-wide) and the price; sizes of one item are one row."""
+    title = hit.display_name or hit.name
+    parts = [hit.shop.name] if with_shop else []
+    parts.append(_sizes_and_price(hit.variants))
+    if not is_open:
+        parts.append("Closed")
+    description = " · ".join(parts)
+    if len(title) > MAX_ROW_TITLE or title != hit.name:
+        description = f"{hit.name} · {description}"
+    return {"id": f"{ITEM_RESULT_PREFIX}{hit.variants[0].id}", "title": short(title, MAX_ROW_TITLE),
+            "description": short(description, MAX_ROW_DESCRIPTION)}
+
+
+# ── reorder: the last paid orders, rebuilt at today's prices ──
+
+REORDER_BODY = "Pick an order to repeat. Today's prices apply."
+REORDER_LIST_BUTTON, REORDER_SECTION = "Past orders", "Past orders"
+REORDER_PREFIX = "re_"
+
+
+def day_label(dt_utc: datetime) -> str:
+    """A UTC instant as its IST day, e.g. 15 Jan."""
+    if dt_utc.tzinfo is None:
+        dt_utc = dt_utc.replace(tzinfo=timezone.utc)
+    day = dt_utc.astimezone(IST)
+    return f"{day.day} {day.strftime('%b')}"
+
+
+def reorder_row(order_id, order_ref, shop_name: str, day: str, lines: List[str], total) -> dict:
+    return {"id": f"{REORDER_PREFIX}{order_id}", "title": short(f"#{order_ref} {shop_name}", MAX_ROW_TITLE),
+            "description": short(f"{day} · {', '.join(lines)} · {format_inr(total)}", MAX_ROW_DESCRIPTION)}
+
+
+def not_available_today(names: List[str]) -> str:
+    return f"{', '.join(names)} not available today"
+
+
+def reorder_nothing_available(order_ref, shop_name: str) -> str:
+    return f"Nothing from order #{order_ref} is available today.\n{category_list(shop_name)}"
 
 
 # ── sizes ──
@@ -298,13 +499,17 @@ def cart_line(qty: int, name: str, variant: str | None, line_total) -> str:
     return f"{qty}× {item_label(name, variant)} {format_inr(line_total)}"
 
 
-def pickup_choice(shop_name: str, lines: List[str], checkout_total, fee) -> str:
-    """The cart before checkout, one line of items (3 shown at most)."""
+def pickup_choice(shop_name: str, lines: List[str], checkout_total, fee, note: str | None = None) -> str:
+    """
+    The cart before checkout, one line of items (3 shown at most). `note` says what changed since
+    the items were picked (sold out and removed, a new price, not available on a reorder).
+    """
     items = ", ".join(lines[:3]) + (f", +{len(lines) - 3} more" if len(lines) > 3 else "")
     total = f"Total {format_inr(checkout_total)}"
     if fee:
         total += f" incl. {format_inr(fee)} payment fee"
-    return f"{shop_name}\n{items}\n{total}"
+    first = f"{shop_name} · {note}" if note else shop_name
+    return f"{first}\n{items}\n{total}"
 
 
 def slot_list_body(prefix: str | None = None) -> str:

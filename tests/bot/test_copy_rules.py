@@ -42,26 +42,38 @@ def item(name="Masala Dosa With Extra Chutney Long", variant="Large Family Size"
     return SimpleNamespace(id=uuid.uuid4(), name=name, variant=variant, current_price=Decimal(price))
 
 
-def shop(name="Alpha Cafe", open_=True):
-    return SimpleNamespace(name=name, is_accepting_orders=open_)
-
-
 SAMPLES = {
-    "area_has_no_sub_areas": ("North Campus",),
-    "sub_area_list": ("North Campus",),
-    "sub_area_has_no_shops": ("Block A",),
-    "shop_list": ("Block A",),
+    "main_menu": ("Order #12 is ready at Alpha Cafe. Pick up by 1:50 PM.",),
+    "status_waiting": (12, "Alpha Cafe"),
+    "status_pay": (12, Decimal("120"), 2, "https://rzp.io/i/x"),
+    "status_confirmed": (12, "1:15 PM"),
+    "status_ready": (12, "https://tapntray.onrender.com/orders/receipt/x"),
+    "shop_list": ("North Campus",),
     "shop_closed": ("Alpha Cafe", "6:00 AM"),
     "shop_no_times_left": ("Alpha Cafe",),
     "shop_has_no_categories": ("Alpha Cafe",),
     "category_list": ("Alpha Cafe",),
     "category_has_no_items": ("Snacks",),
-    "menu_body": ("Snacks", 2, 3),
+    "menu_body": ("Snacks", 2, 3, "Cart: 3 items · ₹140"),
+    "cart_summary": (3, Decimal("140")),
     "added_to_cart": (2, "Margherita", "Large", 150.0, 3, ("Olives", 20.0)),
+    "cart_edit_body": (3, Decimal("49.50"), "Removed Masala Dosa With Extra Chutney (Large)."),
+    "cart_line_prompt": (2, "Masala Dosa (Large)", Decimal("240")),
+    "line_removed": ("Masala Dosa (Large)",),
+    "line_changed": ("Masala Dosa (Large)", 3),
+    "cart_now_empty": ("Alpha Cafe",),
+    "sold_out_removed": (["Tea", "Samosa"],),
+    "price_changed": ("Tea", Decimal("18")),
+    "cart_sold_out": (["Tea", "Samosa"], "Alpha Cafe"),
+    "search_results": ("x" * 40, "Shop With A Really Long Name"),
+    "no_search_results": ("x" * 40,),
+    "no_search_results_in_shop": ("x" * 40, "Alpha Cafe"),
+    "not_available_today": (["Samosa", "Masala Dosa With Extra Chutney"],),
+    "reorder_nothing_available": (12, "Alpha Cafe"),
     "variant_prompt": ("Coffee",),
     "topping_prompt": ("Margherita (Large)",),
     "pickup_choice": ("Alpha Cafe", ["2× Masala Dosa ₹120", "1× Tea ₹15", "1× Vada ₹30", "1× Coffee ₹25"],
-                      Decimal("195.71"), Decimal("4.71")),
+                      Decimal("195.71"), Decimal("4.71"), "Tea sold out, removed · Vada now ₹30"),
     "slot_list_body": (m.TIME_NO_LONGER_BOOKABLE,),
     "all_times_full": ("Alpha Cafe",),
     "typed_time_unavailable": ("1:00 PM", ["1:15 PM", "12:45 PM"]),
@@ -96,8 +108,11 @@ SAMPLES = {
 # Builders that return rows/buttons, or helpers that aren't a message on their own.
 NOT_MESSAGES = {
     "format_inr", "short", "time_label", "slot_range", "hhmm", "clock", "item_label", "minutes",
-    "asap_button", "pickup_buttons", "book_button", "picker_rows", "pick_pages", "shop_descriptions",
-    "menu_rows", "cart_count", "variant_buttons", "variant_rows", "topping_rows", "cart_line", "slot_row",
+    "asap_button", "pickup_buttons", "book_button", "picker_rows", "pick_pages", "shop_rows",
+    "shop_page_bounds", "shop_pages", "main_menu_buttons",
+    "menu_rows", "cart_count", "cart_line_row",
+    "search_shop_row", "search_item_row", "_sizes_and_price",
+    "reorder_row", "day_label", "variant_buttons", "variant_rows", "topping_rows", "cart_line", "slot_row",
     "earlier_times_row", "more_times_row",
 }
 
@@ -119,16 +134,33 @@ def all_buttons() -> list[dict]:
     variants = [item(variant=v, price=p) for v, p in (("Regular", "100"), ("Extra Large Mug", "1250.50"),
                                                       (None, "35"))]
     return (m.variant_buttons(variants) + m.pickup_buttons("12:45 PM") + [m.book_button(time(12, 45))]
-            + m.ADDED_BUTTONS + [m.MENU_BUTTON, m.OTHER_SHOPS_BUTTON, m.SEE_ALL_TIMES_BUTTON, m.PICK_TIME_BUTTON])
+            + m.ADDED_BUTTONS + m.main_menu_buttons(True) + m.QTY_BUTTONS + [m.MENU_BUTTON, m.OTHER_SHOPS_BUTTON, m.SEE_ALL_TIMES_BUTTON, m.PICK_TIME_BUTTON])
+
+
+def search_rows() -> list[dict]:
+    long_shop = SimpleNamespace(id=uuid.uuid4(), name="Shop With A Really Long Name Indeed")
+    hit = SimpleNamespace(shop=long_shop, name="Item With A Very Long Menu Name", display_name=None,
+                          variants=[item(), item(price="80.5")])
+    short_hit = SimpleNamespace(shop=long_shop, name="Chicken Biryani Full Plate", display_name="Biryani",
+                                variants=[item(variant=None)])
+    return [m.search_shop_row(long_shop, True), m.search_shop_row(long_shop, False),
+            m.search_item_row(hit, False, True), m.search_item_row(short_hit, True, True),
+            m.search_item_row(short_hit, True, False)]
 
 
 def all_rows() -> list[dict]:
     long_names = [f"Shop With A Really Long Name {n}" for n in range(12)]
     grouped = [{"name": f"Item With A Very Long Menu Name {n}", "variants": [item(), item(price="80.5")]}
                for n in range(20)]
-    return (m.picker_rows(long_names, 0, m.shop_descriptions([shop(open_=n % 2 == 0) for n in range(12)]))
+    shops = [SimpleNamespace(id=n, name=name) for n, name in enumerate(long_names)]
+    return (m.shop_rows(shops, {0, 2, 4}, 0) + m.shop_rows(shops, {0, 2, 4}, 1) + m.picker_rows(long_names, 0)
             + m.picker_rows(long_names, 1) + m.menu_rows(grouped, 2, 3, cart_has_items=True)
             + m.variant_rows([item(variant="Extra Extra Large Party Size")] * 4)
+            + [m.cart_line_row("x" * 36, "Masala Dosa With Extra Chutney (Large)", 2, Decimal("240"), False),
+               m.cart_line_row("y" * 36, "Tea", 1, 0, True)] + m.CART_ROWS_END
+            + search_rows()
+            + [m.reorder_row(uuid.uuid4(), 1234, "Shop With A Really Long Name", "15 Jan",
+                             [f"2× Item With A Very Long Menu Name {n}" for n in range(5)], Decimal("1234.50"))]
             + m.topping_rows([item(name="Double Mozzarella Cheese Burst")] * 12)
             + [m.slot_row(time(11, 45), time(12, 0), 2, True), m.earlier_times_row(time(11, 45)),
                m.more_times_row(time(16, 45))])
@@ -160,6 +192,8 @@ def test_list_rows_fit_whatsapp_limits():
         assert len(r.get("description") or "") <= 72, r
     assert len(m.menu_rows([{"name": "x", "variants": [item()]}] * 30, 2, 5, cart_has_items=True)) <= 10
     assert len(m.picker_rows([f"s{n}" for n in range(30)], 1)) <= 10
+    many = [SimpleNamespace(id=n, name=f"s{n}") for n in range(30)]
+    assert all(len(m.shop_rows(many, set(), p)) <= 10 for p in range(m.shop_pages(30)))
 
 
 def test_only_allowed_emoji():

@@ -17,18 +17,19 @@ import datetime as dt
 from app.models import ConversationState, OrderStatus
 from tests.bot.harness import PHONE
 
-WELCOME_START = "Pick your area."
-BLOCKS = "Blocks in North Campus"
+WELCOME_START = "What would you like to do?"
+BLOCKS = "Shops in North Campus"
+ALPHA_CATEGORIES = "Alpha Cafe: pick a category"
 
 
 async def test_hi_mid_flow_clears_selection_and_cart(bot, campus):
-    await bot.say("hi", "1", "1", "1", "2", "1 x2")
+    await bot.say("hi", "browse", "1", "2", "1 x2")
     assert (await bot.state()).cart_json["items"]
 
     await bot.say("Menu")
     assert bot.last_text().startswith(WELCOME_START)
     state = await bot.state()
-    assert state.current_step == "awaiting_area"
+    assert state.current_step == "awaiting_main_menu"
     assert state.cart_json == {}
     assert (state.selected_area_id, state.selected_sub_area_id, state.selected_shop_id,
             state.selected_category_id) == (None, None, None, None)
@@ -41,25 +42,25 @@ async def test_state_older_than_staleness_window_restarts(bot, campus):
     await bot.say("1")
 
     assert bot.last_text().startswith(WELCOME_START)
-    assert (await bot.state()).current_step == "awaiting_area"
+    assert (await bot.state()).current_step == "awaiting_main_menu"
     bot.check_snapshot()
 
 
 async def test_state_inside_staleness_window_continues(bot, campus):
-    await bot.say("hi")
+    await bot.say("hi", "browse")
     await bot.set_state_age(minutes=14)
     await bot.say("1")
 
-    assert bot.last_text() == BLOCKS
+    assert bot.last_text() == ALPHA_CATEGORIES
     state = await bot.state()
-    assert state.current_step == "awaiting_sub_area"
+    assert state.current_step == "awaiting_category"
     assert state.updated_at.replace(tzinfo=dt.timezone.utc) == bot.now.astimezone(dt.timezone.utc)
     bot.check_snapshot()
 
 
 async def test_invalid_input_keeps_the_session_alive(bot, campus):
     """Bug #1: mistyping used to leave updated_at untouched, so the session expired mid-conversation."""
-    await bot.say("hi")
+    await bot.say("hi", "browse")
     await bot.set_state_age(minutes=14)
     await bot.say("not a number")          # invalid, but it is activity
 
@@ -67,7 +68,7 @@ async def test_invalid_input_keeps_the_session_alive(bot, campus):
     assert state.updated_at.replace(tzinfo=dt.timezone.utc) == bot.now.astimezone(dt.timezone.utc)
     bot.set_now(bot.now + dt.timedelta(minutes=14))
     out = await bot.say("1")               # 28 min after "hi", 14 after the last message: still going
-    assert out[0]["text"] == BLOCKS
+    assert out[0]["text"] == ALPHA_CATEGORIES
     bot.check_snapshot()
 
 
@@ -84,7 +85,7 @@ async def test_completed_or_unknown_step_handling(bot, campus):
             await s.commit()
         out = await bot.say("2")
         assert out[0]["text"].startswith(WELCOME_START), retired
-        assert (await bot.state()).current_step == "awaiting_area"
+        assert (await bot.state()).current_step == "awaiting_main_menu"
     bot.check_snapshot()
 
 
@@ -99,7 +100,7 @@ async def test_hi_merges_duplicate_state_rows_for_same_number(bot, campus):
     await bot.say("hi")
 
     states = await bot.all_states()
-    assert [(s.phone_number, s.current_step) for s in states] == [(PHONE, "awaiting_area")]
+    assert [(s.phone_number, s.current_step) for s in states] == [(PHONE, "awaiting_main_menu")]
     bot.check_snapshot()
 
 
@@ -121,7 +122,7 @@ async def test_cancel_without_active_order(bot, campus):
 
 
 async def test_cancel_an_unpaid_order(bot, campus):
-    await bot.say("hi", "1", "1", "1", "2", "1", "done")
+    await bot.say("hi", "browse", "1", "2", "1", "done")
     await bot.tap("when_asap")
     out = await bot.say("Cancel Order")
 
@@ -135,7 +136,7 @@ async def test_cancel_an_unpaid_order(bot, campus):
 
 
 async def test_cancel_a_request_while_waiting(bot, campus):
-    await bot.say("hi", "1", "1", "2", "1", "1", "3", "done")    # Beta Pizza: every order is a request
+    await bot.say("hi", "browse", "2", "1", "1", "3", "done")    # Beta Pizza: every order is a request
     await bot.tap("when_asap")
     out = await bot.say("cancel")
 
@@ -145,7 +146,7 @@ async def test_cancel_a_request_while_waiting(bot, campus):
 
 
 async def test_cancel_after_preparation_started_is_refused(bot, campus):
-    await bot.say("hi", "1", "1", "1", "2", "1", "done")
+    await bot.say("hi", "browse", "1", "2", "1", "done")
     await bot.tap("when_asap")
     order = await bot.last_order()
     await bot.pay(order)

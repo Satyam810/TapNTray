@@ -890,15 +890,19 @@ Not fixed: #13 (in-memory WhatsApp dedup), left for Task 11.
 **Files:**
 - Test: `tests/bot/test_order_lifecycle.py` (bot, webhook, vendor API and jobs with the fake sender)
 
-- [ ] **Step 1: Write the replay tests**
+Done on `feat/bot-complete`: the lifecycle replays are `tests/bot/test_order_lifecycle.py` (Task 9), and the
+"already paid" and status notices are `tests/bot/test_order_status.py`: after an order is placed, the main
+menu's first line is the latest active order's status (waiting, pay by, Already paid ✓, preparing, ready).
+
+- [x] **Step 1: Write the replay tests**
   - `test_auto_path`: A1, pay, P1, M1 at 12:20, R1, QR, existing pickup texts
   - `test_request_accepted_path`: Q1, accept, A2, pay, P1
   - `test_request_rejected_then_book_suggestion`: V1, tap `Book 12:45 PM`, A1
   - `test_request_timeout`: V2
   - `test_unpaid`: E1
   - `test_no_show`: N1
-- [ ] **Step 2:** Run. Failures point at Tasks 5 to 9: fix them there.
-- [ ] **Step 3:** Commit: `test(bot): accept-first lifecycle replays`.
+- [x] **Step 2:** Run. Failures point at Tasks 5 to 9: fix them there.
+- [x] **Step 3:** Commit: `test(bot): accept-first lifecycle replays`.
 
 ### Task 11: Student cancel policy and the remaining bot fixes
 
@@ -912,7 +916,7 @@ Not fixed: #13 (in-memory WhatsApp dedup), left for Task 11.
 - Create: `app/core/phone.py` with `normalize_phone(raw: str) -> str` (#2, #10)
 - Test: `tests/bot/test_cancel_policy.py`, `tests/bot/test_bug_fixes.py`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `test_cancel_request_or_unpaid_c2`
   - `test_cancel_paid_before_deadline_full_refund_c1`
   - `test_cancel_at_deadline_boundary` (Review Focus 5): exactly at `cancel_deadline` is refused with C3; one second before is allowed
@@ -924,7 +928,12 @@ Not fixed: #13 (in-memory WhatsApp dedup), left for Task 11.
   - `test_unrecognised_topping_reply_reprompts`
   - `test_variants_sorted_and_list_when_more_than_3`
   - `test_topping_prompt_without_variant_has_no_none`
-- [ ] **Step 2 to 5:** Run (FAIL), implement, run (PASS), commit: `fix(bot): cancel policy, staleness, dedup, phone normalisation, topping/variant fixes`.
+- [x] **Step 2 to 5:** Run (FAIL), implement, run (PASS), commit: `fix(bot): cancel policy, staleness, dedup, phone normalisation, topping/variant fixes`.
+
+Done on `feat/bot-complete`. #13: `app/bot/dedup.py` claims each message id in `processed_whatsapp_messages`
+(`INSERT … ON CONFLICT DO NOTHING`) before the dispatcher does anything; the in-memory set in `webhook.py` is
+gone. Tests: `tests/bot/test_bug_fixes.py`, `tests/test_whatsapp_dedup_postgres.py` (10 concurrent deliveries,
+one reply). The other fixes landed with Task 9; their replays are listed at the top of `test_bug_fixes.py`.
 
 ### Task 12: Vendor controls, settings and slot API
 

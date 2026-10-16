@@ -2,7 +2,6 @@
 import re
 from typing import Optional, Tuple
 
-GREETINGS = {"hi", "hii", "hiii", "hello", "hey", "start", "restart", "menu"}
 CANCEL_COMMANDS = ("cancel", "cancel order", "cancel_order")
 
 

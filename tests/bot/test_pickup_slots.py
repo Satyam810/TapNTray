@@ -40,7 +40,7 @@ MENU_BUTTON = {"id": "menu", "title": "Menu"}
 
 
 async def snacks_in_cart(bot, *picks: str):
-    await bot.say("hi", "1", "1", "1", "2", *(picks or ("1 x2",)))
+    await bot.say("hi", "browse", "1", "2", *(picks or ("1 x2",)))
 
 
 def pay_text(n: int, pickup: str, total: Decimal, link: int) -> str:
@@ -66,21 +66,6 @@ async def test_done_offers_asap_and_choose_a_time(bot, campus):
     }]
     assert (await bot.state()).current_step == "awaiting_pickup_choice"
     assert await bot.orders() == []
-    bot.check_snapshot()
-
-
-async def test_edit_cart_goes_back_to_the_categories_and_keeps_the_cart(bot, campus):
-    await snacks_in_cart(bot)
-    await bot.say("done")
-    out = await bot.tap("edit_cart")
-
-    assert out[0]["kind"] == "list"
-    assert out[0]["text"] == "Alpha Cafe: pick a category"
-    state = await bot.state()
-    assert state.current_step == "awaiting_category"
-    assert {v["qty"] for v in state.cart_json["items"].values()} == {2}
-    await bot.say("1", "2")             # Beverages, Tea
-    assert bot.last_text() == "Added 1× Tea ₹15\nCart: 3 items"
     bot.check_snapshot()
 
 
@@ -113,7 +98,7 @@ async def test_prices_come_from_the_menu_not_the_cart(bot, campus):
     out = await bot.say("done")
     await bot.tap("when_asap")
 
-    assert out[0]["text"] == "Alpha Cafe\n2× Snack 01 ₹24\nTotal ₹24.58 incl. ₹0.58 payment fee"
+    assert out[0]["text"] == "Alpha Cafe · Snack 01 now ₹12\n2× Snack 01 ₹24\nTotal ₹24.58 incl. ₹0.58 payment fee"
     [order] = await bot.orders()
     assert [line.price_at_order_time for line in order.order_items] == [Decimal("12.00")]
     bot.check_snapshot()
@@ -259,20 +244,20 @@ async def test_typed_numbers_are_never_list_rows(bot, campus):
 # ── requests ──
 
 async def test_auto_accept_paused_every_order_is_a_request(bot, campus):
-    await bot.say("hi", "1", "1", "2", "1", "1", "3")     # Beta Pizza, Farmhouse, no topping
+    await bot.say("hi", "browse", "2", "1", "1", "3")     # Beta Pizza, Farmhouse, no topping
     out = await bot.say("done")
     assert out[0]["buttons"][0]["title"] == "⚡ ASAP · 10:15 AM"
     out = await bot.tap("when_asap")
 
     assert out[0]["text"] == "Beta Pizza is confirming orders by hand. Answer within 2 min."
     assert (await bot.last_order()).status == OrderStatus.pending_vendor
-    out = await bot.say("hello?")
+    out = await bot.say("is it accepted yet")
     assert out[0]["text"] == "Order #1 is with Beta Pizza. Answer within 2 min.\nType cancel to withdraw it."
     bot.check_snapshot()
 
 
 async def test_item_cap_turns_the_order_into_a_request(bot, campus):
-    await bot.say("hi", "1", "1", "1", "1", "2 x2")      # Tea: at most 1 per slot
+    await bot.say("hi", "browse", "1", "1", "2 x2")      # Tea: at most 1 per slot
     await bot.say("done")
     out = await bot.tap("when_choose")
     assert out == [{"to": PHONE, "kind": "buttons",

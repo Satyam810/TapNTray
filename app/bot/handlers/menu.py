@@ -2,7 +2,7 @@
 import copy
 
 from app.bot import messages
-from app.bot.cart import add_to_cart, safe_float_price
+from app.bot.cart import add_to_cart, cart_totals, safe_float_price
 from app.bot.catalog import (
     get_grouped_distinct_items,
     get_shop_topping_items,
@@ -11,7 +11,7 @@ from app.bot.catalog import (
     unique_variants,
 )
 from app.bot.context import Reply, Turn, buttons, list_message, unknown, update_state
-from app.bot.handlers import checkout
+from app.bot.handlers import cart_edit, checkout, search
 from app.bot.parsing import parse_item_selection
 from app.models import Category, MenuItem
 
@@ -24,10 +24,15 @@ def total_pages_for(grouped_items: list) -> int:
     return max(1, (len(grouped_items) + PAGE_SIZE - 1) // PAGE_SIZE)
 
 
-def menu_list(grouped_items: list, cat_name: str, page: int, total_pages: int, cart: dict,
-              commit: bool = False) -> Reply:
+async def menu_list(db, grouped_items: list, cat_name: str, page: int, total_pages: int, cart: dict,
+                    commit: bool = False) -> Reply:
+    """One page of a category's items; with a cart, the body ends with "Cart: 3 items · ₹140"."""
     rows = messages.menu_rows(grouped_items, page, total_pages, cart_has_items=bool(cart.get("items")))
-    return list_message(messages.menu_body(cat_name, page, total_pages), messages.MENU_LIST_BUTTON, rows,
+    summary = None
+    if cart.get("items"):
+        count, total = await cart_totals(db, cart)
+        summary = messages.cart_summary(count, total)
+    return list_message(messages.menu_body(cat_name, page, total_pages, summary), messages.MENU_LIST_BUTTON, rows,
                         commit=commit, section_title=messages.short(cat_name, messages.MAX_ROW_TITLE))
 
 
@@ -81,6 +86,8 @@ async def handle(turn: Turn) -> Reply:
 
     if turn.clean_text == messages.CHECKOUT_ID:
         return await checkout.handle_done(turn, cart)
+    if turn.clean_text == messages.EDIT_CART_ID:
+        return await cart_edit.cart_edit_list(turn)
 
     cat_obj = await turn.db.get(Category, state.selected_category_id)
     cat_name = cat_obj.name if cat_obj else "Category"
@@ -99,16 +106,21 @@ async def handle(turn: Turn) -> Reply:
             current_page = new_page
             cart["menu_page"] = current_page
             update_state(state, cart_json=cart)
-        return menu_list(grouped_items, cat_name, current_page, total_pages, cart, commit=moved)
+        return await menu_list(turn.db, grouped_items, cat_name, current_page, total_pages, cart, commit=moved)
     if turn.clean_text == messages.ADD_MORE_ID:
-        return menu_list(grouped_items, cat_name, current_page, total_pages, cart)
+        return await menu_list(turn.db, grouped_items, cat_name, current_page, total_pages, cart)
 
     selection = parse_item_selection(turn.message_text)
+    if not selection and search.looks_like_query(turn.message_text):
+        return await search.run(turn, turn.message_text, shop_id=state.selected_shop_id)
     if not selection or selection[0] > len(grouped_items):
         return unknown()
+    return await pick_entry(turn, cart, grouped_items[selection[0] - 1], selection[1])
 
-    selected_entry = grouped_items[selection[0] - 1]
-    qty = selection[1]
+
+async def pick_entry(turn: Turn, cart: dict, selected_entry: dict, qty: int) -> Reply:
+    """An item of the selected category was picked: ask its size, or its topping, or add it."""
+    state = turn.state
     variants = unique_variants(selected_entry["variants"])
 
     if len(variants) > 1:

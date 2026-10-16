@@ -4,73 +4,49 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "list",
-        "text": "Pick your area.",
-        "button": "Areas",
-        "rows": [
+        "kind": "buttons",
+        "text": "What would you like to do?",
+        "buttons": [
           {
-            "id": "1",
-            "title": "North Campus"
+            "id": "browse",
+            "title": "Browse"
           },
           {
-            "id": "2",
-            "title": "South Campus"
+            "id": "search",
+            "title": "Search"
           }
-        ],
-        "section": "Areas"
+        ]
       }
     ]
   },
   {
-    "in": "1",
+    "in": "browse",
     "out": [
       {
         "to": "919876500001",
         "kind": "list",
-        "text": "Blocks in North Campus",
-        "button": "Blocks",
-        "rows": [
-          {
-            "id": "1",
-            "title": "Block A"
-          },
-          {
-            "id": "2",
-            "title": "Block Empty"
-          }
-        ],
-        "section": "Blocks"
-      }
-    ]
-  },
-  {
-    "in": "1",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "list",
-        "text": "Shops in Block A",
+        "text": "Shops in North Campus",
         "button": "Shops",
         "rows": [
           {
             "id": "1",
             "title": "Alpha Cafe",
-            "description": "🟢 Open"
+            "description": "Open"
           },
           {
             "id": "2",
             "title": "Beta Pizza",
-            "description": "🟢 Open"
+            "description": "Open"
           },
           {
             "id": "3",
             "title": "Closed Corner",
-            "description": "🔴 Closed"
+            "description": "Closed"
           },
           {
             "id": "4",
-            "title": "Delta Empty",
-            "description": "🟢 Open"
+            "title": "Gamma Grill",
+            "description": "Closed"
           }
         ],
         "section": "Shops"
@@ -171,26 +147,6 @@
           {
             "id": "add_more",
             "title": "Add more"
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "in": "done",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "buttons",
-        "text": "Alpha Cafe\n2× Snack 01 ₹23\nTotal ₹23.56 incl. ₹0.56 payment fee",
-        "buttons": [
-          {
-            "id": "when_asap",
-            "title": "⚡ ASAP · 10:15 AM"
-          },
-          {
-            "id": "when_choose",
-            "title": "⏰ Pick a time"
           },
           {
             "id": "edit_cart",
@@ -202,6 +158,33 @@
   },
   {
     "in": "[button] edit_cart",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Your cart · 2 items · ₹23\nTap an item to change it.",
+        "button": "Cart",
+        "rows": [
+          {
+            "id": "line_aaaaaaaa-0000-4000-8000-000000000801",
+            "title": "Snack 01",
+            "description": "2× · ₹23"
+          },
+          {
+            "id": "done",
+            "title": "Checkout"
+          },
+          {
+            "id": "add_more",
+            "title": "Add items"
+          }
+        ],
+        "section": "Your cart"
+      }
+    ]
+  },
+  {
+    "in": "[list] add_more",
     "out": [
       {
         "to": "919876500001",
@@ -232,7 +215,7 @@
       {
         "to": "919876500001",
         "kind": "list",
-        "text": "Beverages\nTap an item. Type 1 x2 for two.",
+        "text": "Beverages\nTap an item. Type 1 x2 for two.\nCart: 2 items · ₹23",
         "button": "See items",
         "rows": [
           {
@@ -269,6 +252,121 @@
           {
             "id": "add_more",
             "title": "Add more"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "[button] done",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "Alpha Cafe\n2× Snack 01 ₹23, 1× Tea ₹15\nTotal ₹38.92 incl. ₹0.92 payment fee",
+        "buttons": [
+          {
+            "id": "when_asap",
+            "title": "⚡ ASAP · 10:15 AM"
+          },
+          {
+            "id": "when_choose",
+            "title": "⏰ Pick a time"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "[button] when_asap",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Order #1 accepted · Pickup 10:15–10:30 AM\nPay ₹38.92 within 2 min: https://rzp.io/i/fake1"
+      }
+    ]
+  },
+  {
+    "in": "[Razorpay: paid Rs. 38.92]",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "order_message",
+        "text": "Paid ✓ Order #1 confirmed for 10:15 AM.\nPickup: Counter 2, show the QR code"
+      }
+    ]
+  },
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "Order #1 · Confirmed for 10:15 AM\nWhat would you like to do?",
+        "buttons": [
+          {
+            "id": "browse",
+            "title": "Browse"
+          },
+          {
+            "id": "search",
+            "title": "Search"
+          },
+          {
+            "id": "reorder",
+            "title": "Reorder"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "[button] reorder",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Pick an order to repeat. Today's prices apply.",
+        "button": "Past orders",
+        "rows": [
+          {
+            "id": "re_<order-id>",
+            "title": "#1 Alpha Cafe",
+            "description": "15 Jan · 2× Snack 01, Tea · ₹38.92"
+          }
+        ],
+        "section": "Past orders"
+      }
+    ]
+  },
+  {
+    "in": "[list] re_<order-id>",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "Alpha Cafe · Tea not available today\n2× Snack 01 ₹24\nTotal ₹24.58 incl. ₹0.58 payment fee",
+        "buttons": [
+          {
+            "id": "when_asap",
+            "title": "⚡ ASAP · 10:15 AM"
+          },
+          {
+            "id": "when_choose",
+            "title": "⏰ Pick a time"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
           }
         ]
       }

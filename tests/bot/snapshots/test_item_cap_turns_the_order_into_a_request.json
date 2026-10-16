@@ -4,73 +4,49 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "list",
-        "text": "Pick your area.",
-        "button": "Areas",
-        "rows": [
+        "kind": "buttons",
+        "text": "What would you like to do?",
+        "buttons": [
           {
-            "id": "1",
-            "title": "North Campus"
+            "id": "browse",
+            "title": "Browse"
           },
           {
-            "id": "2",
-            "title": "South Campus"
+            "id": "search",
+            "title": "Search"
           }
-        ],
-        "section": "Areas"
+        ]
       }
     ]
   },
   {
-    "in": "1",
+    "in": "browse",
     "out": [
       {
         "to": "919876500001",
         "kind": "list",
-        "text": "Blocks in North Campus",
-        "button": "Blocks",
-        "rows": [
-          {
-            "id": "1",
-            "title": "Block A"
-          },
-          {
-            "id": "2",
-            "title": "Block Empty"
-          }
-        ],
-        "section": "Blocks"
-      }
-    ]
-  },
-  {
-    "in": "1",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "list",
-        "text": "Shops in Block A",
+        "text": "Shops in North Campus",
         "button": "Shops",
         "rows": [
           {
             "id": "1",
             "title": "Alpha Cafe",
-            "description": "🟢 Open"
+            "description": "Open"
           },
           {
             "id": "2",
             "title": "Beta Pizza",
-            "description": "🟢 Open"
+            "description": "Open"
           },
           {
             "id": "3",
             "title": "Closed Corner",
-            "description": "🔴 Closed"
+            "description": "Closed"
           },
           {
             "id": "4",
-            "title": "Delta Empty",
-            "description": "🟢 Open"
+            "title": "Gamma Grill",
+            "description": "Closed"
           }
         ],
         "section": "Shops"
@@ -142,6 +118,10 @@
           {
             "id": "add_more",
             "title": "Add more"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
           }
         ]
       }

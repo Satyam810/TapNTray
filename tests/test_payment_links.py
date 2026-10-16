@@ -126,6 +126,7 @@ async def test_vendor_accept_moves_request_to_awaiting_payment_then_creates_link
     accepted_at = saved.accepted_at.replace(tzinfo=timezone.utc) if saved.accepted_at.tzinfo is None else saved.accepted_at
     assert accepted_at >= before - timedelta(seconds=1)
     assert saved.razorpay_payment_link_id == fake_razorpay.links[0]["id"]
+    assert saved.payment_link_url == fake_razorpay.links[0]["url"]   # repeated in the bot's status line
     assert len(sent_whatsapp) == 1 and fake_razorpay.links[0]["url"] in sent_whatsapp[0][1]
 
 

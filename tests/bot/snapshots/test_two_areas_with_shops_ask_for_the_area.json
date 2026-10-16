@@ -1,0 +1,95 @@
+[
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "What would you like to do?",
+        "buttons": [
+          {
+            "id": "browse",
+            "title": "Browse"
+          },
+          {
+            "id": "search",
+            "title": "Search"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "[button] browse",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Pick your area.",
+        "button": "Areas",
+        "rows": [
+          {
+            "id": "1",
+            "title": "North Campus"
+          },
+          {
+            "id": "2",
+            "title": "South Campus"
+          }
+        ],
+        "section": "Areas"
+      }
+    ]
+  },
+  {
+    "in": "9",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "Didn't get that. Tap an option below.",
+        "buttons": [
+          {
+            "id": "menu",
+            "title": "Menu"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "abc",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "Didn't get that. Tap an option below.",
+        "buttons": [
+          {
+            "id": "menu",
+            "title": "Menu"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "2. South",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Shops in South Campus",
+        "button": "Shops",
+        "rows": [
+          {
+            "id": "1",
+            "title": "South Mess",
+            "description": "Closed"
+          }
+        ],
+        "section": "Shops"
+      }
+    ]
+  }
+]

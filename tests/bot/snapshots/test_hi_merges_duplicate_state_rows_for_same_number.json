@@ -4,20 +4,18 @@
     "out": [
       {
         "to": "919876500001",
-        "kind": "list",
-        "text": "Pick your area.",
-        "button": "Areas",
-        "rows": [
+        "kind": "buttons",
+        "text": "What would you like to do?",
+        "buttons": [
           {
-            "id": "1",
-            "title": "North Campus"
+            "id": "browse",
+            "title": "Browse"
           },
           {
-            "id": "2",
-            "title": "South Campus"
+            "id": "search",
+            "title": "Search"
           }
-        ],
-        "section": "Areas"
+        ]
       }
     ]
   }

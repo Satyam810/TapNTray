@@ -68,6 +68,8 @@ class Order(Base):
     pickup_code: Mapped[str | None] = mapped_column(String, nullable=True)
     pickup_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     razorpay_payment_link_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    # The link's short URL, repeated in the bot's status line (migration 0008)
+    payment_link_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     checkout_amount: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

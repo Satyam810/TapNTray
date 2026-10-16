@@ -21,20 +21,21 @@ Copy rewrite (docs/bot-copy.md): the menu is a WhatsApp list (7 items a page, ro
 from tests.bot import campus as c
 from tests.bot.harness import PHONE
 
-ADDED_BUTTONS = [{"id": "done", "title": "Checkout"}, {"id": "add_more", "title": "Add more"}]
+ADDED_BUTTONS = [{"id": "done", "title": "Checkout"}, {"id": "add_more", "title": "Add more"},
+                 {"id": "edit_cart", "title": "Edit cart"}]
 UNKNOWN = "Didn't get that. Tap an option below."
 
 
 async def open_snacks(bot):
-    await bot.say("hi", "1", "1", "1", "2")
+    await bot.say("hi", "browse", "1", "2")
 
 
 async def open_beverages(bot):
-    await bot.say("hi", "1", "1", "1", "1")
+    await bot.say("hi", "browse", "1", "1")
 
 
 async def open_pizza(bot):
-    await bot.say("hi", "1", "1", "2", "1")
+    await bot.say("hi", "browse", "2", "1")
 
 
 def row_ids(bot) -> list[str]:
@@ -65,7 +66,7 @@ async def test_menu_paging_next_and_prev(bot, campus):
 
 async def test_invalid_menu_input_says_so_with_a_menu_button(bot, campus):
     await open_snacks(bot)
-    out = await bot.say("n", "pizza please")
+    out = await bot.say("n", "?!")   # words would search the shop (test_search.py); this is unreadable
     assert out == [{"to": PHONE, "kind": "buttons", "text": UNKNOWN, "buttons": [{"id": "menu", "title": "Menu"}]}]
     await bot.say("18")
     assert bot.last_text() == UNKNOWN
