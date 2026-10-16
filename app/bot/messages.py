@@ -77,7 +77,7 @@ def minutes(n: int) -> str:
 
 # ── shared buttons ──
 
-MENU_ID = "menu"   # a greeting, so the dispatcher restarts at the area list
+MENU_ID = "menu"   # a greeting, so the dispatcher restarts at the main menu
 MENU_BUTTON = {"id": MENU_ID, "title": "Menu"}
 NEXT_ID, PREV_ID = "next", "prev"
 CHECKOUT_ID = "done"
@@ -90,7 +90,8 @@ PICK_TIME_BUTTON = {"id": CHOOSE_ID, "title": "⏰ Pick a time"}
 SEE_ALL_TIMES_BUTTON = {"id": CHOOSE_ID, "title": "See all times"}
 OTHER_SHOPS_BUTTON = {"id": OTHER_SHOPS_ID, "title": "Other shops"}
 EDIT_CART_BUTTON = {"id": EDIT_CART_ID, "title": "Edit cart"}
-ADDED_BUTTONS = [{"id": CHECKOUT_ID, "title": "Checkout"}, {"id": ADD_MORE_ID, "title": "Add more"}]
+CHECKOUT_BUTTON = {"id": CHECKOUT_ID, "title": "Checkout"}
+ADDED_BUTTONS = [CHECKOUT_BUTTON, {"id": ADD_MORE_ID, "title": "Add more"}]
 
 
 def asap_button(asap_time: str) -> dict:
@@ -112,11 +113,48 @@ UNEXPECTED_ERROR = "Something broke on our side. Tap Menu to start again."
 NO_ACTIVE_AREAS = "No areas are taking orders right now."
 
 
-# ── area / block / shop / category lists ──
+# ── main menu (a greeting, an unknown first message, a stale or finished conversation) ──
+
+MAIN_MENU_BODY = "What would you like to do?"
+BROWSE_ID, SEARCH_ID, REORDER_ID = "browse", "search", "reorder"
+BROWSE_BUTTON = {"id": BROWSE_ID, "title": "Browse"}
+SEARCH_BUTTON = {"id": SEARCH_ID, "title": "Search"}
+REORDER_BUTTON = {"id": REORDER_ID, "title": "Reorder"}
+
+
+def main_menu(notice: str | None = None) -> str:
+    """The student's latest active order, if there is one, goes on the first line."""
+    return f"{notice}\n{MAIN_MENU_BODY}" if notice else MAIN_MENU_BODY
+
+
+def main_menu_buttons(can_reorder: bool) -> List[dict]:
+    return [BROWSE_BUTTON, SEARCH_BUTTON] + ([REORDER_BUTTON] if can_reorder else [])
+
+
+# The latest active order, one line above the main menu
+
+def status_waiting(order_ref, shop_name: str) -> str:
+    return f"Order #{order_ref} is with {shop_name}, waiting to be accepted."
+
+
+def status_awaiting_payment(order_ref, pay_by: str | None) -> str:
+    when = f"Pay by {pay_by}" if pay_by else "Pay"
+    return f"Order #{order_ref} accepted · {when} with the link above."
+
+
+def status_preparing(order_ref, ready_time: str | None) -> str:
+    return f"Order #{order_ref} is being prepared · {ready_time}" if ready_time else f"Order #{order_ref} is being prepared."
+
+
+def status_ready(order_ref, shop_name: str, deadline_time: str | None) -> str:
+    first = f"Order #{order_ref} is ready at {shop_name}."
+    return f"{first} Pick up by {deadline_time}." if deadline_time else first
+
+
+# ── area / shop / category lists ──
 
 AREA_BODY = "Pick your area."
 AREA_BUTTON, AREA_SECTION = "Areas", "Areas"
-SUB_AREA_BUTTON, SUB_AREA_SECTION = "Blocks", "Blocks"
 SHOP_BUTTON, SHOP_SECTION = "Shops", "Shops"
 CATEGORY_BUTTON, CATEGORY_SECTION = "Categories", "Categories"
 
@@ -143,24 +181,50 @@ def pick_pages(count: int) -> int:
     return max(1, (count + PICK_PAGE_SIZE - 1) // PICK_PAGE_SIZE)
 
 
-def area_has_no_sub_areas(area_name: str) -> str:
-    return f"No blocks in {area_name} are taking orders. Pick another area."
+def area_has_no_shops(area_name: str) -> str:
+    return f"No shops in {area_name} are taking orders. Pick another area."
 
 
-def sub_area_list(area_name: str) -> str:
-    return f"Blocks in {area_name}"
+def shop_list(area_name: str) -> str:
+    return f"Shops in {area_name}"
 
 
-def sub_area_has_no_shops(sub_area_name: str) -> str:
-    return f"No shops in {sub_area_name} are taking orders. Pick another block."
+SHOP_PAGE_ROWS = 10   # one WhatsApp list: 9 shops + "More shops", or up to 10 shops when the rest fit
 
 
-def shop_list(sub_area_name: str) -> str:
-    return f"Shops in {sub_area_name}"
+def shop_page_bounds(count: int, page: int) -> tuple[int, int]:
+    """[start, end) of one page of the shop list."""
+    start = 0
+    for _ in range(page):
+        if count - start <= SHOP_PAGE_ROWS:
+            break
+        start += SHOP_PAGE_ROWS - 1
+    end = count if count - start <= SHOP_PAGE_ROWS else start + SHOP_PAGE_ROWS - 1
+    return start, end
 
 
-def shop_descriptions(shops) -> List[str]:
-    return ["🟢 Open" if s.is_accepting_orders else "🔴 Closed" for s in shops]
+def shop_pages(count: int) -> int:
+    pages, start = 1, 0
+    while count - start > SHOP_PAGE_ROWS:
+        start += SHOP_PAGE_ROWS - 1
+        pages += 1
+    return pages
+
+
+def shop_rows(shops, open_ids, page: int = 0) -> List[dict]:
+    """Open shops first (the caller sorts them), each marked Open or Closed. Row id = position in the whole list."""
+    start, end = shop_page_bounds(len(shops), page)
+    rows = []
+    for idx in range(start, end):
+        shop = shops[idx]
+        description = "Open" if shop.id in open_ids else "Closed"
+        if len(shop.name) > MAX_ROW_TITLE:
+            description = f"{shop.name} · {description}"
+        rows.append({"id": str(idx + 1), "title": short(shop.name, MAX_ROW_TITLE),
+                     "description": short(description, MAX_ROW_DESCRIPTION)})
+    if end < len(shops):
+        rows.append({"id": NEXT_ID, "title": "More shops"})
+    return rows
 
 
 def shop_closed(shop_name: str, opens_at: str | None = None) -> str:
@@ -194,9 +258,15 @@ def _price_range(variants) -> str:
     return format_inr(low) if low == high else f"{format_inr(low)}–{format_inr(high)}"
 
 
-def menu_body(cat_name: str, page: int, total_pages: int) -> str:
+def cart_summary(count: int, total) -> str:
+    noun = "item" if count == 1 else "items"
+    return f"Cart: {count} {noun} · {format_inr(total)}"
+
+
+def menu_body(cat_name: str, page: int, total_pages: int, summary: str | None = None) -> str:
     title = f"{cat_name} · page {page}/{total_pages}" if total_pages > 1 else cat_name
-    return f"{title}\nTap an item. Type 1 x2 for two."
+    body = f"{title}\nTap an item. Type 1 x2 for two."
+    return f"{body}\n{summary}" if summary else body
 
 
 def menu_rows(grouped_items: List[dict], page: int, total_pages: int, cart_has_items: bool) -> List[dict]:
@@ -211,9 +281,10 @@ def menu_rows(grouped_items: List[dict], page: int, total_pages: int, cart_has_i
             description = size + format_inr(safe_float_price(variants[0].current_price))
         else:
             description = f"{len(variants)} sizes · {_price_range(variants)}"
-        if len(entry["name"]) > MAX_ROW_TITLE:
+        title = entry.get("display_name") or entry["name"]
+        if len(title) > MAX_ROW_TITLE:
             description = f"{entry['name']} · {description}"
-        rows.append({"id": str(idx), "title": short(entry["name"], MAX_ROW_TITLE),
+        rows.append({"id": str(idx), "title": short(title, MAX_ROW_TITLE),
                      "description": short(description, MAX_ROW_DESCRIPTION)})
     if page < total_pages:
         rows.append({"id": NEXT_ID, "title": "Next page"})

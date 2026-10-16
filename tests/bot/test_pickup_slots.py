@@ -40,7 +40,7 @@ MENU_BUTTON = {"id": "menu", "title": "Menu"}
 
 
 async def snacks_in_cart(bot, *picks: str):
-    await bot.say("hi", "1", "1", "1", "2", *(picks or ("1 x2",)))
+    await bot.say("hi", "browse", "1", "1", "2", *(picks or ("1 x2",)))
 
 
 def pay_text(n: int, pickup: str, total: Decimal, link: int) -> str:
@@ -259,7 +259,7 @@ async def test_typed_numbers_are_never_list_rows(bot, campus):
 # ── requests ──
 
 async def test_auto_accept_paused_every_order_is_a_request(bot, campus):
-    await bot.say("hi", "1", "1", "2", "1", "1", "3")     # Beta Pizza, Farmhouse, no topping
+    await bot.say("hi", "browse", "1", "2", "1", "1", "3")     # Beta Pizza, Farmhouse, no topping
     out = await bot.say("done")
     assert out[0]["buttons"][0]["title"] == "⚡ ASAP · 10:15 AM"
     out = await bot.tap("when_asap")
@@ -272,7 +272,7 @@ async def test_auto_accept_paused_every_order_is_a_request(bot, campus):
 
 
 async def test_item_cap_turns_the_order_into_a_request(bot, campus):
-    await bot.say("hi", "1", "1", "1", "1", "2 x2")      # Tea: at most 1 per slot
+    await bot.say("hi", "browse", "1", "1", "1", "2 x2")      # Tea: at most 1 per slot
     await bot.say("done")
     out = await bot.tap("when_choose")
     assert out == [{"to": PHONE, "kind": "buttons",

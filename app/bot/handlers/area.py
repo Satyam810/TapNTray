@@ -1,7 +1,8 @@
-"""Step awaiting_area: pick an area, then list its sub-areas."""
+"""Step awaiting_area: pick an area, then list its shops (there is no block step)."""
 from app.bot import messages
-from app.bot.catalog import list_areas, list_sub_areas
+from app.bot.catalog import list_areas
 from app.bot.context import Reply, Turn, unknown, update_state
+from app.bot.handlers.shop import area_shops, shop_list
 from app.bot.parsing import parse_item_selection
 from app.bot.pickers import paging, pick_list, set_page
 
@@ -20,13 +21,10 @@ async def handle(turn: Turn) -> Reply:
         return unknown()
 
     selected_area = areas[selection[0] - 1]
-    update_state(turn.state, selected_area_id=selected_area.id)
+    shops, open_ids = await area_shops(turn.db, selected_area.id)
+    if not shops:
+        return area_list(areas, body=messages.area_has_no_shops(selected_area.name))
 
-    sub_areas = await list_sub_areas(turn.db, selected_area.id)
-    if not sub_areas:
-        return area_list(areas, body=messages.area_has_no_sub_areas(selected_area.name))
-
-    update_state(turn.state, current_step="awaiting_sub_area")
+    update_state(turn.state, selected_area_id=selected_area.id, current_step="awaiting_shop")
     set_page(turn.state, 0)
-    return pick_list(messages.sub_area_list(selected_area.name), messages.SUB_AREA_BUTTON, messages.SUB_AREA_SECTION,
-                     [s.name for s in sub_areas], commit=True)
+    return shop_list(selected_area.name, shops, open_ids, commit=True)

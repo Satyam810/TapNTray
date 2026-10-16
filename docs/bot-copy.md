@@ -13,7 +13,8 @@ standard that file follows. Tests in `tests/bot/test_copy_rules.py` and the repl
 - One message per step. Text that goes with a list or buttons is that message's body, never a
   separate text sent before it.
 - Button titles at most 20 characters; list row titles at most 24.
-- Emoji only: 🟢 🟡 🔴 (always next to a word), ⚡ / ⏰ on the checkout buttons, ✓ for paid.
+- Emoji only: 🟢 🟡 🔴 in the slot list (always next to a word), ⚡ / ⏰ on the checkout buttons, ✓ for paid.
+  The shop list says `Open` / `Closed` in words.
 - Dead ends get a [Menu] button instead of "reply hi".
 - Every extra message sent outside the 24-hour window costs money. Don't add one without a reason.
 
@@ -21,8 +22,9 @@ standard that file follows. Tests in `tests/bot/test_copy_rules.py` and the repl
 
 | When | Message |
 |---|---|
+| Main menu | `What would you like to do?`, buttons [Browse] [Search] [Reorder] (Reorder only after a paid order). The latest active order's status goes on the line above (see Status). |
 | Area list | `Pick your area.` |
-| Shops | `Shops in {area}` |
+| Shops | `Shops in {area}`: every block of the area together, open shops first, then closed ones; rows say `Open` / `Closed`. 9 a page + `More shops`. |
 | Categories | `{shop}: pick a category` |
 | Cart | `{shop}` / `2× Masala Dosa ₹120` / `Total ₹140`, buttons [⚡ ASAP · 10:15 AM] [⏰ Pick a time] [Edit cart] |
 | Time list | `Pickup today · 🟢 open 🟡 few left` / `Or type a time, e.g. 1:15 pm` |

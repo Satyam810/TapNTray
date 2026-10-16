@@ -42,21 +42,21 @@ def item(name="Masala Dosa With Extra Chutney Long", variant="Large Family Size"
     return SimpleNamespace(id=uuid.uuid4(), name=name, variant=variant, current_price=Decimal(price))
 
 
-def shop(name="Alpha Cafe", open_=True):
-    return SimpleNamespace(name=name, is_accepting_orders=open_)
-
-
 SAMPLES = {
-    "area_has_no_sub_areas": ("North Campus",),
-    "sub_area_list": ("North Campus",),
-    "sub_area_has_no_shops": ("Block A",),
-    "shop_list": ("Block A",),
+    "main_menu": ("Order #12 is ready at Alpha Cafe. Pick up by 1:50 PM.",),
+    "status_waiting": (12, "Alpha Cafe"),
+    "status_awaiting_payment": (12, "10:17 AM"),
+    "status_preparing": (12, "1:15 PM"),
+    "status_ready": (12, "Alpha Cafe", "1:50 PM"),
+    "area_has_no_shops": ("North Campus",),
+    "shop_list": ("North Campus",),
     "shop_closed": ("Alpha Cafe", "6:00 AM"),
     "shop_no_times_left": ("Alpha Cafe",),
     "shop_has_no_categories": ("Alpha Cafe",),
     "category_list": ("Alpha Cafe",),
     "category_has_no_items": ("Snacks",),
-    "menu_body": ("Snacks", 2, 3),
+    "menu_body": ("Snacks", 2, 3, "Cart: 3 items · ₹140"),
+    "cart_summary": (3, Decimal("140")),
     "added_to_cart": (2, "Margherita", "Large", 150.0, 3, ("Olives", 20.0)),
     "variant_prompt": ("Coffee",),
     "topping_prompt": ("Margherita (Large)",),
@@ -96,7 +96,8 @@ SAMPLES = {
 # Builders that return rows/buttons, or helpers that aren't a message on their own.
 NOT_MESSAGES = {
     "format_inr", "short", "time_label", "slot_range", "hhmm", "clock", "item_label", "minutes",
-    "asap_button", "pickup_buttons", "book_button", "picker_rows", "pick_pages", "shop_descriptions",
+    "asap_button", "pickup_buttons", "book_button", "picker_rows", "pick_pages", "shop_rows",
+    "shop_page_bounds", "shop_pages", "main_menu_buttons",
     "menu_rows", "cart_count", "variant_buttons", "variant_rows", "topping_rows", "cart_line", "slot_row",
     "earlier_times_row", "more_times_row",
 }
@@ -119,14 +120,15 @@ def all_buttons() -> list[dict]:
     variants = [item(variant=v, price=p) for v, p in (("Regular", "100"), ("Extra Large Mug", "1250.50"),
                                                       (None, "35"))]
     return (m.variant_buttons(variants) + m.pickup_buttons("12:45 PM") + [m.book_button(time(12, 45))]
-            + m.ADDED_BUTTONS + [m.MENU_BUTTON, m.OTHER_SHOPS_BUTTON, m.SEE_ALL_TIMES_BUTTON, m.PICK_TIME_BUTTON])
+            + m.ADDED_BUTTONS + m.main_menu_buttons(True) + [m.MENU_BUTTON, m.OTHER_SHOPS_BUTTON, m.SEE_ALL_TIMES_BUTTON, m.PICK_TIME_BUTTON])
 
 
 def all_rows() -> list[dict]:
     long_names = [f"Shop With A Really Long Name {n}" for n in range(12)]
     grouped = [{"name": f"Item With A Very Long Menu Name {n}", "variants": [item(), item(price="80.5")]}
                for n in range(20)]
-    return (m.picker_rows(long_names, 0, m.shop_descriptions([shop(open_=n % 2 == 0) for n in range(12)]))
+    shops = [SimpleNamespace(id=n, name=name) for n, name in enumerate(long_names)]
+    return (m.shop_rows(shops, {0, 2, 4}, 0) + m.shop_rows(shops, {0, 2, 4}, 1) + m.picker_rows(long_names, 0)
             + m.picker_rows(long_names, 1) + m.menu_rows(grouped, 2, 3, cart_has_items=True)
             + m.variant_rows([item(variant="Extra Extra Large Party Size")] * 4)
             + m.topping_rows([item(name="Double Mozzarella Cheese Burst")] * 12)
@@ -160,6 +162,8 @@ def test_list_rows_fit_whatsapp_limits():
         assert len(r.get("description") or "") <= 72, r
     assert len(m.menu_rows([{"name": "x", "variants": [item()]}] * 30, 2, 5, cart_has_items=True)) <= 10
     assert len(m.picker_rows([f"s{n}" for n in range(30)], 1)) <= 10
+    many = [SimpleNamespace(id=n, name=f"s{n}") for n in range(30)]
+    assert all(len(m.shop_rows(many, set(), p)) <= 10 for p in range(m.shop_pages(30)))
 
 
 def test_only_allowed_emoji():

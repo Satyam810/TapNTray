@@ -2,7 +2,7 @@
 Entry point for one incoming WhatsApp message.
 
 Order of checks for every message:
-  1. greeting ("hi", "menu", ...)          -> restart at the area list
+  1. greeting ("hi", "menu", ...)          -> restart at the main menu (Browse / Search / Reorder)
   2. cancel keyword                        -> cancel the latest active order
   3. no state, or a finished conversation  -> restart
   4. state older than the staleness window -> restart
@@ -22,7 +22,8 @@ from sqlalchemy import update
 from app.bot import messages
 from app.bot.context import Buttons, ListMessage, Reply, Text, Turn, update_state
 from app.bot.handlers import (
-    area, cancel, category, menu, pickup, shop, slot_choice, sub_area, topping, variant, vendor_wait,
+    area, cancel, cart_edit, category, main_menu, menu, pickup, reorder, search, shop, slot_choice, topping, variant,
+    vendor_wait,
 )
 from app.bot.parsing import CANCEL_COMMANDS, GREETINGS, parse_whatsapp_payload
 from app.bot.state import is_stale, load_state, start_welcome
@@ -41,8 +42,10 @@ logger = logging.getLogger("app.bot.dispatcher")
 Handler = Callable[[Turn], Awaitable[Reply]]
 
 STEP_HANDLERS: dict[str, Handler] = {
+    "awaiting_main_menu": main_menu.handle,
+    "awaiting_search": search.handle,
+    "awaiting_reorder": reorder.handle,
     "awaiting_area": area.handle,
-    "awaiting_sub_area": sub_area.handle,
     "awaiting_shop": shop.handle,
     "awaiting_category": category.handle,
     "awaiting_menu_selection": menu.handle,
@@ -51,6 +54,8 @@ STEP_HANDLERS: dict[str, Handler] = {
     "awaiting_pickup_choice": pickup.handle,
     "awaiting_slot_choice": slot_choice.handle,
     "awaiting_vendor_decision": vendor_wait.handle,
+    "awaiting_cart_edit": cart_edit.handle,
+    "awaiting_cart_line": cart_edit.handle_line,
 }
 
 

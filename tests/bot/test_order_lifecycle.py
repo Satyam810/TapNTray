@@ -21,7 +21,7 @@ TOTAL = calculate_checkout_amount(Decimal("23.00"))   # 2 x Snack 01
 
 
 async def cart_and_done(bot):
-    await bot.say("hi", "1", "1", "1", "2", "1 x2", "done")
+    await bot.say("hi", "browse", "1", "1", "2", "1 x2", "done")
 
 
 async def a_request_for_10_15(bot):
@@ -104,8 +104,8 @@ async def test_d2_request_rejected_then_other_shops(bot, campus):
     assert bot.outbox[-1]["kind"] == "buttons"
     assert bot.outbox[-1]["text"] == "Alpha Cafe couldn't take this order. Not charged."
     out = await bot.tap("other_shops")
-    assert out[0]["text"] == "Shops in Block A"
-    assert [r["title"] for r in out[0]["rows"]] == ["Alpha Cafe", "Beta Pizza", "Closed Corner", "Delta Empty"]
+    assert out[0]["text"] == "Shops in North Campus"
+    assert [r["title"] for r in out[0]["rows"]] == ["Alpha Cafe", "Beta Pizza", "Closed Corner", "Gamma Grill"]
     state = await bot.state()
     assert (state.current_step, state.cart_json.get("items")) == ("awaiting_shop", {})
     bot.check_snapshot()

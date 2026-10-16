@@ -1,15 +1,21 @@
-"""Step awaiting_shop: pick a shop that is open for online orders and has pickup times left today."""
+"""
+Step awaiting_shop: the shops of the chosen area, open ones first, closed ones at the bottom
+(a shop without opening hours is closed). Shops with nothing to sell are left out. 9 shops a
+page plus "More shops"; row ids are positions in the whole list, so typing a number works too.
+"""
 import copy
+import uuid
 from datetime import datetime, timezone
 
+from sqlalchemy import select
+
 from app.bot import messages
-from app.bot.catalog import list_categories, list_shops
-from app.bot.context import Reply, Turn, unknown, update_state
-from app.bot.handlers.sub_area import shop_list
+from app.bot.catalog import list_area_shops, list_categories
+from app.bot.context import Reply, Turn, list_message, unknown, update_state
 from app.bot.parsing import parse_item_selection
-from app.bot.pickers import current_page, paging, pick_list
-from app.models import SubArea
-from app.slots.availability import booking_opens_at, shop_has_slots_today
+from app.bot.pickers import NEXT_WORDS, current_page, pick_list, set_page
+from app.models import Area, Shop, SubArea
+from app.slots.availability import booking_opens_at, load_shop_day, open_shop_ids, shop_has_slots_today
 from app.slots.engine import ist_now
 
 
@@ -19,40 +25,69 @@ def category_list(shop_name: str, categories, page: int = 0, body: str | None = 
                      [c.name for c in categories], page, commit=commit)
 
 
+async def area_shops(db, area_id: uuid.UUID) -> tuple[list[Shop], set[uuid.UUID]]:
+    shops = await list_area_shops(db, area_id)
+    open_ids = await open_shop_ids(db, shops, datetime.now(timezone.utc))
+    return sorted(shops, key=lambda s: s.id not in open_ids), open_ids   # stable: by name within each group
+
+
+def shop_list(area_name: str, shops, open_ids, page: int = 0, body: str | None = None,
+              commit: bool = False) -> Reply:
+    return list_message(body or messages.shop_list(area_name), messages.SHOP_BUTTON,
+                        messages.shop_rows(shops, open_ids, page), commit=commit, section_title=messages.SHOP_SECTION)
+
+
+async def shop_unavailable(db, shop: Shop) -> str | None:
+    """Why the student can't order from this shop right now, or None."""
+    if not shop.is_accepting_orders:
+        return messages.shop_closed(shop.name)
+    now = datetime.now(timezone.utc)
+    if not await shop_has_slots_today(db, shop, now):
+        if not (await load_shop_day(db, shop, ist_now(now).date())).slots:   # no opening hours today
+            return messages.shop_closed(shop.name)
+        if ist_now(now).time() < booking_opens_at():
+            return messages.shop_closed(shop.name, messages.time_label(booking_opens_at()))
+        return messages.shop_no_times_left(shop.name)
+    if not await list_categories(db, shop.id):
+        return messages.shop_has_no_categories(shop.name)
+    return None
+
+
+async def enter_shop(turn: Turn, shop: Shop) -> None:
+    """Points the conversation at the shop. A cart from another shop is emptied (one shop per order)."""
+    state = turn.state
+    cart = copy.deepcopy(state.cart_json or {})
+    if cart.get("shop_id") != str(shop.id):
+        cart["items"] = {}
+    cart["shop_id"] = str(shop.id)
+    cart.setdefault("items", {})
+    cart["menu_page"] = 1
+    cart["pick_page"] = 0
+    area_id = await turn.db.scalar(select(SubArea.area_id).where(SubArea.id == shop.sub_area_id))
+    update_state(state, selected_shop_id=shop.id, selected_area_id=area_id or state.selected_area_id,
+                 selected_category_id=None, cart_json=cart)
+
+
+async def open_shop(turn: Turn, shop: Shop, body: str | None = None) -> Reply:
+    """The shop's categories (the caller has checked shop_unavailable)."""
+    await enter_shop(turn, shop)
+    update_state(turn.state, current_step="awaiting_category")
+    return category_list(shop.name, await list_categories(turn.db, shop.id), body=body, commit=True)
+
+
 async def handle(turn: Turn) -> Reply:
     state = turn.state
-    shops = await list_shops(turn.db, state.selected_sub_area_id)
-    sub_area = await turn.db.get(SubArea, state.selected_sub_area_id)
-    if (page := paging(turn, len(shops))) is not None:
-        return shop_list(sub_area.name, shops, page, commit=True)
+    area = await turn.db.get(Area, state.selected_area_id)
+    shops, open_ids = await area_shops(turn.db, state.selected_area_id)
+    if turn.clean_text in NEXT_WORDS:
+        page = min(current_page(turn) + 1, messages.shop_pages(len(shops)) - 1)
+        set_page(state, page)
+        return shop_list(area.name, shops, open_ids, page, commit=True)
     selection = parse_item_selection(turn.message_text)
     if not selection or selection[0] > len(shops):
         return unknown()
 
     selected_shop = shops[selection[0] - 1]
-    cart = copy.deepcopy(state.cart_json or {})
-    cart["shop_id"] = str(selected_shop.id)
-    update_state(state, selected_shop_id=selected_shop.id, cart_json=cart)
-    page = current_page(turn)
-
-    if not selected_shop.is_accepting_orders:
-        return shop_list(sub_area.name, shops, page, body=messages.shop_closed(selected_shop.name))
-
-    now = datetime.now(timezone.utc)
-    if not await shop_has_slots_today(turn.db, selected_shop, now):
-        if ist_now(now).time() < booking_opens_at():
-            body = messages.shop_closed(selected_shop.name, messages.time_label(booking_opens_at()))
-        else:
-            body = messages.shop_no_times_left(selected_shop.name)
-        return shop_list(sub_area.name, shops, page, body=body)
-
-    categories = await list_categories(turn.db, selected_shop.id)
-    if not categories:
-        return shop_list(sub_area.name, shops, page, body=messages.shop_has_no_categories(selected_shop.name))
-
-    cart = copy.deepcopy(state.cart_json or {})
-    cart["items"] = cart.get("items", {})
-    cart["menu_page"] = 1
-    cart["pick_page"] = 0
-    update_state(state, current_step="awaiting_category", cart_json=cart)
-    return category_list(selected_shop.name, categories, commit=True)
+    if (why := await shop_unavailable(turn.db, selected_shop)) is not None:
+        return shop_list(area.name, shops, open_ids, current_page(turn), body=why)
+    return await open_shop(turn, selected_shop)

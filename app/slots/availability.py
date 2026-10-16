@@ -183,3 +183,34 @@ def asap(views: list[SlotView]) -> SlotView | None:
     """The first slot with room for the cart; if every slot is full, the first open one (a request)."""
     open_slots = [v for v in views if v.fill != "stopped"]
     return next((v for v in open_slots if v.room_for_cart), open_slots[0] if open_slots else None)
+
+
+async def open_shop_ids(db: AsyncSession, shops: list[Shop], now_utc: datetime) -> set[uuid.UUID]:
+    """
+    shop_has_slots_today for a whole shop list in two queries (the bot's shop list): online
+    orders open and at least one slot today the vendor hasn't stopped. A shop without opening
+    hours has no slots, so it is closed.
+    """
+    candidates = [s for s in shops if s.is_accepting_orders]
+    if not candidates:
+        return set()
+    now = ist_now(now_utc)
+    ids = [s.id for s in candidates]
+    hours: dict[uuid.UUID, list[tuple]] = {}
+    for shop_id, weekday, opens, closes in (await db.execute(
+        select(ShopOpeningHours.shop_id, ShopOpeningHours.weekday, ShopOpeningHours.opens_at,
+               ShopOpeningHours.closes_at).where(ShopOpeningHours.shop_id.in_(ids))
+    )).all():
+        hours.setdefault(shop_id, []).append((weekday, opens, closes))
+    stopped = set((await db.execute(
+        select(PickupSlot.shop_id, PickupSlot.starts_at)
+        .where(PickupSlot.shop_id.in_(ids), PickupSlot.slot_date == now.date(), PickupSlot.capacity_override == 0)
+    )).all())
+    open_ids = set()
+    for shop in candidates:
+        windows = windows_for_day(hours.get(shop.id, []), now.date().weekday())
+        slots = bookable_slots(generate_slots(windows, shop.slot_length_minutes), now, shop_lead(shop),
+                               booking_opens_at())
+        if any((shop.id, s.start) not in stopped for s in slots):
+            open_ids.add(shop.id)
+    return open_ids

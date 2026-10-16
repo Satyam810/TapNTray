@@ -15,13 +15,24 @@ async def list_areas(db: AsyncSession) -> List[Area]:
     return (await db.execute(stmt)).scalars().all()
 
 
-async def list_sub_areas(db: AsyncSession, area_id: uuid.UUID) -> List[SubArea]:
-    stmt = select(SubArea).where(SubArea.area_id == area_id, SubArea.is_active == True).order_by(SubArea.name)
-    return (await db.execute(stmt)).scalars().all()
+def has_sellable_items():
+    """SQL condition: the shop has at least one item a student can order (active, in stock, active category)."""
+    return (
+        select(MenuItem.id)
+        .join(Category, Category.id == MenuItem.category_id)
+        .where(MenuItem.shop_id == Shop.id, Category.is_active == True, available())
+        .exists()
+    )
 
 
-async def list_shops(db: AsyncSession, sub_area_id: uuid.UUID) -> List[Shop]:
-    stmt = select(Shop).where(Shop.sub_area_id == sub_area_id, Shop.is_active == True).order_by(Shop.name)
+async def list_area_shops(db: AsyncSession, area_id: uuid.UUID) -> List[Shop]:
+    """Active shops in every active block of the area that have something to sell, by name."""
+    stmt = (
+        select(Shop)
+        .join(SubArea, SubArea.id == Shop.sub_area_id)
+        .where(SubArea.area_id == area_id, SubArea.is_active == True, Shop.is_active == True, has_sellable_items())
+        .order_by(Shop.name)
+    )
     return (await db.execute(stmt)).scalars().all()
 
 
@@ -52,7 +63,7 @@ async def list_item_variants(db: AsyncSession, category_id: uuid.UUID, item_name
 def get_grouped_distinct_items(items: List[MenuItem]) -> List[dict]:
     """
     Groups menu items by distinct base name, deduplicating identical variants.
-    Returns a list of dicts: {"name": str, "variants": [MenuItem]}
+    Returns a list of dicts: {"name": str, "display_name": str | None, "variants": [MenuItem]}
     """
     grouped = []
     seen = {}
@@ -63,10 +74,12 @@ def get_grouped_distinct_items(items: List[MenuItem]) -> List[dict]:
         var_key = (var_name, price)
 
         if name not in seen:
-            entry = {"name": name, "variants": [item], "seen_var_keys": {var_key}}
+            entry = {"name": name, "display_name": item.display_name, "variants": [item], "seen_var_keys": {var_key}}
             seen[name] = entry
             grouped.append(entry)
         else:
+            if not seen[name]["display_name"]:
+                seen[name]["display_name"] = item.display_name
             if var_key not in seen[name]["seen_var_keys"]:
                 seen[name]["seen_var_keys"].add(var_key)
                 seen[name]["variants"].append(item)
