@@ -27,7 +27,7 @@ so the order list's response shape doesn't change under the current dashboard.
 | `GET /menu/categories` | All categories with item counts, in display order. |
 | `POST /menu/categories` | `{name}`; name trimmed and non-empty. Same name (any case) → 409 (the DB already has a unique index). Goes to the end of the order. |
 | `PATCH /menu/categories/{id}` | `{name?, is_active?}`: rename, hide/show. |
-| `PUT /menu/categories/order` | `{ids: [...]}`: must list every category of the shop exactly once; sets `display_order` 0..n. |
+| `PUT /menu/categories/order` | `{ids: [...]}`: must list every category of the shop exactly once (422), another shop's id is 404; sets `display_order` 0..n. |
 | `GET /menu` | Existing, now also returns `category_id`, `display_name`, `variant`, `out_of_stock_today`. |
 | `POST /menu` | Existing, extended: `display_name` (≤24), `variant`, `category_id`. Returns the item plus `warnings`. |
 | `PUT /menu/{id}` | Existing, extended the same way; `category_id` moves the item. Each changed field is written to the history. |
