@@ -30,7 +30,7 @@ standard that file follows. Tests in `tests/bot/test_copy_rules.py` and the repl
 | Slot full | `1:15 PM is full. Asked {shop} to fit you in. Answer within 2 min.` |
 | Auto-accept paused | `{shop} is confirming orders by hand. Answer within 2 min.` |
 | Rejected / vendor timeout | `{shop} couldn't take this order. Not charged.`, buttons [10:30 AM] [10:45 AM] [Other shops] |
-| Paid | `Paid ✓ Order #12 confirmed for 1:15 PM.` |
+| Paid | `Paid ✓ Order #12 confirmed for 1:15 PM.` / `Pickup: {instructions}` (only when the shop set them; at most 60 characters, one line) |
 | Already paid | `Already paid ✓ Order #12 · 1:15 PM` |
 | Reminder | `Order #12 at {shop} is due at 1:15 PM.` (not sent once the order is READY) |
 | Ready | `Order #12 is ready at {shop}. Pick up by 1:50 PM.` / `Show QR at counter: {link}` |

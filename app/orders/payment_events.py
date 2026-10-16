@@ -32,7 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.bot import messages
 from app.bot.slots import format_slot_time_ampm
 from app.core.events import manager
-from app.models import Order, OrderStatus, PaymentEvent
+from app.models import Order, OrderStatus, PaymentEvent, Shop
 from app.orders.refunds import execute_refund, start_refund
 from app.orders.transitions import transition_order
 from app.services.whatsapp import send_order_whatsapp
@@ -193,12 +193,14 @@ async def after_payment(db: AsyncSession, result: PaymentResult) -> None:
     try:
         manager.notify(order.shop_id, "refresh")
         if result.kind == "confirmed":
+            pickup = await db.scalar(select(Shop.pickup_instructions).where(Shop.id == order.shop_id))
             if order.pickup_slot_id is not None:
-                text = messages.payment_confirmed(ref, format_slot_time_ampm(order.scheduled_slot_start))
+                text = messages.payment_confirmed(ref, format_slot_time_ampm(order.scheduled_slot_start), pickup)
             elif result.status == OrderStatus.scheduled:
-                text = messages.payment_confirmed_scheduled(ref, order.scheduled_slot_start, order.scheduled_slot_end)
+                text = messages.payment_confirmed_scheduled(ref, order.scheduled_slot_start,
+                                                            order.scheduled_slot_end, pickup)
             else:
-                text = messages.payment_confirmed_instant(ref)
+                text = messages.payment_confirmed_instant(ref, pickup)
         else:
             outcome = await execute_refund(db, result.refund_id)
             refund_id = outcome.razorpay_refund_id if outcome.status == "processed" else None

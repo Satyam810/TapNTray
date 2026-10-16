@@ -13,6 +13,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_staff
+from app.bot.messages import PICKUP_INSTRUCTIONS_MAX
 from app.core.database import get_db
 from app.core.events import manager
 from app.models import Shop, ShopCapacityRule, ShopOpeningHours, Staff
@@ -63,14 +64,17 @@ class ShopSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     slot_length_minutes: Literal[10, 15, 20, 30]
     prep_lead_minutes: int = Field(ge=0, le=120)
-    pickup_instructions: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
+    # One line under "Paid ✓" in WhatsApp (app/bot/messages.py)
+    pickup_instructions: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=PICKUP_INSTRUCTIONS_MAX)
+    ] | None = None
     opening_hours: list[OpeningRange] = Field(max_length=70)
     capacity_rules: list[CapacityRuleIn] = Field(default_factory=list, max_length=50)
 
     @field_validator("pickup_instructions")
     @classmethod
-    def blank_is_none(cls, value):
-        return value or None
+    def one_line(cls, value):
+        return " ".join(value.split()) if value else None
 
     @model_validator(mode="after")
     def no_overlapping_hours(self):

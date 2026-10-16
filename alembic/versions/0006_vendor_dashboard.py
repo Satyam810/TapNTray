@@ -4,7 +4,7 @@ docs/plans/vendor-dashboard-api.md, section 5. Only adds things.
 
 - menu_items.out_of_stock_until / out_of_stock_manual: an item is off until a time the vendor
   chose (sold again from then, without any job), or until the vendor turns it on (app/menu/stock.py).
-- shops.pickup_instructions: free text the vendor sets, at most 200 characters.
+- shops.pickup_instructions: one line the vendor sets, at most 60 characters, sent under "Paid ✓".
 - menu_change_log: who changed which menu field, when, old and new value.
 
 Revision ID: 0006_vendor_dashboard
@@ -35,7 +35,7 @@ def upgrade() -> None:
     op.add_column("menu_items", sa.Column("out_of_stock_until", sa.DateTime(timezone=True), nullable=True))
     op.add_column("menu_items", sa.Column("out_of_stock_manual", sa.Boolean(), server_default=sa.text("false"),
                                           nullable=False))
-    op.add_column("shops", sa.Column("pickup_instructions", sa.String(200), nullable=True))
+    op.add_column("shops", sa.Column("pickup_instructions", sa.String(60), nullable=True))
 
     op.create_table(
         "menu_change_log",

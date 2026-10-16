@@ -76,7 +76,7 @@ async def test_settings_replace_hours_as_a_whole(vendor):
     {"slot_length_minutes": 25},
     {"prep_lead_minutes": -1},
     {"prep_lead_minutes": 121},
-    {"pickup_instructions": "x" * 201},
+    {"pickup_instructions": "x" * 61},
     {"opening_hours": [{"weekday": 7, "opens_at": "09:00", "closes_at": "17:00"}]},
     {"opening_hours": [{"weekday": 0, "opens_at": "17:00", "closes_at": "09:00"}]},
     {"opening_hours": [{"weekday": 0, "opens_at": "09:00", "closes_at": "09:00"}]},

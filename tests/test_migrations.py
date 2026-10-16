@@ -102,7 +102,7 @@ def test_offline_upgrade_renders_expected_statements(alembic_cfg, offline_postgr
         "PRIMARY KEY (shop_id, day)",
         "ALTER TABLE menu_items ADD COLUMN out_of_stock_until TIMESTAMP WITH TIME ZONE",
         "ALTER TABLE menu_items ADD COLUMN out_of_stock_manual BOOLEAN DEFAULT false NOT NULL",
-        "ALTER TABLE shops ADD COLUMN pickup_instructions VARCHAR(200)",
+        "ALTER TABLE shops ADD COLUMN pickup_instructions VARCHAR(60)",
         "CREATE TABLE menu_change_log",
         "CREATE INDEX ix_menu_change_log_shop_created ON menu_change_log (shop_id, created_at)",
     ):

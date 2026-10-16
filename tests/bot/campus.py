@@ -55,7 +55,8 @@ async def seed_campus(session) -> None:
         Area(id=CLOSED_AREA, name="Zz Closed Area", is_active=False),
         SubArea(id=BLOCK_A, area_id=NORTH, name="Block A"),
         SubArea(id=BLOCK_EMPTY, area_id=NORTH, name="Block Empty"),
-        Shop(id=ALPHA, sub_area_id=BLOCK_A, name="Alpha Cafe", max_orders_per_slot=3),
+        Shop(id=ALPHA, sub_area_id=BLOCK_A, name="Alpha Cafe", max_orders_per_slot=3,
+             pickup_instructions="Counter 2, show the QR code"),
         Shop(id=BETA, sub_area_id=BLOCK_A, name="Beta Pizza", auto_accept_enabled=False),
         Shop(id=CLOSED_SHOP, sub_area_id=BLOCK_A, name="Closed Corner", is_accepting_orders=False),
         Shop(id=DELTA, sub_area_id=BLOCK_A, name="Delta Empty"),
@@ -67,6 +68,9 @@ async def seed_campus(session) -> None:
         + [ShopOpeningHours(id=uid(0x910 + d), shop_id=BETA, weekday=d, opens_at=time(9), closes_at=time(13))
            for d in range(7)]
         + [ShopOpeningHours(id=uid(0x920 + d), shop_id=BETA, weekday=d, opens_at=time(14), closes_at=time(17))
+           for d in range(7)]
+        # Open, so the replay reaches its empty menu (a shop without hours is closed online)
+        + [ShopOpeningHours(id=uid(0x930 + d), shop_id=DELTA, weekday=d, opens_at=time(9), closes_at=time(17))
            for d in range(7)]
     )
     session.add_all([

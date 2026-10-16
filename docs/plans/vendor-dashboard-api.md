@@ -63,8 +63,8 @@ the same transaction as the change.
 
 | Method and path | Notes |
 |---|---|
-| `GET /shop/settings` | `{slot_length_minutes, prep_lead_minutes, pickup_instructions, opening_hours: [{weekday, opens_at, closes_at}], capacity_rules: [...]}` |
-| `PUT /shop/settings` | Same shape; hours and rules replaced as a whole. 422 on overlapping ranges in one day, `closes_at <= opens_at`, a slot length outside {10,15,20,30}, prep outside 0–120, instructions over 200 chars. |
+| `GET /shop/settings` | `{hours_configured, slot_length_minutes, prep_lead_minutes, pickup_instructions, opening_hours: [{weekday, opens_at, closes_at}], capacity_rules: [...]}` |
+| `PUT /shop/settings` | Same shape; hours and rules replaced as a whole. 422 on overlapping ranges in one day, `closes_at <= opens_at`, a slot length outside {10,15,20,30}, prep outside 0–120, instructions over 60 chars. |
 
 Several ranges per weekday are breaks (09:00–14:00 and 15:00–20:00 = a 14:00–15:00 break). The slot
 engine already builds slots per range (`generate_slots`); tests check the timeline and booking skip
@@ -72,8 +72,8 @@ a break. A shop with no opening hours at all is closed for online orders (no slo
 `hours_configured: false` says so in the settings and the admin shop list; a weekday without ranges
 is closed that day.
 
-New column `shops.pickup_instructions VARCHAR(200)`, stored and returned only (the bot doesn't send
-it yet: bot copy is a separate change).
+New column `shops.pickup_instructions VARCHAR(60)`. When set, the "Paid ✓" message gets one more
+line, `Pickup: {instructions}` (no extra message; docs/bot-copy.md).
 
 ## 4. Reports API — `app/api/shop_reports.py`
 
@@ -88,7 +88,7 @@ it yet: bot copy is a separate change).
 ## 5. Migration `0006_vendor_dashboard`
 
 - `menu_items.out_of_stock_until TIMESTAMPTZ NULL`, `menu_items.out_of_stock_manual BOOL NOT NULL DEFAULT false`
-- `shops.pickup_instructions VARCHAR(200) NULL`
+- `shops.pickup_instructions VARCHAR(60) NULL`
 - `menu_change_log` + index `ix_menu_change_log_shop_created (shop_id, created_at)`
 
 Adds only; downgrade drops them.

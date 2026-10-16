@@ -61,8 +61,8 @@ class Shop(Base):
     prep_lead_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=10, server_default=text("10"))
     # Vendor's "+5 / +10 min busy" taps, added to prep_lead_minutes until reset
     busy_extra_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
-    # Shown to the vendor's students at pickup (vendor settings), at most 200 characters
-    pickup_instructions: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    # One line sent under "Paid ✓" (vendor settings), at most 60 characters
+    pickup_instructions: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

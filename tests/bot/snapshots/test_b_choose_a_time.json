@@ -275,7 +275,7 @@
       {
         "to": "919876500001",
         "kind": "order_message",
-        "text": "Paid ✓ Order #1 confirmed for 11:30 AM."
+        "text": "Paid ✓ Order #1 confirmed for 11:30 AM.\nPickup: Counter 2, show the QR code"
       }
     ]
   }
