@@ -32,6 +32,7 @@ from app.slots.availability import (
     HOLDING, Cart, booking_opens_at, cart_fits, item_units_used, load_item_caps, load_shop_day, shop_lead, slot_limit,
 )
 from app.slots.engine import SlotTime, bookable_slots, ist_now, slot_datetime_utc
+from app.admin.platform import ordering_paused
 
 Reason = Literal["online_closed", "slot_stopped", "not_bookable", "bad_cart"]
 
@@ -98,7 +99,7 @@ async def book_order(
     shop = await _fresh_shop(db, shop_id)
     if shop is None:
         raise NotBookable("not_bookable")
-    if not shop.is_accepting_orders:
+    if not shop.is_accepting_orders or await ordering_paused(db):   # admin paused the whole campus
         raise NotBookable("online_closed")
     plan = await load_shop_day(db, shop, day)
     if slot not in bookable_slots(plan.slots, now, shop_lead(shop), booking_opens_at()):

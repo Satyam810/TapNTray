@@ -334,6 +334,17 @@ async def test_online_closed_is_not_bookable(db_session, shop, thali):
     assert err.value.reason == "online_closed"
 
 
+async def test_campus_pause_makes_every_shop_not_bookable(db_session, shop, thali):
+    from app.admin.platform import set_ordering_paused
+    await set_ordering_paused(db_session, True)
+    await db_session.commit()
+
+    with pytest.raises(NotBookable) as err:
+        await book(db_session, shop, st("12:30", "12:45"), {thali.id: 1})
+    assert err.value.reason == "online_closed"
+    assert shop.is_accepting_orders is True          # the shop's own switch is untouched
+
+
 async def test_stopped_slot_is_not_bookable_even_as_request(db_session, shop, thali):
     db_session.add(PickupSlot(id=uuid.uuid4(), shop_id=shop.id, slot_date=DAY,
                               starts_at=time(12, 30), ends_at=time(12, 45), capacity_override=0))

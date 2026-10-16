@@ -95,25 +95,30 @@ class VendorCancel:
 
 
 async def cancel_by_vendor(db: AsyncSession, order_id: uuid.UUID, *, staff_id: uuid.UUID | None,
-                           now_utc: datetime) -> VendorCancel | None:
-    """Cancels an unpaid or paid order; a paid one gets a full refund claimed. None if it can't be cancelled."""
+                           now_utc: datetime, by_admin: bool = False) -> VendorCancel | None:
+    """
+    Cancels an unpaid or paid order; a paid one gets a full refund claimed. None if it can't be
+    cancelled. by_admin: the super admin cancelled it (admin panel), recorded as admin_cancelled.
+    """
+    reason = "admin_cancelled" if by_admin else "vendor_cancelled"
     order = await _order(db, order_id)
     if order is None or order.status not in PAID | UNPAID:
         return None
     was_paid = order.status in PAID
     link = order.razorpay_payment_link_id if order.status == OrderStatus.awaiting_payment else None
     moved = await transition_order(db, order_id, OrderStatus.cancelled, expected={order.status}, staff_id=staff_id,
-                                   action="cancelled_by_vendor", cancel_reason="vendor_cancelled")
+                                   action="cancelled_by_admin" if by_admin else "cancelled_by_vendor",
+                                   cancel_reason=reason)
     if moved is None:
         return None
     result = VendorCancel(order_id, was_paid, link_to_close=link)
     if was_paid:
         if moved.razorpay_payment_id and moved.checkout_amount:
             refund = await start_refund(db, order_id=order_id, payment_id=moved.razorpay_payment_id,
-                                        amount=moved.checkout_amount, reason="vendor_cancelled")
+                                        amount=moved.checkout_amount, reason=reason)
             result.refund_id = refund.id if refund else None
         else:
-            logger.error(f"Paid order {order_id} cancelled by the vendor has no payment id or amount; "
+            logger.error(f"Paid order {order_id} cancelled ({reason}) has no payment id or amount; "
                          "its refund needs a person.")
     return result
 

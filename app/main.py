@@ -19,8 +19,14 @@ from app.api.shop_slots import router as shop_slots_router
 from app.api.shop_settings import router as shop_settings_router
 from app.api.shop_reports import router as shop_reports_router
 from app.api.audit_log import router as audit_log_router
-from app.api.menu import router as menu_router
+from app.api.menu import router as menu_router, admin_router as admin_menu_router
 from app.api.admin import router as admin_router
+from app.api.admin_areas import router as admin_areas_router
+from app.api.admin_shops import router as admin_shops_router
+from app.api.admin_staff import router as admin_staff_router
+from app.api.admin_menu_import import router as admin_menu_import_router
+from app.api.admin_orders import router as admin_orders_router, refunds_router as admin_refunds_router
+from app.api.admin_platform import router as admin_platform_router
 from app.api.public import router as public_router
 
 logger = logging.getLogger("app.main")
@@ -99,6 +105,14 @@ app.include_router(shop_reports_router)
 app.include_router(audit_log_router)
 app.include_router(menu_router)
 app.include_router(admin_router)
+app.include_router(admin_areas_router)
+app.include_router(admin_shops_router)
+app.include_router(admin_staff_router)
+app.include_router(admin_menu_router)
+app.include_router(admin_menu_import_router)
+app.include_router(admin_orders_router)
+app.include_router(admin_refunds_router)
+app.include_router(admin_platform_router)
 app.include_router(public_router)
 
 @app.get("/receipt/{order_id}", include_in_schema=False)

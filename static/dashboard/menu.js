@@ -1,5 +1,8 @@
 // Menu: items (search, filter, edit, stock, bulk), categories (rename, reorder, hide), menu check, history.
-import { api, del, patch, post, put } from './api.js';
+// The vendor dashboard mounts it for the staff member's own shop (/menu). The admin panel mounts the
+// same editor for any shop: mount(el, {base: '/shops/{id}/menu', http: adminApi, title}) — one copy
+// of the editor, and the server runs the same handlers for both (app/api/menu.py add_menu_routes).
+import * as vendorApi from './api.js';
 import {
   busy, clear, clockTime, dayLabel, emptyState, errorState, field, h, icon, isDesktop, money, parseMoney, plural, samePrice, segmented,
   selectField, sheet, skeleton, toDate, toast, toastError, toggleSwitch,
@@ -15,13 +18,30 @@ const state = {
 
 let root;
 const parts = {};
+// Where requests go and with which token (see the top of this file)
+let base = '/menu';
+let http = vendorApi;
+let title = 'Menu';
+const api = (...a) => http.api(...a);
+const post = (...a) => http.post(...a);
+const put = (...a) => http.put(...a);
+const patch = (...a) => http.patch(...a);
+const del = (...a) => http.del(...a);
 
-export function mount(el) {
+export function mount(el, options = {}) {
+  const nextBase = options.base || '/menu';
+  if (nextBase !== base) {   // another shop: start clean
+    Object.assign(state, { items: [], categories: [], check: null, history: null, loaded: false, error: null,
+      q: '', filter: 'all', category: '', selected: new Set(), selecting: false, checkOpen: false });
+  }
+  base = nextBase;
+  http = options.http || vendorApi;
+  title = options.title || 'Menu';
   root = el;
   parts.head = h('div', { class: 'mt-action' });
   parts.tabs = h('div', { class: 'mt-tabs' });
   parts.body = h('div', { style: 'display:grid;gap:16px;min-width:0' });
-  clear(root, h('div', { class: 'menu-top' }, h('h2', { class: 'mt-title', text: 'Menu' }), parts.head, parts.tabs), parts.body);
+  clear(root, h('div', { class: 'menu-top' }, h('h2', { class: 'mt-title', text: title }), parts.head, parts.tabs), parts.body);
   renderHead();
   render();
   load();
@@ -36,7 +56,7 @@ export function focusSearch() {
 
 async function load() {
   try {
-    const [items, categories, check] = await Promise.all([api('/menu'), api('/menu/categories'), api('/menu/check')]);
+    const [items, categories, check] = await Promise.all([api(`${base}`), api(`${base}/categories`), api(`${base}/check`)]);
     Object.assign(state, { items, categories, check, error: null, loaded: true });
     const ids = new Set(items.map(i => i.id));
     state.selected = new Set([...state.selected].filter(id => ids.has(id)));
@@ -47,7 +67,7 @@ async function load() {
 }
 
 async function refreshCheck() {
-  try { state.check = await api('/menu/check'); } catch { /* keep the old one */ }
+  try { state.check = await api(`${base}/check`); } catch { /* keep the old one */ }
 }
 
 function renderHead() {
@@ -213,7 +233,7 @@ async function savePrice(item, input) {
   input.value = money(value);
   if (samePrice(value, item.current_price)) return;
   try {
-    const updated = await put(`/menu/${item.id}`, { current_price: value.toFixed(2) });
+    const updated = await put(`${base}/${item.id}`, { current_price: value.toFixed(2) });
     replaceItems([updated]);
     toast(`${shown(item)} is now ${money(updated.current_price)}`);
     await refreshCheck();
@@ -227,7 +247,7 @@ async function setActive(item, on) {
   const before = item.is_active;
   replaceItems([{ ...item, is_active: on }]);
   try {
-    replaceItems([await post(`/menu/${item.id}/active`, { active: on })]);
+    replaceItems([await post(`${base}/${item.id}/active`, { active: on })]);
     toast(on ? `${shown(item)} is on the menu` : `${shown(item)} is hidden from students`);
     await refreshCheck();
   } catch (err) {
@@ -241,8 +261,8 @@ async function setStock(items, mode, until) {
   const body = { mode, ...(until ? { until } : {}) };
   try {
     const updated = items.length === 1
-      ? [await put(`/menu/${items[0].id}/stock`, body)]
-      : await post('/menu/bulk/stock', { ...body, item_ids: items.map(i => i.id) });
+      ? [await put(`${base}/${items[0].id}/stock`, body)]
+      : await post(`${base}/bulk/stock`, { ...body, item_ids: items.map(i => i.id) });
     replaceItems(updated);
     const label = items.length === 1 ? shown(items[0]) : plural(items.length, 'item');
     toast(mode === 'in_stock' ? `${label} back in stock` : `${label}: ${updated[0].stock_label}`);
@@ -308,7 +328,7 @@ function bulkPriceSheet(ids) {
     if (!v) { amount.setError('Enter how much to change.'); return; }
     if (items.some(i => calc(i) <= 0)) return;
     try {
-      const updated = await post('/menu/bulk/price', { item_ids: ids, [mode]: v.toFixed(2) });
+      const updated = await post(`${base}/bulk/price`, { item_ids: ids, [mode]: v.toFixed(2) });
       replaceItems(updated);
       view.close();
       toast(`Updated ${plural(updated.length, 'price')}`);
@@ -368,7 +388,7 @@ function editItem(item, { focus } = {}) {
     };
     await busy(save, async () => {
       try {
-        const saved = isNew ? await post('/menu', body) : await put(`/menu/${item.id}`, body);
+        const saved = isNew ? await post(`${base}`, body) : await put(`${base}/${item.id}`, body);
         if (isNew) state.items = [...state.items, saved].sort((a, b) => a.name.localeCompare(b.name)); else replaceItems([saved]);
         view.close();
         toast(saved.warnings?.length ? saved.warnings[0].message : isNew ? `Added ${shown(saved)}` : 'Saved');
@@ -387,7 +407,7 @@ function editItem(item, { focus } = {}) {
 
 async function removeItem(item) {
   try {
-    const res = await del(`/menu/${item.id}`);
+    const res = await del(`${base}/${item.id}`);
     closeAndReload(res.action === 'deleted' ? `Deleted ${shown(item)}` : `${shown(item)} has past orders, so it is now inactive`);
   } catch (err) { toastError(err); }
 }
@@ -408,7 +428,7 @@ function checkPanel() {
     state.checkOpen = !state.checkOpen;
     list.hidden = !state.checkOpen;
     toggle.setAttribute('aria-expanded', String(state.checkOpen));
-  } }, icon('alert'), h('span', { class: 'grow', style: 'font-weight:600', text: `${plural(problems.length, 'thing')} to fix in your menu` }), icon(state.checkOpen ? 'up' : 'down'));
+  } }, icon('alert'), h('span', { class: 'grow', style: 'font-weight:600', text: `${plural(problems.length, 'thing')} to fix in the menu` }), icon(state.checkOpen ? 'up' : 'down'));
   return h('section', { class: 'check-panel' }, toggle, list);
 }
 
@@ -422,7 +442,7 @@ function problemRow(p) {
     fix = h('button', { class: 'btn btn-secondary btn-sm', type: 'button', text: 'Hide copies' });
     fix.addEventListener('click', () => busy(fix, async () => {
       try {
-        for (const i of items.slice(1)) await post(`/menu/${i.id}/active`, { active: false });
+        for (const i of items.slice(1)) await post(`${base}/${i.id}/active`, { active: false });
         toast(`Hid ${plural(items.length - 1, 'copy', 'copies')}`);
         load();
       } catch (err) { toastError(err); }
@@ -432,7 +452,7 @@ function problemRow(p) {
     fix = h('button', { class: 'btn btn-secondary btn-sm', type: 'button', text: `Use ${money(top)} for all` });
     fix.addEventListener('click', () => busy(fix, async () => {
       try {
-        for (const i of items) if (Number(i.current_price) !== top) await put(`/menu/${i.id}`, { current_price: top.toFixed(2) });
+        for (const i of items) if (Number(i.current_price) !== top) await put(`${base}/${i.id}`, { current_price: top.toFixed(2) });
         toast(`All set to ${money(top)}`);
         load();
       } catch (err) { toastError(err); }
@@ -478,7 +498,7 @@ async function moveCategory(from, to) {
   renderCategories();
   document.querySelector(`.cat[data-id="${CSS.escape(moved.id)}"] .cat-name`)?.focus();
   try {
-    state.categories = await put('/menu/categories/order', { ids: next.map(c => c.id) });
+    state.categories = await put(`${base}/categories/order`, { ids: next.map(c => c.id) });
   } catch (err) {
     state.categories = before;
     toastError(err, "Couldn't save the order. It's back as it was.");
@@ -519,7 +539,7 @@ function enableDrag(list) {
 
 async function hideCategory(c, on) {
   try {
-    const updated = await patch(`/menu/categories/${c.id}`, { is_active: on });
+    const updated = await patch(`${base}/categories/${c.id}`, { is_active: on });
     state.categories = state.categories.map(x => x.id === c.id ? updated : x);
     toast(on ? `${c.name} is shown` : `${c.name} is hidden from students`);
   } catch (err) { toastError(err); }
@@ -543,7 +563,7 @@ function categorySheet(title, initial, saveLabel, run) {
 
 function addCategory() {
   categorySheet('Add category', '', 'Add category', async value => {
-    const created = await post('/menu/categories', { name: value });
+    const created = await post(`${base}/categories`, { name: value });
     state.categories = [...state.categories, created];
     toast(`Added ${created.name}`);
   });
@@ -551,7 +571,7 @@ function addCategory() {
 
 function renameCategory(c) {
   categorySheet('Rename category', c.name, 'Save changes', async value => {
-    const updated = await patch(`/menu/categories/${c.id}`, { name: value });
+    const updated = await patch(`${base}/categories/${c.id}`, { name: value });
     state.categories = state.categories.map(x => x.id === c.id ? updated : x);
     toast('Saved');
   });
@@ -566,7 +586,7 @@ const FIELD_LABEL = {
 };
 
 async function loadHistory() {
-  try { state.history = await api('/menu/history?limit=100'); } catch (err) { state.history = err; }
+  try { state.history = await api(`${base}/history?limit=100`); } catch (err) { state.history = err; }
   if (state.tab === 'history') renderHistory();
 }
 

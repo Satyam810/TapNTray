@@ -32,7 +32,8 @@ async def login(payload: LoginRequest, request: Request, db: AsyncSession = Depe
     stmt = select(Staff).where(Staff.username == payload.username)
     staff = (await db.execute(stmt)).scalar_one_or_none()
 
-    if not staff or not await verify_password_async(payload.password, staff.password_hash):
+    # A disabled login gets the same answer as a wrong password
+    if not staff or not staff.is_active or not await verify_password_async(payload.password, staff.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password"

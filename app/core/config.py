@@ -33,6 +33,14 @@ class Settings(BaseSettings):
     ADMIN_LOGIN_RATE_LIMIT_MAX_ATTEMPTS: int = 5
     ADMIN_LOGIN_RATE_LIMIT_WINDOW_MINUTES: int = 15
 
+    # ── Admin panel (docs/plans/admin-panel.md) ─────────────────
+    # Phones (comma-separated, compared by their last 10 digits) that also see "demo" shops in the bot
+    DEMO_TEST_PHONES: str = ""
+    # Razorpay Route payouts (Task 7b). Off: linked account ids are only stored, never used.
+    RAZORPAY_ROUTE_ENABLED: bool = False
+    # Platform commission for shops without their own commission_percent
+    PLATFORM_COMMISSION_PERCENT: float = 0.0
+
     ENV: str = "production"
 
     WHATSAPP_PHONE_NUMBER_ID: str = "placeholder"

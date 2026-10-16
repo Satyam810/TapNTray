@@ -8,10 +8,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.bot.cart import safe_float_price
 from app.menu.stock import available
 from app.models import Area, Category, MenuItem, Shop, SubArea
+from app.shops.visibility import shop_visible
 
 
 async def list_areas(db: AsyncSession) -> List[Area]:
-    stmt = select(Area).where(Area.is_active == True).order_by(Area.name)
+    stmt = select(Area).where(Area.is_active == True).order_by(Area.display_order, Area.name)
     return (await db.execute(stmt)).scalars().all()
 
 
@@ -30,7 +31,8 @@ async def list_area_shops(db: AsyncSession, area_id: uuid.UUID) -> List[Shop]:
     stmt = (
         select(Shop)
         .join(SubArea, SubArea.id == Shop.sub_area_id)
-        .where(SubArea.area_id == area_id, SubArea.is_active == True, Shop.is_active == True, has_sellable_items())
+        .where(SubArea.area_id == area_id, SubArea.is_active == True, Shop.is_active == True, shop_visible(),
+               has_sellable_items())
         .order_by(Shop.name)
     )
     return (await db.execute(stmt)).scalars().all()
