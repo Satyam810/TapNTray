@@ -226,9 +226,12 @@ async def create_category(payload: CategoryCreate, staff: Staff = Depends(get_cu
     category = Category(id=uuid.uuid4(), shop_id=staff.shop_id, name=payload.name,
                         display_order=(last + 1) if last is not None else 0)
     db.add(category)
-    history.record(db, shop_id=staff.shop_id, staff_id=staff.id, field="created", old=None, new=payload.name,
-                   category=category)
     try:
+        # The history row points at the category, and the ORM has no relationship between them to
+        # order the INSERTs by, so the category goes in first.
+        await db.flush()
+        history.record(db, shop_id=staff.shop_id, staff_id=staff.id, field="created", old=None, new=payload.name,
+                       category=category)
         await db.commit()
     except IntegrityError:
         await db.rollback()

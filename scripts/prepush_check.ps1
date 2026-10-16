@@ -16,7 +16,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $py = $null
-foreach ($candidate in @("$PSScriptRoot\..\venv\Scripts\python.exe", "$PSScriptRoot/../venv/bin/python")) {
+foreach ($candidate in @((Join-Path $PSScriptRoot '../venv/Scripts/python.exe'), (Join-Path $PSScriptRoot '../venv/bin/python'))) {
     if (Test-Path -LiteralPath $candidate) { $py = $candidate; break }
 }
 if (-not $py) {
@@ -30,7 +30,7 @@ if (-not $py) {
     exit 2
 }
 
-$argsList = @("$PSScriptRoot\prepush_check.py")
+$argsList = @(Join-Path $PSScriptRoot 'prepush_check.py')
 if ($Staged) { $argsList += '--staged' }
 if ($DiffFile) { $argsList += @('--diff-file', $DiffFile) }
 if ($Base) { $argsList += @('--base', $Base) }

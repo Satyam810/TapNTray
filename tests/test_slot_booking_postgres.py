@@ -53,9 +53,10 @@ async def seed(factory, limit: int) -> tuple[uuid.UUID, uuid.UUID]:
         sub = SubArea(id=uuid.uuid4(), area_id=area.id, name="Block")
         shop = Shop(id=uuid.uuid4(), sub_area_id=sub.id, name="Race Cafe", max_orders_per_slot=limit)
         item = MenuItem(id=uuid.uuid4(), shop_id=shop.id, name="Thali", current_price=Decimal("80.00"))
-        hours = [ShopOpeningHours(shop_id=shop.id, weekday=d, opens_at=time(9), closes_at=time(17))
-                 for d in range(7)]
-        s.add_all([area, sub, shop, item, *hours])
+        s.add_all([area, sub, shop, item])
+        await s.flush()   # opening hours reference the shop; no ORM relationship orders the INSERTs
+        s.add_all([ShopOpeningHours(shop_id=shop.id, weekday=d, opens_at=time(9), closes_at=time(17))
+                   for d in range(7)])
         await s.commit()
         return shop.id, item.id
 

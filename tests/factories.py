@@ -34,9 +34,10 @@ class Factory:
         area = Area(id=uuid.uuid4(), name=f"Area {uuid.uuid4().hex[:6]}")
         sub_area = SubArea(id=uuid.uuid4(), area_id=area.id, name="Block A")
         shop = Shop(id=uuid.uuid4(), sub_area_id=sub_area.id, name=name)
-        opening = [ShopOpeningHours(shop_id=shop.id, weekday=d, opens_at=time(9), closes_at=time(17))
-                   for d in range(7)] if hours else []
-        await self._save(area, sub_area, shop, *opening)
+        await self._save(area, sub_area, shop)
+        if hours:   # after the shop: no ORM relationship orders these INSERTs
+            await self._save(*[ShopOpeningHours(shop_id=shop.id, weekday=d, opens_at=time(9), closes_at=time(17))
+                               for d in range(7)])
         return shop
 
     async def staff(self, shop: Shop, username: str | None = None, password: str = "staff-pass") -> Staff:
