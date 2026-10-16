@@ -28,14 +28,14 @@ so the order list's response shape doesn't change under the current dashboard.
 | `POST /menu/categories` | `{name}`; name trimmed and non-empty. Same name (any case) → 409 (the DB already has a unique index). Goes to the end of the order. |
 | `PATCH /menu/categories/{id}` | `{name?, is_active?}`: rename, hide/show. |
 | `PUT /menu/categories/order` | `{ids: [...]}`: must list every category of the shop exactly once (422), another shop's id is 404; sets `display_order` 0..n. |
-| `GET /menu` | Existing, now also returns `category_id`, `display_name`, `variant`, `out_of_stock_today`. |
+| `GET /menu` | Existing, now also returns `category_id`, `display_name`, `variant`, `in_stock`, `back_at`, `stock_label`. |
 | `POST /menu` | Existing, extended: `display_name` (≤24), `variant`, `category_id`. Returns the item plus `warnings`. |
 | `PUT /menu/{id}` | Existing, extended the same way; `category_id` moves the item. Each changed field is written to the history. |
-| `POST /menu/{id}/stock` | `{in_stock: bool}`: out of stock for today. |
+| `PUT /menu/{id}/stock` | `{mode: "1h" \| "tomorrow" \| "until" \| "manual" \| "in_stock", until?}`. Send again to change the time. |
 | `POST /menu/{id}/active` | `{active: bool}`. |
 | `DELETE /menu/{id}` | Existing: deleted only if it was never ordered, else made inactive. Now checks `order_items` up front instead of relying on the foreign-key error. |
 | `POST /menu/bulk/price` | `{item_ids, amount}` or `{item_ids, percent}`. Rounded to the paisa. All-or-nothing: if any new price would be ≤ 0 → 422, nothing changes. |
-| `POST /menu/bulk/stock` | `{item_ids, in_stock}`. |
+| `POST /menu/bulk/stock` | `{item_ids, mode, until?}`, same modes. |
 | `GET /menu/check` | Problems: `zero_price`, `duplicate` (same name + variant), `price_mismatch` (same name + variant, different prices), `long_name` (shown name > 24 chars). Active items only. |
 | `GET /menu/history?limit=` | Newest first: `{at, staff, item, category, field, old, new}`. |
 
@@ -43,12 +43,15 @@ Validation: price > 0 (2 decimals), names trimmed and non-empty, `display_name` 
 A duplicate item name (same name + variant, any case) is returned in `warnings` and does not block.
 Bulk routes take ids of the staff's own shop only; one foreign id → 404 for the whole call.
 
-**Out of stock today.** Column `menu_items.out_of_stock_on DATE` (the "stock day" it was marked on).
-A stock day runs 06:00 IST to 06:00 IST, so an item marked at 14:00 or at 02:00 is back at the next
-06:00. Chosen over a 6 AM job: nothing has to run (a missed job would leave items hidden all day),
-there is no write at 06:00, and the bot and booking just compare the column with the current stock day
-(`app/menu/stock.py`). Bot list queries, the cart re-price and `book_order` use the same predicate,
-so a change shows in the bot on the next message.
+**Out of stock.** The vendor chooses when the item comes back. Columns `menu_items.out_of_stock_until
+TIMESTAMPTZ` and `out_of_stock_manual BOOL`. Modes: `1h` (now + 1 hour), `tomorrow` (the shop's first
+opening time on a later day; 06:00 IST if it has no hours), `until` (a time in the future; a time
+without a zone is IST), `manual` (off until the vendor turns it on), `in_stock`. An item can be ordered
+when it is active, not manual, and `until` is empty or has passed, so it comes back by itself at that
+moment with no job (`app/menu/stock.py`: `available` in SQL, `is_available` for a loaded row). Bot list
+queries, the cart re-price, `book_order` and the public search all use it, so a change shows in the bot
+on the next message. Responses carry `back_at` and a label: "Back at 3:00 PM", "Back tomorrow",
+"Back on Sat 17 Oct", "Off until you turn on".
 
 **Prices of existing orders.** Orders keep `order_items.price_at_order_time`; menu edits never touch
 order rows. Tested.
@@ -65,8 +68,9 @@ the same transaction as the change.
 
 Several ranges per weekday are breaks (09:00–14:00 and 15:00–20:00 = a 14:00–15:00 break). The slot
 engine already builds slots per range (`generate_slots`); tests check the timeline and booking skip
-a break. An empty `opening_hours` list means "no rows" and falls back to the engine default
-(09:00–17:00 every day); a weekday missing from a non-empty list is closed that day.
+a break. A shop with no opening hours at all is closed for online orders (no slots), and
+`hours_configured: false` says so in the settings and the admin shop list; a weekday without ranges
+is closed that day.
 
 New column `shops.pickup_instructions VARCHAR(200)`, stored and returned only (the bot doesn't send
 it yet: bot copy is a separate change).
@@ -83,7 +87,7 @@ it yet: bot copy is a separate change).
 
 ## 5. Migration `0006_vendor_dashboard`
 
-- `menu_items.out_of_stock_on DATE NULL`
+- `menu_items.out_of_stock_until TIMESTAMPTZ NULL`, `menu_items.out_of_stock_manual BOOL NOT NULL DEFAULT false`
 - `shops.pickup_instructions VARCHAR(200) NULL`
 - `menu_change_log` + index `ix_menu_change_log_shop_created (shop_id, created_at)`
 
@@ -93,7 +97,7 @@ Adds only; downgrade drops them.
 
 - `tests/test_shop_slots_api.py`: timeline counts, limit override and stop, prep list paid only, requests with seconds left, breaks skipped by timeline and booking.
 - `tests/test_vendor_requests_postgres.py`: accept vs auto-expire at the same moment, exactly one wins.
-- `tests/test_vendor_menu.py`: categories (create, duplicate 409, rename, reorder, hide), item create/edit validation, display_name ≤ 24, duplicate warning, move category, out of stock today + 06:00 reset, inactive toggle, delete vs deactivate, bulk price (amount, percent, ≤0 rejected), bulk stock, menu check, history rows, bot reflects changes, old order keeps its price.
+- `tests/test_vendor_menu.py`: categories (create, duplicate 409, rename, reorder, hide), item create/edit validation, display_name ≤ 24, duplicate warning, move category, out of stock in every mode (incl. back at the exact time), inactive toggle, delete vs deactivate, bulk price (amount, percent, ≤0 rejected), bulk stock, menu check, history rows, bot reflects changes, old order keeps its price.
 - `tests/test_shop_settings.py`: round trip, validation, break in slot engine.
 - `tests/test_shop_reports.py`: paid only, refunds subtracted, today vs week, best sellers.
 - `tests/test_vendor_ownership.py`: every new route → 401 without a token, and 404 for another shop's ids.

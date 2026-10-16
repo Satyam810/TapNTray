@@ -23,7 +23,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 @pytest.fixture
 async def vendor(factory, make_client):
-    shop = await factory.shop("Menu Cafe")
+    shop = await factory.shop("Menu Cafe", hours=False)
     staff = await factory.staff(shop, username="ravi")
     client = await make_client()
     client.headers.update(factory.staff_headers(staff))

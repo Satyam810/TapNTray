@@ -46,6 +46,12 @@ async def shop(factory, db_session) -> Shop:
 
 
 @pytest.fixture
+async def bare_shop(factory, db_session) -> Shop:
+    """A shop without any opening hours yet."""
+    return await factory.shop("New Cafe", hours=False)
+
+
+@pytest.fixture
 async def thali(factory, shop):
     return await factory.menu_item(shop, "Veg Thali", "80.00")
 
@@ -131,7 +137,8 @@ async def test_peak_rule_and_slot_override_change_the_limit(db_session, shop):
     assert limits[time(13, 30)] == (10, "available")
 
 
-async def test_opening_hours_rows_replace_the_default_day(db_session, shop):
+async def test_opening_hours_rows_set_the_day(db_session, bare_shop):
+    shop = bare_shop
     # 15 Jan 2026 is a Thursday (weekday 3)
     db_session.add_all([
         ShopOpeningHours(id=uuid.uuid4(), shop_id=shop.id, weekday=3, opens_at=time(12), closes_at=time(13)),
@@ -144,7 +151,8 @@ async def test_opening_hours_rows_replace_the_default_day(db_session, shop):
     ]
 
 
-async def test_closed_today_when_shop_has_hours_on_other_days_only(db_session, shop):
+async def test_closed_today_when_shop_has_hours_on_other_days_only(db_session, bare_shop):
+    shop = bare_shop
     db_session.add(ShopOpeningHours(id=uuid.uuid4(), shop_id=shop.id, weekday=0, opens_at=time(9), closes_at=time(17)))
     await db_session.commit()
 

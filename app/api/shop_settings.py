@@ -99,6 +99,7 @@ async def _view(db: AsyncSession, shop: Shop) -> dict:
         .order_by(ShopCapacityRule.weekday, ShopCapacityRule.starts_at)
     )).scalars().all()
     return {
+        "hours_configured": bool(hours),
         "slot_length_minutes": shop.slot_length_minutes,
         "prep_lead_minutes": shop.prep_lead_minutes,
         "pickup_instructions": shop.pickup_instructions,
@@ -125,8 +126,8 @@ async def get_settings(staff: Staff = Depends(get_current_staff), db: AsyncSessi
 async def put_settings(body: ShopSettings, staff: Staff = Depends(get_current_staff),
                        db: AsyncSession = Depends(get_db)):
     """
-    Saves everything at once. An empty `opening_hours` list means the default 09:00-17:00 every
-    day; with any ranges given, a weekday without ranges is closed.
+    Saves everything at once. A weekday without ranges is closed; an empty `opening_hours` list
+    closes the shop for online orders (hours_configured false).
     """
     # Lock the shop row so two saves at the same moment replace the hours one after the other
     shop = (await db.execute(

@@ -9,7 +9,7 @@ import pytest
 
 import app.api.shop_slots as shop_slots
 from app.models import OrderStatus
-from app.slots.availability import slots_for_today
+from app.slots.availability import shop_has_slots_today, slots_for_today
 from app.slots.booking import NotBookable, book_order
 from app.slots.engine import SlotTime
 
@@ -49,6 +49,7 @@ async def test_settings_roundtrip(vendor):
     assert saved.status_code == 200, saved.text
     body = (await client.get("/shop/settings")).json()
     assert body == saved.json()
+    assert body["hours_configured"] is True
     assert (body["slot_length_minutes"], body["prep_lead_minutes"], body["pickup_instructions"]) == (
         15, 10, "Counter 2, show the QR code")
     assert [h for h in body["opening_hours"] if h["weekday"] == THURSDAY] == [
@@ -128,14 +129,36 @@ async def test_closed_weekday_and_empty_hours(vendor):
     await client.put("/shop/settings", json={**SETTINGS, "opening_hours": not_thursday})
     assert (await client.get("/shop/slots")).json() == []
 
-    await client.put("/shop/settings", json={**SETTINGS, "opening_hours": []})   # back to the 09:00-17:00 default
-    assert len((await client.get("/shop/slots")).json()) == 32
+    body = (await client.put("/shop/settings", json={**SETTINGS, "opening_hours": []})).json()
+    assert body["hours_configured"] is False
+    assert (await client.get("/shop/slots")).json() == []        # no hours at all: closed for online orders
+
+
+async def test_shop_without_hours_is_closed_for_online_orders(factory, make_client, db_session):
+    shop = await factory.shop("New Cafe", hours=False)
+    item = await factory.menu_item(shop, "Tea", "10.00")
+    client = await make_client()
+    client.headers.update(factory.staff_headers(await factory.staff(shop)))
+
+    assert (await client.get("/shop/settings")).json()["hours_configured"] is False
+    assert (await client.get("/shop/slots")).json() == []
+    assert await slots_for_today(db_session, shop, None, NOW) == []
+    assert not await shop_has_slots_today(db_session, shop, NOW)
+    with pytest.raises(NotBookable):
+        await book_order(db_session, shop_id=shop.id, slot=SlotTime(time(13, 0), time(13, 15)),
+                         phone="919800000001", cart={item.id: 1}, now_utc=NOW)
+
+    await client.put("/shop/settings", json=SETTINGS)
+    assert (await client.get("/shop/settings")).json()["hours_configured"] is True
+    await db_session.refresh(shop)
+    assert await shop_has_slots_today(db_session, shop, NOW)
 
 
 async def test_prep_time_moves_first_bookable_slot(vendor, db_session):
     shop, client = vendor
 
-    await client.put("/shop/settings", json={**SETTINGS, "opening_hours": [], "prep_lead_minutes": 40})
+    await client.put("/shop/settings", json={**SETTINGS, "opening_hours": every_day(("09:00", "17:00")),
+                                             "prep_lead_minutes": 40})
 
     await db_session.refresh(shop)
     first = (await slots_for_today(db_session, shop, None, NOW))[0]

@@ -44,7 +44,7 @@ async def test_pickup_slot_is_unique_per_shop_day_and_start(factory, db_session)
     {"opens_at": time(17), "closes_at": time(9)},
 ])
 async def test_opening_hours_checks(factory, db_session, bad):
-    shop = await factory.shop()
+    shop = await factory.shop(hours=False)
     values = {"weekday": 0, "opens_at": time(9), "closes_at": time(17), **bad}
     db_session.add(ShopOpeningHours(id=uuid.uuid4(), shop_id=shop.id, **values))
 

@@ -14,7 +14,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import verify_password_async, get_password_hash_async, create_access_token
 from app.core.rate_limiter import enforce_and_record_login_attempt, clear_login_attempt, check_admin_login_anomaly_alert
-from app.models import Shop, SubArea, Staff, Order, OrderStatus, OrderItem, AuditLog, AdminUser, MenuItem
+from app.models import Shop, SubArea, Staff, Order, OrderStatus, OrderItem, AuditLog, AdminUser, MenuItem, ShopOpeningHours
 from app.api.deps import get_current_super_admin
 from app.schemas.admin import (
     AdminLoginRequest,
@@ -239,6 +239,16 @@ async def create_admin_account(
 
 # ── Outlets & Food Courts Management ───────────────────────
 
+async def shops_with_hours(db: AsyncSession, shop_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Shops that have opening hours; the others are closed for online orders."""
+    if not shop_ids:
+        return set()
+    rows = await db.execute(
+        select(ShopOpeningHours.shop_id).where(ShopOpeningHours.shop_id.in_(shop_ids)).distinct()
+    )
+    return set(rows.scalars())
+
+
 @router.get("/shops", response_model=list[AdminShopResponse])
 async def list_admin_shops(
     db: AsyncSession = Depends(get_db),
@@ -249,6 +259,7 @@ async def list_admin_shops(
     """
     stmt = select(Shop).options(selectinload(Shop.sub_area))
     shops = (await db.execute(stmt)).scalars().all()
+    with_hours = await shops_with_hours(db, [shop.id for shop in shops])
 
     result = []
     PAID_STATUSES = [OrderStatus.confirmed, OrderStatus.preparing, OrderStatus.ready, OrderStatus.picked_up, OrderStatus.abandoned]
@@ -275,6 +286,7 @@ async def list_admin_shops(
             razorpay_account_id=shop.razorpay_account_id,
             is_active=shop.is_active,
             is_accepting_orders=shop.is_accepting_orders,
+            hours_configured=shop.id in with_hours,
             total_orders_count=order_count,
             total_revenue=total_rev,
             created_at=shop.created_at
@@ -414,6 +426,7 @@ async def update_admin_shop(
     await db.commit()
     await db.refresh(shop)
 
+    with_hours = await shops_with_hours(db, [shop.id])
     return AdminShopResponse(
         id=shop.id,
         name=shop.name,
@@ -422,6 +435,7 @@ async def update_admin_shop(
         razorpay_account_id=shop.razorpay_account_id,
         is_active=shop.is_active,
         is_accepting_orders=shop.is_accepting_orders,
+        hours_configured=shop.id in with_hours,
         total_orders_count=0,
         total_revenue=Decimal("0.00"),
         created_at=shop.created_at

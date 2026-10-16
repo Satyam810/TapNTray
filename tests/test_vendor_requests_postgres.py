@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.core.config import settings
 from app.jobs.orders import expire_requests
-from app.models import Area, AuditLog, MenuItem, Order, OrderStatus, Shop, SubArea
+from app.models import Area, AuditLog, MenuItem, Order, OrderStatus, Shop, ShopOpeningHours, SubArea
 from app.orders.vendor_actions import NotARequest, accept_request
 from app.slots.booking import book_order
 from app.slots.engine import SlotTime
@@ -59,7 +59,9 @@ async def a_request(factory) -> Order:
         sub = SubArea(id=uuid.uuid4(), area_id=area.id, name="Block")
         shop = Shop(id=uuid.uuid4(), sub_area_id=sub.id, name="Race Cafe", max_orders_per_slot=1)
         item = MenuItem(id=uuid.uuid4(), shop_id=shop.id, name="Thali", current_price=Decimal("80.00"))
-        s.add_all([area, sub, shop, item])
+        hours = [ShopOpeningHours(shop_id=shop.id, weekday=d, opens_at=time(9), closes_at=time(17))
+                 for d in range(7)]
+        s.add_all([area, sub, shop, item, *hours])
         await s.commit()
         orders = []
         for phone in ("919800000001", "919800000002"):

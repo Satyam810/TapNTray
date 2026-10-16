@@ -4,7 +4,6 @@ from datetime import date, datetime, time, timedelta, timezone
 import pytest
 
 from app.slots.engine import (
-    DEFAULT_WINDOWS,
     IST,
     CapacityRule,
     SlotTime,
@@ -52,8 +51,8 @@ def test_generate_slots_other_lengths():
     assert len(SLOTS_9_TO_5) == 32
 
 
-def test_windows_default_when_shop_has_no_hours_at_all():
-    assert windows_for_day([], weekday=3) == list(DEFAULT_WINDOWS) == [(T(9), T(17))]
+def test_shop_without_hours_is_closed():
+    assert windows_for_day([], weekday=3) == []
 
 
 def test_windows_only_that_weekday_when_shop_has_hours():
