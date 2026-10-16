@@ -1,8 +1,10 @@
-// Menus: pick a shop, then edit its items (price, active) through /admin/shops/{id}/menu, see the
-// menu check, and import a CSV/XLSX: preview the diff, then apply it with the preview's hash.
-import { api, post, put, upload, qs } from './api.js';
-import { h, icon, clear, money, parseMoney, samePrice, plural, toggleSwitch, segmented, toast, toastError, busy, errorState, emptyState } from '/dashboard/ui.js';
-import { viewHead, dataTable, dot, searchBox, filterSelect, loadingRows, int } from './util.js';
+// Menus: pick a shop, then edit its whole menu with the vendor editor through /admin/shops/{id}/menu,
+// and import a CSV/XLSX: preview the diff, then apply it with the preview's hash.
+import * as adminApi from './api.js';
+import { upload, qs } from './api.js';
+import * as editor from '/dashboard/menu.js';
+import { h, icon, clear, money, plural, segmented, toast, toastError, busy, errorState, emptyState } from '/dashboard/ui.js';
+import { viewHead, dataTable, dot, filterSelect, int } from './util.js';
 import { shopOptions } from './store.js';
 
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -13,13 +15,10 @@ const KIND = {
   error: { label: 'Error', tone: 'late' },
 };
 
-const state = { shopId: '', items: [], categories: [], query: '', filter: 'all', file: null, preview: null, kind: 'all' };
+const state = { shopId: '', file: null, preview: null, kind: 'all' };
 let els = {};
-let itemTable = null;
-let hostEl = null;
 
 export async function render(host, params = {}) {
-  hostEl = host;
   if (params.shop) state.shopId = params.shop;
   const pickerSlot = h('div', { class: 'tb-field' });
   els = {
@@ -51,157 +50,20 @@ export async function render(host, params = {}) {
 
 const base = () => `/shops/${encodeURIComponent(state.shopId)}/menu`;
 
+// The vendor menu editor (static/dashboard/menu.js), pointed at this shop through the admin API:
+// items, categories, stock (all four modes), inactive items, bulk price and stock, check, history.
 async function loadShop() {
   if (!state.shopId) {
     clear(els.body, h('p', { class: 'empty', text: 'Pick a shop to see and edit its menu.' }));
     return;
   }
-  const shopId = state.shopId;
-  clear(els.body, loadingRows(5));
-  let items, categories, check;
-  try {
-    [items, categories, check] = await Promise.all([
-      api(base()), api(`${base()}/categories`).catch(() => []), api(`${base()}/check`).catch(() => null),
-    ]);
-  } catch (err) {
-    if (hostEl.isConnected && shopId === state.shopId) clear(els.body, errorState(err.message || "Couldn't load the menu.", loadShop));
-    return;
-  }
-  if (!hostEl.isConnected || shopId !== state.shopId) return;
-  state.items = items || [];
-  state.categories = categories || [];
-  drawShop(check);
-}
-
-function categoryName(id) {
-  return state.categories.find(c => c.id === id)?.name || '';
-}
-
-function drawShop(check) {
-  const search = searchBox('Search items', state.query, v => { state.query = v; applyFilter(); }, 'Search items');
-  const filter = filterSelect('Show', [
-    { value: 'all', label: 'All items' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' },
-  ], state.filter, v => { state.filter = v; applyFilter(); });
-  els.count = h('p', { class: 'tb-count', 'aria-live': 'polite' });
-  els.check = h('div');
+  const editorEl = h('div', { class: 'admin-menu-editor' });
   els.importBox = h('section', { class: 'panel', 'aria-labelledby': 'imp-head' });
-
-  itemTable = dataTable({
-    caption: 'Menu items',
-    columns: [
-      { key: 'name', label: 'Item', value: i => `${i.name} ${i.variant || ''}`, render: i => h('span', { class: 'cell-main' },
-        h('strong', { text: i.name }), i.variant ? h('span', { class: 'hint', text: i.variant }) : null) },
-      { key: 'category', label: 'Category', value: i => categoryName(i.category_id) },
-      { key: 'current_price', label: 'Price', num: true, value: i => Number(i.current_price), render: priceInput },
-      { key: 'stock', label: 'Stock', value: i => (i.in_stock ? 1 : 0),
-        render: i => dot(i.in_stock ? 'ready' : 'preparing', i.in_stock ? 'In stock' : (i.stock_label || 'Out of stock')) },
-      { key: 'is_active', label: 'Active', value: i => (i.is_active ? 1 : 0), cls: 'c-toggle',
-        render: i => toggleSwitch(!!i.is_active, `${i.name}${i.variant ? ` ${i.variant}` : ''} active`, (on, input) => setActive(i, on, input), { hideLabel: true }) },
-    ],
-    initialSort: { key: 'category', dir: 1 },
-    empty: () => (state.items.length
-      ? emptyState('No items match.', 'Clear the search or pick another filter.')
-      : emptyState('This shop has no menu items yet.', 'Import a menu file below to add them.')),
-  });
-
-  clear(els.body,
-    els.check,
-    h('section', { class: 'adm-stack', 'aria-labelledby': 'items-head' },
-      h('div', { class: 'section-head' }, h('h3', { id: 'items-head', text: 'Items' })),
-      h('div', { class: 'toolbar' }, search.el, filter.el, els.count),
-      itemTable.el),
-    els.importBox);
-  drawCheck(check);
-  applyFilter();
+  clear(els.body, editorEl, els.importBox);
+  const options = await shopOptions().catch(() => []);
+  const name = options.find(o => o.value === state.shopId)?.label || 'Menu';
+  editor.mount(editorEl, { base: base(), http: adminApi, title: name });
   drawImport();
-}
-
-function applyFilter() {
-  const q = state.query.trim().toLowerCase();
-  const rows = state.items.filter(i => {
-    if (state.filter === 'active' && !i.is_active) return false;
-    if (state.filter === 'inactive' && i.is_active) return false;
-    return !q || [i.name, i.variant, i.display_name, categoryName(i.category_id)].some(v => String(v || '').toLowerCase().includes(q));
-  });
-  itemTable.setRows(rows);
-  els.count.textContent = rows.length === state.items.length ? plural(rows.length, 'item') : `${rows.length} of ${state.items.length} items`;
-}
-
-function replaceItem(updated) {
-  const i = state.items.findIndex(x => x.id === updated.id);
-  if (i >= 0) state.items[i] = updated;
-}
-
-async function refreshCheck() {
-  try { drawCheck(await api(`${base()}/check`)); } catch { /* keep the old one */ }
-}
-
-// ── Item edits ──
-
-function priceInput(item) {
-  const label = `Price of ${item.name}${item.variant ? ` ${item.variant}` : ''}`;
-  const input = h('input', { class: 'input price-input num', inputmode: 'decimal', value: Number(item.current_price).toFixed(2), 'aria-label': label });
-  let saving = false;
-  const save = async () => {
-    const value = parseMoney(input.value);
-    if (saving) return;
-    if (!Number.isFinite(value) || value <= 0 || value > 100000) {
-      toast('Enter a price above ₹0.', { kind: 'error' });
-      input.value = Number(item.current_price).toFixed(2);
-      return;
-    }
-    if (samePrice(value, item.current_price)) { input.value = Number(item.current_price).toFixed(2); return; }
-    saving = true;
-    input.disabled = true;
-    try {
-      const updated = await put(`${base()}/${item.id}`, { current_price: value.toFixed(2) });
-      replaceItem(updated);
-      Object.assign(item, updated);
-      input.value = Number(updated.current_price).toFixed(2);
-      toast(`${item.name}: ${money(updated.current_price)}`);
-      refreshCheck();
-    } catch (err) {
-      input.value = Number(item.current_price).toFixed(2);
-      toastError(err);
-    } finally {
-      saving = false;
-      input.disabled = false;
-    }
-  };
-  input.addEventListener('change', save);
-  input.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
-    if (e.key === 'Escape') { input.value = Number(item.current_price).toFixed(2); input.blur(); }
-  });
-  return input;
-}
-
-async function setActive(item, on, input) {
-  input.disabled = true;
-  try {
-    const updated = await post(`${base()}/${item.id}/active`, { active: on });
-    replaceItem(updated);
-    Object.assign(item, updated);
-    toast(on ? `${item.name} is on the menu` : `${item.name} is off the menu`);
-    refreshCheck();
-  } catch (err) {
-    input.checked = !on;
-    toastError(err);
-  } finally {
-    input.disabled = false;
-  }
-}
-
-function drawCheck(check) {
-  if (!check) { clear(els.check); return; }
-  const problems = check.problems || [];
-  if (!problems.length) {
-    clear(els.check, h('p', { class: 'banner' }, icon('check'), h('span', { class: 'grow', text: 'Menu check found no problems.' })));
-    return;
-  }
-  clear(els.check, h('section', { class: 'check-panel', 'aria-labelledby': 'check-head' },
-    h('div', { class: 'check-title' }, icon('alert'), h('h3', { id: 'check-head', text: `Menu check: ${plural(problems.length, 'problem')}` })),
-    h('ul', null, problems.map(p => h('li', { class: 'problem' }, h('p', { text: p.message || String(p) }))))));
 }
 
 // ── Import ──
@@ -305,7 +167,7 @@ function drawPreview(resultEl) {
         toast(`Menu updated: ${plural(counts.new, 'new item')}, ${plural(counts.changed, 'price')} changed`);
         state.preview = null;
         state.file = null;
-        if (shopId === state.shopId) loadShop();
+        if (shopId === state.shopId) editor.show();
       } catch (err) {
         if (err.status === 409) toast('The menu changed since the preview. Preview the file again.', { kind: 'error', duration: 6000 });
         else toastError(err, "Couldn't apply the import. Nothing was changed.");
