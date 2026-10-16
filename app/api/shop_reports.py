@@ -5,8 +5,8 @@ only, minus refunds, plus this week's best sellers. Always the staff member's ow
 - Paid: the order has paid_at, or (old flow, no paid_at) a paid status or a refund amount.
 - Revenue is the item total (price_at_order_time x qty), not the checkout amount: that one
   includes the payment gateway fee, which isn't the vendor's money.
-- Refunded: refunds are always full, so a paid order with a pending or processed refund counts
-  its whole item total; an old-flow order counts its refund_amount, at most its item total.
+- Refunded: refunds are always full, so a paid order whose own payment has a pending or processed
+  refund counts its whole item total (a refunded duplicate payment doesn't count); an old-flow order counts its refund_amount, at most its item total.
 - Days and weeks are IST; the week starts Monday 00:00. An order counts when it was paid
   (created_at if paid_at is missing).
 """
@@ -18,6 +18,7 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.api.deps import get_current_staff
 from app.core.database import get_db
@@ -56,7 +57,14 @@ async def _paid_orders(db: AsyncSession, shop_id: uuid.UUID, since: datetime) ->
         .group_by(OrderItem.order_id)
         .subquery()
     )
-    refunded_ids = select(PaymentRefund.order_id).where(PaymentRefund.status.in_(REFUND_COUNTS))
+    # Only a refund of the order's own payment; a refunded duplicate payment leaves the order paid
+    paid_order = aliased(Order)
+    refunded_ids = (
+        select(PaymentRefund.order_id)
+        .join(paid_order, paid_order.id == PaymentRefund.order_id)
+        .where(PaymentRefund.status.in_(REFUND_COUNTS),
+               PaymentRefund.razorpay_payment_id == paid_order.razorpay_payment_id)
+    )
     rows = (await db.execute(
         select(Order.id, Order.status, Order.paid_at, Order.created_at, Order.refund_amount,
                Order.id.in_(refunded_ids).label("has_refund"), func.coalesce(totals.c.total, 0))

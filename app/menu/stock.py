@@ -24,7 +24,7 @@ FALLBACK_OPENING = time(6)   # "tomorrow" for a shop without opening hours
 
 
 def _now(now_utc: datetime | None) -> datetime:
-    return now_utc or datetime.now(timezone.utc)
+    return (now_utc or datetime.now(timezone.utc)).astimezone(timezone.utc)
 
 
 def as_utc(dt: datetime | None) -> datetime | None:

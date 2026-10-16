@@ -197,7 +197,9 @@ async def get_requests(staff: Staff = Depends(get_current_staff), db: AsyncSessi
         .where(Order.shop_id == shop.id, Order.status == OrderStatus.pending_vendor)
         .order_by(Order.created_at)
     )).all()
-    lines = await _item_lines(db, [order.id for order, _ in rows])
+    lines_of: dict[uuid.UUID, list[tuple]] = {}
+    for line in await _item_lines(db, [order.id for order, _ in rows]):
+        lines_of.setdefault(line[0], []).append(line)
 
     plans: dict = {}
     used: dict = {}
@@ -205,7 +207,7 @@ async def get_requests(staff: Staff = Depends(get_current_staff), db: AsyncSessi
     for order, slot_row in rows:
         expires = order.request_expires_at or (
             order.created_at + timedelta(minutes=settings.VENDOR_ACCEPT_TIMEOUT_MINUTES))
-        own = [line for line in lines if line[0] == order.id]
+        own = lines_of.get(order.id, [])
         entry = {
             "id": str(order.id),
             "order_number": order.order_number,

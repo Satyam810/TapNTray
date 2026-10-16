@@ -146,6 +146,15 @@ def _item_out(item: MenuItem, warnings: list[MenuWarning] | None = None) -> Menu
     )
 
 
+async def _reloaded(db: AsyncSession, item_ids: list[UUID]) -> list[MenuItemResponse]:
+    """The items as saved, in one query (bulk routes)."""
+    items = (await db.execute(
+        select(MenuItem).where(MenuItem.id.in_(item_ids)).order_by(MenuItem.name)
+        .execution_options(populate_existing=True)
+    )).scalars().all()
+    return [_item_out(item) for item in items]
+
+
 async def _refreshed(db: AsyncSession, item: MenuItem, warnings=None) -> MenuItemResponse:
     await db.refresh(item)
     return _item_out(item, warnings)
@@ -375,7 +384,7 @@ async def bulk_price(payload: BulkPrice, staff: Staff = Depends(get_current_staf
     for item in items:
         await _set_field(db, staff, item, "current_price", new_prices[item.id])
     await db.commit()
-    return [await _refreshed(db, item) for item in items]
+    return await _reloaded(db, [item.id for item in items])
 
 
 @router.post("/bulk/stock", response_model=list[MenuItemResponse])
@@ -386,7 +395,7 @@ async def bulk_stock(payload: BulkStock, staff: Staff = Depends(get_current_staf
     for item in items:
         _set_stock(db, staff, item, state)
     await db.commit()
-    return [await _refreshed(db, item) for item in items]
+    return await _reloaded(db, [item.id for item in items])
 
 
 @router.put("/{item_id}", response_model=MenuItemResponse)

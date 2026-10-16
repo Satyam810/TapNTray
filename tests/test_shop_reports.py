@@ -44,7 +44,9 @@ async def order(factory, db, shop, item, status, paid: datetime | None, qty=1, c
 
 
 async def refund(db, o, status="processed"):
-    db.add(PaymentRefund(order_id=o.id, razorpay_payment_id=f"pay_{uuid.uuid4().hex[:8]}", amount=Decimal("82.00"),
+    """A full refund of the order's own payment."""
+    o.razorpay_payment_id = f"pay_{uuid.uuid4().hex[:8]}"
+    db.add(PaymentRefund(order_id=o.id, razorpay_payment_id=o.razorpay_payment_id, amount=Decimal("82.00"),
                          reason="vendor_cancelled", status=status))
     await db.commit()
 
@@ -87,6 +89,20 @@ async def test_old_flow_partial_refund_is_subtracted(vendor, menu, factory, db_s
     today = (await client.get("/shop/reports")).json()["today"]
 
     assert (today["orders"], today["revenue"], today["refunded"], today["net"]) == (1, "80.00", "40.00", "40.00")
+
+
+async def test_refunded_duplicate_payment_keeps_the_order_paid(vendor, menu, factory, db_session):
+    shop, client = vendor
+    thali, _ = menu
+    o = await order(factory, db_session, shop, thali, OrderStatus.confirmed, ist(15, 10))
+    o.razorpay_payment_id = "pay_first"
+    db_session.add(PaymentRefund(order_id=o.id, razorpay_payment_id="pay_second", amount=Decimal("82.00"),
+                                 reason="duplicate_payment", status="processed"))
+    await db_session.commit()
+
+    today = (await client.get("/shop/reports")).json()["today"]
+
+    assert (today["revenue"], today["refunded"], today["net"]) == ("80.00", "0.00", "80.00")
 
 
 async def test_best_sellers_this_week_by_quantity(vendor, menu, factory, db_session):
