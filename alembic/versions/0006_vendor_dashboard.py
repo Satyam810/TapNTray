@@ -2,8 +2,8 @@
 
 docs/plans/vendor-dashboard-api.md, section 5. Only adds things.
 
-- menu_items.out_of_stock_on: the stock day (06:00 to 06:00 IST) the item was marked out of
-  stock on; it is sold again from the next 06:00 without any job (app/menu/stock.py).
+- menu_items.out_of_stock_until / out_of_stock_manual: an item is off until a time the vendor
+  chose (sold again from then, without any job), or until the vendor turns it on (app/menu/stock.py).
 - shops.pickup_instructions: free text the vendor sets, at most 200 characters.
 - menu_change_log: who changed which menu field, when, old and new value.
 
@@ -32,7 +32,9 @@ NEW_INDEXES = (
 
 
 def upgrade() -> None:
-    op.add_column("menu_items", sa.Column("out_of_stock_on", sa.Date(), nullable=True))
+    op.add_column("menu_items", sa.Column("out_of_stock_until", sa.DateTime(timezone=True), nullable=True))
+    op.add_column("menu_items", sa.Column("out_of_stock_manual", sa.Boolean(), server_default=sa.text("false"),
+                                          nullable=False))
     op.add_column("shops", sa.Column("pickup_instructions", sa.String(200), nullable=True))
 
     op.create_table(
@@ -62,4 +64,5 @@ def downgrade() -> None:
         op.drop_index(name, table_name=table)
     op.drop_table("menu_change_log")
     op.drop_column("shops", "pickup_instructions")
-    op.drop_column("menu_items", "out_of_stock_on")
+    op.drop_column("menu_items", "out_of_stock_manual")
+    op.drop_column("menu_items", "out_of_stock_until")

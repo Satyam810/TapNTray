@@ -31,11 +31,11 @@ ROUTES = [
     ("PUT", "/menu/categories/order", {"ids": ["{category}"]}),
     ("PATCH", "/menu/categories/{category}", {"name": "Mine now"}),
     ("PUT", "/menu/{item}", {"current_price": "1.00"}),
-    ("POST", "/menu/{item}/stock", {"in_stock": False}),
+    ("PUT", "/menu/{item}/stock", {"mode": "manual"}),
     ("POST", "/menu/{item}/active", {"active": False}),
     ("DELETE", "/menu/{item}", None),
     ("POST", "/menu/bulk/price", {"item_ids": ["{item}"], "amount": "5"}),
-    ("POST", "/menu/bulk/stock", {"item_ids": ["{item}"], "in_stock": False}),
+    ("POST", "/menu/bulk/stock", {"item_ids": ["{item}"], "mode": "manual"}),
     ("GET", "/shop/slots", None),
     ("PUT", "/shop/slots/{hhmm}/limit", {"max_orders": 0}),
     ("GET", "/shop/slots/prep-list", None),
@@ -49,7 +49,7 @@ WITH_IDS = {
     ("PUT", "/menu/categories/order"): 404,
     ("PATCH", "/menu/categories/{category}"): 404,
     ("PUT", "/menu/{item}"): 404,
-    ("POST", "/menu/{item}/stock"): 404,
+    ("PUT", "/menu/{item}/stock"): 404,
     ("POST", "/menu/{item}/active"): 404,
     ("DELETE", "/menu/{item}"): 404,
     ("POST", "/menu/bulk/price"): 404,
@@ -97,7 +97,7 @@ async def call(client, method, path, body, ids):
 
 async def shop_b_snapshot(db, shop_b: Shop) -> tuple:
     items = (await db.execute(select(MenuItem.name, MenuItem.current_price, MenuItem.is_active,
-                                     MenuItem.out_of_stock_on).where(MenuItem.shop_id == shop_b.id)
+                                     MenuItem.out_of_stock_until, MenuItem.out_of_stock_manual).where(MenuItem.shop_id == shop_b.id)
                               .execution_options(populate_existing=True))).all()
     cats = (await db.execute(select(Category.name, Category.is_active, Category.display_order)
                              .where(Category.shop_id == shop_b.id))).all()

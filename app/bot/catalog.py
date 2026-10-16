@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot.cart import safe_float_price
-from app.menu.stock import sellable
+from app.menu.stock import available
 from app.models import Area, Category, MenuItem, Shop, SubArea
 
 
@@ -35,7 +35,7 @@ async def list_categories(db: AsyncSession, shop_id: uuid.UUID) -> List[Category
 
 
 async def list_menu_items(db: AsyncSession, category_id: uuid.UUID) -> List[MenuItem]:
-    stmt = select(MenuItem).where(MenuItem.category_id == category_id, sellable()).order_by(MenuItem.name)
+    stmt = select(MenuItem).where(MenuItem.category_id == category_id, available()).order_by(MenuItem.name)
     return (await db.execute(stmt)).scalars().all()
 
 
@@ -44,7 +44,7 @@ async def list_item_variants(db: AsyncSession, category_id: uuid.UUID, item_name
     stmt = select(MenuItem).where(
         MenuItem.category_id == category_id,
         MenuItem.name == item_name,
-        sellable()
+        available()
     ).order_by(MenuItem.current_price, MenuItem.variant)
     return unique_variants((await db.execute(stmt)).scalars().all())
 
@@ -110,7 +110,7 @@ async def get_shop_topping_items(shop_id: uuid.UUID, db: AsyncSession) -> List[M
     cat_ids = [c.id for c in cats]
     item_stmt = select(MenuItem).where(
         MenuItem.category_id.in_(cat_ids),
-        sellable()
+        available()
     ).order_by(MenuItem.current_price, MenuItem.name)
     raw_items = (await db.execute(item_stmt)).scalars().all()
 

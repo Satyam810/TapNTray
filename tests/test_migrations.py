@@ -100,7 +100,8 @@ def test_offline_upgrade_renders_expected_statements(alembic_cfg, offline_postgr
         "CREATE INDEX ix_orders_pickup_slot_status ON orders (pickup_slot_id, status)",
         "CONSTRAINT ck_shop_order_counters_last_number_pos CHECK (last_number > 0)",
         "PRIMARY KEY (shop_id, day)",
-        "ALTER TABLE menu_items ADD COLUMN out_of_stock_on DATE",
+        "ALTER TABLE menu_items ADD COLUMN out_of_stock_until TIMESTAMP WITH TIME ZONE",
+        "ALTER TABLE menu_items ADD COLUMN out_of_stock_manual BOOLEAN DEFAULT false NOT NULL",
         "ALTER TABLE shops ADD COLUMN pickup_instructions VARCHAR(200)",
         "CREATE TABLE menu_change_log",
         "CREATE INDEX ix_menu_change_log_shop_created ON menu_change_log (shop_id, created_at)",
@@ -135,7 +136,8 @@ def test_offline_downgrade_of_0006_drops_only_its_objects(alembic_cfg, offline_p
         "DROP INDEX ix_menu_change_log_shop_created",
         "DROP TABLE menu_change_log",
         "ALTER TABLE shops DROP COLUMN pickup_instructions",
-        "ALTER TABLE menu_items DROP COLUMN out_of_stock_on",
+        "ALTER TABLE menu_items DROP COLUMN out_of_stock_until",
+        "ALTER TABLE menu_items DROP COLUMN out_of_stock_manual",
     ):
         assert expected in sql, expected
     assert "DROP TABLE menu_items" not in sql

@@ -70,7 +70,9 @@ class MenuItemResponse(BaseModel):
     variant: str | None
     current_price: Decimal
     is_active: bool
-    out_of_stock_today: bool
+    in_stock: bool
+    back_at: datetime | None
+    stock_label: str | None
     prep_time_minutes: int | None
     default_slot_capacity: int | None
     refund_eligible_after_prep: bool
@@ -80,8 +82,20 @@ class MenuItemResponse(BaseModel):
 
 
 class StockChange(BaseModel):
+    """
+    "1h": back in an hour. "tomorrow": back at the shop's next opening (06:00 IST without hours).
+    "until": back at `until` (a time without a zone is IST). "manual": off until turned on.
+    "in_stock": back now.
+    """
     model_config = ConfigDict(extra="forbid")
-    in_stock: StrictBool
+    mode: Literal["1h", "tomorrow", "until", "manual", "in_stock"]
+    until: datetime | None = None
+
+    @model_validator(mode="after")
+    def until_only_with_until(self):
+        if (self.mode == "until") != (self.until is not None):
+            raise ValueError('send "until" with mode "until", and only then')
+        return self
 
 
 class ActiveChange(BaseModel):
@@ -108,10 +122,8 @@ class BulkPrice(BaseModel):
         return self
 
 
-class BulkStock(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class BulkStock(StockChange):
     item_ids: ItemIds
-    in_stock: StrictBool
 
 
 class CategoryCreate(BaseModel):

@@ -17,7 +17,7 @@ from sqlalchemy.orm import selectinload
 from app.api.deps import get_current_staff
 from app.core.database import get_db
 from app.menu import history
-from app.menu.stock import out_of_stock_today, sellable, stock_day
+from app.menu.stock import BadStockTime, available, back_at, describe, in_stock, stock_label, stock_state
 from app.models import Category, ItemSlotOverride, MenuChange, MenuItem, OrderItem, Staff
 from app.schemas.menu import (
     ActiveChange, BulkPrice, BulkStock, CategoryCreate, CategoryOrder, CategoryResponse, CategoryUpdate, MenuCheck,
@@ -60,7 +60,7 @@ async def public_search_menu(
         select(MenuItem)
         .options(selectinload(MenuItem.shop))
         .where(
-            sellable(),
+            available(),
             MenuItem.name.ilike(search_term)
         )
         .limit(25)
@@ -139,7 +139,7 @@ def _item_out(item: MenuItem, warnings: list[MenuWarning] | None = None) -> Menu
     return MenuItemResponse(
         id=item.id, shop_id=item.shop_id, category_id=item.category_id, name=item.name,
         display_name=item.display_name, variant=item.variant, current_price=item.current_price,
-        is_active=item.is_active, out_of_stock_today=out_of_stock_today(item),
+        is_active=item.is_active, in_stock=in_stock(item), back_at=back_at(item), stock_label=stock_label(item),
         prep_time_minutes=item.prep_time_minutes, default_slot_capacity=item.default_slot_capacity,
         refund_eligible_after_prep=item.refund_eligible_after_prep, created_at=item.created_at,
         updated_at=item.updated_at, warnings=warnings or [],
@@ -162,11 +162,18 @@ async def _set_field(db: AsyncSession, staff: Staff, item: MenuItem, attr: str, 
     setattr(item, attr, value)
 
 
-def _set_stock(db: AsyncSession, staff: Staff, item: MenuItem, in_stock: bool) -> None:
-    was_out = out_of_stock_today(item)
-    item.out_of_stock_on = None if in_stock else stock_day()
-    history.record(db, shop_id=item.shop_id, staff_id=staff.id, field="out_of_stock_today",
-                   old=was_out, new=not in_stock, item=item)
+def _set_stock(db: AsyncSession, staff: Staff, item: MenuItem, state) -> None:
+    old = describe(item.out_of_stock_until, item.out_of_stock_manual) if not in_stock(item) else "in stock"
+    item.out_of_stock_until, item.out_of_stock_manual = state.until, state.manual
+    history.record(db, shop_id=item.shop_id, staff_id=staff.id, field="stock",
+                   old=old, new=describe(state.until, state.manual), item=item)
+
+
+async def _stock_state_or_422(db: AsyncSession, staff: Staff, payload):
+    try:
+        return await stock_state(db, staff.shop_id, payload.mode, payload.until)
+    except BadStockTime as err:
+        raise HTTPException(status_code=422, detail=str(err))
 
 
 # ── categories ──
@@ -375,8 +382,9 @@ async def bulk_price(payload: BulkPrice, staff: Staff = Depends(get_current_staf
 async def bulk_stock(payload: BulkStock, staff: Staff = Depends(get_current_staff),
                      db: AsyncSession = Depends(get_db)):
     items = await _own_items(db, staff, payload.item_ids)
+    state = await _stock_state_or_422(db, staff, payload)
     for item in items:
-        _set_stock(db, staff, item, payload.in_stock)
+        _set_stock(db, staff, item, state)
     await db.commit()
     return [await _refreshed(db, item) for item in items]
 
@@ -397,12 +405,13 @@ async def update_menu_item(item_id: UUID, payload: MenuItemUpdate, staff: Staff 
     return await _refreshed(db, item, warnings)
 
 
-@router.post("/{item_id}/stock", response_model=MenuItemResponse)
+@router.put("/{item_id}/stock", response_model=MenuItemResponse)
 async def set_stock(item_id: UUID, payload: StockChange, staff: Staff = Depends(get_current_staff),
                     db: AsyncSession = Depends(get_db)):
-    """Out of stock for today only: sold again from 06:00 IST tomorrow (app/menu/stock.py)."""
+    """Out of stock for 1 hour, until tomorrow's opening, until a time, or until turned on; or back now.
+    Sending it again changes the time (app/menu/stock.py)."""
     item = await _own_item(db, staff, item_id)
-    _set_stock(db, staff, item, payload.in_stock)
+    _set_stock(db, staff, item, await _stock_state_or_422(db, staff, payload))
     await db.commit()
     return await _refreshed(db, item)
 

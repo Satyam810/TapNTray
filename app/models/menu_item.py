@@ -1,9 +1,9 @@
 from __future__ import annotations
 import uuid
 from decimal import Decimal
-from datetime import date, datetime
+from datetime import datetime
 from typing import Optional, TYPE_CHECKING
-from sqlalchemy import Date, String, DateTime, ForeignKey, Boolean, Numeric, Integer, Text, CheckConstraint
+from sqlalchemy import String, DateTime, ForeignKey, Boolean, Numeric, Integer, Text, CheckConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text, func
@@ -57,8 +57,11 @@ class MenuItem(Base):
         server_default=text("true"),
         index=True
     )
-    # Out of stock for this stock day (06:00-06:00 IST) only; see app/menu/stock.py
-    out_of_stock_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # Out of stock until this time, or (manual) until the vendor turns it on; see app/menu/stock.py
+    out_of_stock_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    out_of_stock_manual: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     prep_time_minutes: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     default_slot_capacity: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     refund_eligible_after_prep: Mapped[bool] = mapped_column(

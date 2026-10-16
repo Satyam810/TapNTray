@@ -1,6 +1,6 @@
 """
 Vendor menu API (/menu): categories, item create/edit with validation and duplicate warnings,
-out of stock today (back at 06:00 IST), inactive toggle, delete vs deactivate, bulk price and
+out of stock (1 hour, next opening, until a time, until turned on), inactive toggle, delete vs deactivate, bulk price and
 stock, menu check and change history. The bot reads the same rows, so changes show at once;
 existing orders keep price_at_order_time.
 """
@@ -13,8 +13,8 @@ from sqlalchemy import select
 
 from app.bot.catalog import list_categories as bot_categories
 from app.bot.catalog import list_item_variants, list_menu_items
-from app.menu.stock import is_sellable, stock_day
-from app.models import Category, MenuChange, MenuItem, OrderItem
+from app.menu.stock import available, is_available, next_opening, stock_label
+from app.models import Category, MenuChange, MenuItem, OrderItem, ShopOpeningHours
 from app.slots.booking import NotBookable, book_order
 from app.slots.engine import SlotTime
 
@@ -109,9 +109,9 @@ async def test_item_create_with_all_fields(vendor):
                           variant="Full", category_id=meals["id"])
 
     assert {k: item[k] for k in ("name", "display_name", "variant", "current_price", "category_id",
-                                 "is_active", "out_of_stock_today", "warnings")} == {
+                                 "is_active", "in_stock", "warnings")} == {
         "name": "Paneer Butter Masala Full Plate", "display_name": "Paneer Masala", "variant": "Full",
-        "current_price": "80.00", "category_id": meals["id"], "is_active": True, "out_of_stock_today": False,
+        "current_price": "80.00", "category_id": meals["id"], "is_active": True, "in_stock": True,
         "warnings": []}
 
 
@@ -199,59 +199,154 @@ async def test_item_in_another_shops_category_is_404(vendor, factory, db_session
 
 # ── stock and active ──
 
-async def test_out_of_stock_today_hides_item_from_bot_and_booking(vendor, db_session):
-    shop, client = vendor
-    meals = await new_category(client)
-    item = await new_item(client, category_id=meals["id"])
+async def stock(client, item, mode, until=None):
+    body = {"mode": mode} if until is None else {"mode": mode, "until": until}
+    return await client.put(f"/menu/{item['id']}/stock", json=body)
 
-    out = (await client.post(f"/menu/{item['id']}/stock", json={"in_stock": False})).json()
 
-    assert out["out_of_stock_today"] is True
+async def test_out_of_stock_hides_item_from_bot_booking_and_search(vendor, client, db_session):
+    shop, vendor_client = vendor
+    meals = await new_category(vendor_client)
+    item = await new_item(vendor_client, category_id=meals["id"])
+
+    out = (await stock(vendor_client, item, "manual")).json()
+
+    assert (out["in_stock"], out["back_at"], out["stock_label"]) == (False, None, "Off until you turn on")
     assert await list_menu_items(db_session, uuid.UUID(meals["id"])) == []
     assert await list_item_variants(db_session, uuid.UUID(meals["id"]), "Veg Thali") == []
+    assert (await client.get("/menu/public/search?q=thali")).json() == []
     with pytest.raises(NotBookable) as err:
         await book_order(db_session, shop_id=shop.id, slot=SlotTime(time(12, 30), time(12, 45)),
                          phone="919800000001", cart={uuid.UUID(item["id"]): 1}, now_utc=datetime.now(timezone.utc))
     assert err.value.reason == "bad_cart"
 
-    back = (await client.post(f"/menu/{item['id']}/stock", json={"in_stock": True})).json()
-    assert back["out_of_stock_today"] is False
+    back = (await stock(vendor_client, item, "in_stock")).json()
+    assert (back["in_stock"], back["stock_label"]) == (True, None)
     assert [i.name for i in await list_menu_items(db_session, uuid.UUID(meals["id"]))] == ["Veg Thali"]
+    assert len((await client.get("/menu/public/search?q=thali")).json()) == 1
 
 
-async def test_out_of_stock_resets_at_next_6am(vendor, db_session):
+async def test_one_hour(vendor):
+    _, client = vendor
+    item = await new_item(client)
+    before = datetime.now(timezone.utc)
+
+    out = (await stock(client, item, "1h")).json()
+
+    back = datetime.fromisoformat(out["back_at"])
+    assert timedelta(minutes=59) < back - before <= timedelta(hours=1, seconds=5)
+    assert out["in_stock"] is False and out["stock_label"].startswith(("Back at", "Back tomorrow"))
+
+
+async def test_tomorrow_is_next_opening_time(vendor, db_session):
     shop, client = vendor
-    meals = await new_category(client)
-    item = await new_item(client, category_id=meals["id"])
-    await client.post(f"/menu/{item['id']}/stock", json={"in_stock": False})
-
-    saved = await row(db_session, MenuItem, uuid.UUID(item["id"]))
-    assert saved.out_of_stock_on == stock_day()
-    saved.out_of_stock_on = stock_day() - timedelta(days=1)       # marked during the previous stock day
+    item = await new_item(client)
+    db_session.add_all([ShopOpeningHours(shop_id=shop.id, weekday=d, opens_at=time(8, 30), closes_at=time(17))
+                        for d in range(7)])
     await db_session.commit()
 
-    assert [i.name for i in await list_menu_items(db_session, uuid.UUID(meals["id"]))] == ["Veg Thali"]
-    assert (await client.get("/menu")).json()[0]["out_of_stock_today"] is False
+    out = (await stock(client, item, "tomorrow")).json()
+
+    back = datetime.fromisoformat(out["back_at"]).astimezone(IST)
+    assert back.date() == datetime.now(IST).date() + timedelta(days=1)
+    assert (back.hour, back.minute) == (8, 30)
+    assert out["stock_label"] == "Back tomorrow"
 
 
-@pytest.mark.parametrize("ist, day", [
-    ((2026, 10, 17, 5, 59), (2026, 10, 16)),
-    ((2026, 10, 17, 6, 0), (2026, 10, 17)),
-    ((2026, 10, 17, 23, 59), (2026, 10, 17)),
-    ((2026, 10, 18, 2, 0), (2026, 10, 17)),
+async def test_tomorrow_skips_closed_days_and_falls_back_to_6am(vendor, db_session):
+    shop, _ = vendor
+    thursday_noon = datetime(2026, 1, 15, 12, 0, tzinfo=IST).astimezone(timezone.utc)
+
+    assert await next_opening(db_session, shop.id, thursday_noon) == datetime(
+        2026, 1, 16, 6, 0, tzinfo=IST).astimezone(timezone.utc)     # no hours at all: 06:00 IST
+    db_session.add(ShopOpeningHours(shop_id=shop.id, weekday=0, opens_at=time(9), closes_at=time(17)))  # Mondays
+    await db_session.commit()
+    assert await next_opening(db_session, shop.id, thursday_noon) == datetime(
+        2026, 1, 19, 9, 0, tzinfo=IST).astimezone(timezone.utc)
+
+
+async def test_until_a_time_and_changing_it(vendor):
+    _, client = vendor
+    item = await new_item(client)
+    later = (datetime.now(IST) + timedelta(hours=3)).replace(second=0, microsecond=0)
+
+    out = (await stock(client, item, "until", later.isoformat())).json()
+    assert datetime.fromisoformat(out["back_at"]) == later
+
+    sooner = later - timedelta(hours=1)
+    naive_ist = sooner.replace(tzinfo=None).isoformat()          # a time without a zone is IST
+    changed = (await stock(client, item, "until", naive_ist)).json()
+    assert datetime.fromisoformat(changed["back_at"]) == sooner
+
+
+@pytest.mark.parametrize("body", [
+    {"mode": "until"},
+    {"mode": "1h", "until": "2030-01-01T10:00:00+05:30"},
+    {"mode": "later"},
+    {"in_stock": False},
 ])
-def test_stock_day_turns_at_6am_ist(ist, day):
-    now = datetime(*ist, tzinfo=IST).astimezone(timezone.utc)
+async def test_stock_validation(vendor, body):
+    _, client = vendor
+    item = await new_item(client)
 
-    assert stock_day(now) == datetime(*day).date()
+    assert (await client.put(f"/menu/{item['id']}/stock", json=body)).status_code == 422
 
 
-def test_marked_at_2am_is_back_at_6am_same_morning():
-    marked = datetime(2026, 10, 17, 2, 0, tzinfo=IST).astimezone(timezone.utc)
-    item = MenuItem(name="Tea", current_price=Decimal("10"), is_active=True, out_of_stock_on=stock_day(marked))
+async def test_until_must_be_in_the_future(vendor):
+    _, client = vendor
+    item = await new_item(client)
+    past = (datetime.now(IST) - timedelta(minutes=1)).isoformat()
 
-    assert not is_sellable(item, marked + timedelta(hours=3, minutes=59))
-    assert is_sellable(item, marked + timedelta(hours=4))
+    resp = await stock(client, item, "until", past)
+
+    assert resp.status_code == 422
+    assert "future" in resp.json()["detail"]
+
+
+def tea(**stock_fields) -> MenuItem:
+    fields = {"out_of_stock_manual": False, **stock_fields}
+    return MenuItem(name="Tea", current_price=Decimal("10"), is_active=True, **fields)
+
+
+def test_back_by_itself_at_the_exact_time():
+    at = datetime(2026, 10, 17, 15, 0, tzinfo=IST).astimezone(timezone.utc)
+    item = tea(out_of_stock_until=at)
+
+    assert not is_available(item, at - timedelta(microseconds=1))
+    assert is_available(item, at)
+    assert stock_label(item, at - timedelta(hours=2)) == "Back at 3:00 PM"
+    assert stock_label(item, at) is None
+
+
+async def test_sql_check_matches_at_the_exact_time(vendor, db_session):
+    shop, _ = vendor
+    at = datetime(2026, 10, 17, 15, 0, tzinfo=IST).astimezone(timezone.utc)
+    db_session.add_all([
+        MenuItem(shop_id=shop.id, name="Back at 3", current_price=Decimal("10"), out_of_stock_until=at),
+        MenuItem(shop_id=shop.id, name="Manual", current_price=Decimal("10"), out_of_stock_manual=True),
+        MenuItem(shop_id=shop.id, name="Plain", current_price=Decimal("10")),
+    ])
+    await db_session.commit()
+
+    async def names(now):
+        rows = await db_session.execute(select(MenuItem.name).where(MenuItem.shop_id == shop.id, available(now)))
+        return sorted(rows.scalars())
+
+    assert await names(at - timedelta(seconds=1)) == ["Plain"]
+    assert await names(at) == ["Back at 3", "Plain"]
+
+
+@pytest.mark.parametrize("now, label", [
+    ((2026, 10, 17, 10, 0), "Back at 9:05 PM"),
+    ((2026, 10, 16, 23, 0), "Back tomorrow"),
+    ((2026, 10, 15, 9, 0), "Back on Sat 17 Oct"),
+])
+def test_labels(now, label):
+    item = tea(out_of_stock_until=datetime(2026, 10, 17, 21, 5, tzinfo=IST))
+
+    assert stock_label(item, datetime(*now, tzinfo=IST)) == label
+    assert stock_label(tea(out_of_stock_until=None, out_of_stock_manual=True)) == "Off until you turn on"
+    assert stock_label(tea(out_of_stock_until=None)) is None
 
 
 async def test_inactive_toggle(vendor, db_session):
@@ -331,10 +426,11 @@ async def test_bulk_stock(vendor, db_session):
     tea = await new_item(client, name="Tea", current_price="10.00", category_id=meals["id"])
     dosa = await new_item(client, name="Dosa", current_price="55.00", category_id=meals["id"])
 
-    out = (await client.post("/menu/bulk/stock", json={"item_ids": [tea["id"], dosa["id"]], "in_stock": False}))
-    assert all(i["out_of_stock_today"] for i in out.json())
+    out = await client.post("/menu/bulk/stock", json={"item_ids": [tea["id"], dosa["id"]], "mode": "1h"})
+    assert [i["in_stock"] for i in out.json()] == [False, False]
+    assert len({i["back_at"] for i in out.json()}) == 1                       # one time for all
     assert await list_menu_items(db_session, uuid.UUID(meals["id"])) == []
-    await client.post("/menu/bulk/stock", json={"item_ids": [tea["id"]], "in_stock": True})
+    await client.post("/menu/bulk/stock", json={"item_ids": [tea["id"]], "mode": "in_stock"})
     assert [i.name for i in await list_menu_items(db_session, uuid.UUID(meals["id"]))] == ["Tea"]
 
 
@@ -390,14 +486,14 @@ async def test_menu_check_ok(vendor):
 async def test_history_lists_who_when_what(vendor, db_session):
     _, client = vendor
     item = await new_item(client)
-    await client.post(f"/menu/{item['id']}/stock", json={"in_stock": False})
+    await client.put(f"/menu/{item['id']}/stock", json={"mode": "manual"})
     await client.put(f"/menu/{item['id']}", json={"current_price": "85.00"})
 
     rows = (await client.get("/menu/history")).json()
 
     assert {(r["staff"], r["subject"], r["field"], r["old"], r["new"]) for r in rows} == {
         ("ravi", "Veg Thali", "created", None, "80.00"),
-        ("ravi", "Veg Thali", "out_of_stock_today", "no", "yes"),
+        ("ravi", "Veg Thali", "stock", "in stock", "off until turned on"),
         ("ravi", "Veg Thali", "price", "80.00", "85.00"),
     }
     assert all(r["at"] for r in rows)

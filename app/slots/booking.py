@@ -25,7 +25,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.menu.stock import is_sellable
+from app.menu.stock import is_available
 from app.models import AuditLog, MenuItem, Order, OrderItem, OrderStatus, PickupSlot, Shop
 from app.orders.numbers import next_order_number
 from app.slots.availability import (
@@ -54,7 +54,7 @@ async def _menu_items(db: AsyncSession, shop_id: uuid.UUID, cart: Cart, now_utc:
     if not cart or any(qty <= 0 for qty in cart.values()):
         raise NotBookable("bad_cart")
     items = (await db.execute(select(MenuItem).where(MenuItem.id.in_(list(cart))))).scalars().all()
-    if len(items) != len(cart) or any(i.shop_id != shop_id or not is_sellable(i, now_utc) for i in items):
+    if len(items) != len(cart) or any(i.shop_id != shop_id or not is_available(i, now_utc) for i in items):
         raise NotBookable("bad_cart")
     return list(items)
 

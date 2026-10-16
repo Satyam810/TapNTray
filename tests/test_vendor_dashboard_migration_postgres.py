@@ -67,7 +67,8 @@ def test_existing_rows_keep_working_history_survives_delete_then_downgrade_remov
     alembic("upgrade", TARGET)
 
     assert sql("SELECT version_num FROM alembic_version")[0]["version_num"] == TARGET
-    assert sql("SELECT out_of_stock_on FROM menu_items") == [{"out_of_stock_on": None}]
+    assert sql("SELECT out_of_stock_until, out_of_stock_manual FROM menu_items") == [
+        {"out_of_stock_until": None, "out_of_stock_manual": False}]
     assert sql("SELECT pickup_instructions FROM shops") == [{"pickup_instructions": None}]
     sql("INSERT INTO menu_change_log (shop_id, menu_item_id, subject, field, old_value, new_value) "
         "VALUES (:s, :i, 'Thali', 'price', '80.00', '90.00')", {"s": shop_id, "i": item_id}, fetch=False)
@@ -77,6 +78,7 @@ def test_existing_rows_keep_working_history_survives_delete_then_downgrade_remov
     alembic("downgrade", BEFORE)
 
     assert not sql("SELECT 1 FROM pg_tables WHERE tablename = 'menu_change_log'")
-    assert not column_exists("menu_items", "out_of_stock_on")
+    assert not column_exists("menu_items", "out_of_stock_until")
+    assert not column_exists("menu_items", "out_of_stock_manual")
     assert not column_exists("shops", "pickup_instructions")
     assert sql("SELECT name FROM shops") == [{"name": "Existing Shop"}]
