@@ -24,6 +24,7 @@ from app.models.processed_message import ProcessedWhatsAppMessage
 from app.models.payment_refund import PaymentRefund
 from app.models.menu_change import MenuChange
 from app.models.platform_setting import PlatformSetting
+from app.models.vendor_lead import VendorLead
 
 __all__ = [
     "Base",
@@ -52,4 +53,5 @@ __all__ = [
     "PaymentRefund",
     "MenuChange",
     "PlatformSetting",
+    "VendorLead",
 ]

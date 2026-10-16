@@ -22,6 +22,7 @@ PICKUP_SLOTS = VERSIONS / "0005_pickup_slots_v2.py"
 VENDOR_DASHBOARD = VERSIONS / "0006_vendor_dashboard.py"
 SEARCH_TRGM = VERSIONS / "0007_search_trgm.py"
 ADMIN_PANEL = VERSIONS / "0009_admin_panel.py"
+VENDOR_LEADS = VERSIONS / "0011_vendor_leads.py"
 
 # Tables that exist in the database but have no model
 NON_MODEL_TABLES = {"alembic_version"}
@@ -45,6 +46,7 @@ PICKUP = _load(PICKUP_SLOTS, "pickup_slots_0005_for_models")
 DASHBOARD = _load(VENDOR_DASHBOARD, "vendor_dashboard_0006_for_models")
 SEARCH = _load(SEARCH_TRGM, "search_trgm_0007_for_models")
 ADMIN = _load(ADMIN_PANEL, "admin_panel_0009_for_models")
+LEADS = _load(VENDOR_LEADS, "vendor_leads_0011_for_models")
 
 
 def _elements(index) -> tuple:
@@ -93,7 +95,7 @@ def expected_indexes(reconcile) -> dict:
         expected[name] = (table, False, tuple(columns))
     for name, table, columns, _where in PICKUP.NEW_UNIQUE_INDEXES:
         expected[name] = (table, True, tuple(columns))
-    for name, table, columns in DASHBOARD.NEW_INDEXES + SEARCH.NEW_INDEXES + ADMIN.NEW_INDEXES:
+    for name, table, columns in DASHBOARD.NEW_INDEXES + SEARCH.NEW_INDEXES + ADMIN.NEW_INDEXES + LEADS.NEW_INDEXES:
         expected[name] = (table, False, tuple(columns))
     return expected
 

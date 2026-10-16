@@ -41,10 +41,10 @@ def render_sql(cfg, *args, **kwargs) -> str:
 def test_chain_is_linear_with_expected_revisions(alembic_cfg):
     script = ScriptDirectory.from_config(alembic_cfg)
 
-    assert script.get_heads() == ["0010_refund_manual"]
+    assert script.get_heads() == ["0011_vendor_leads"]
     revisions = [rev.revision for rev in script.walk_revisions("base", "heads")]
     assert revisions == [
-        "0010_refund_manual", "0009_admin_panel", "0008_payment_link_url", "0007_search_trgm", "0006_vendor_dashboard", "0005_pickup_slots_v2", "0004_menu_cleanup", "0003_deactivate_zero_price", "0002_reconcile", "0001_baseline",
+        "0011_vendor_leads", "0010_refund_manual", "0009_admin_panel", "0008_payment_link_url", "0007_search_trgm", "0006_vendor_dashboard", "0005_pickup_slots_v2", "0004_menu_cleanup", "0003_deactivate_zero_price", "0002_reconcile", "0001_baseline",
     ]
 
 
@@ -54,7 +54,7 @@ def test_old_migrations_are_gone():
         "0001_baseline.py", "0002_reconcile.py", "0003_deactivate_zero_price_items.py", "0004_menu_cleanup.py",
         "0005_pickup_slots_v2.py", "0006_vendor_dashboard.py", "0007_search_trgm.py",
         "0008_payment_link_url.py", "0009_admin_panel.py",
-        "0010_refund_manual.py",
+        "0010_refund_manual.py", "0011_vendor_leads.py",
     ]
 
 
