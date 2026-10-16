@@ -23,7 +23,7 @@ MAIN_BUTTONS = [{"id": "browse", "title": "Browse"}, {"id": "search", "title": "
 
 async def paid_order(bot) -> Order:
     """2× Snack 01 and 1× Tea at Alpha Cafe, paid; the conversation is then closed."""
-    await bot.say("hi", "browse", "1", "1", "2", "1 x2")
+    await bot.say("hi", "browse", "1", "2", "1 x2")
     await bot.tap("edit_cart")
     await bot.tap("add_more", kind="list")
     await bot.say("1", "2")    # Beverages, Tea

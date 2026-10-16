@@ -42,7 +42,7 @@ async def test_duplicate_message_id_processed_once_across_restart(bot, campus):
     # Nothing is remembered in the process, so a restart can't forget it: the id is in the database
     assert not hasattr(webhook_module, "processed_message_ids")
     assert await deliver(bot, payload("wamid.same", "hi")) == []
-    assert [m["text"] for m in await deliver(bot, payload("wamid.other", "browse"))] == ["Pick your area."]
+    assert [m["text"] for m in await deliver(bot, payload("wamid.other", "browse"))] == ["Shops in North Campus"]
 
     async with bot.session_factory() as s:
         ids = sorted((await s.execute(select(ProcessedWhatsAppMessage.message_id))).scalars().all())
@@ -51,7 +51,7 @@ async def test_duplicate_message_id_processed_once_across_restart(bot, campus):
 
 async def test_state_and_orders_use_normalized_phone(bot, campus):
     """#2 / #10: a number with + or spaces is one student: one state row, orders under the same number."""
-    for n, text in enumerate(("hi", "browse", "1", "1", "2", "1 x2", "done", "when_asap")):
+    for n, text in enumerate(("hi", "browse", "1", "2", "1 x2", "done", "when_asap")):
         sender = "+919876500001" if n % 2 else "919876500001"
         await deliver(bot, payload(f"wamid.n{n}", text, sender))
 
@@ -66,14 +66,14 @@ async def test_state_and_orders_use_normalized_phone(bot, campus):
 
 async def test_topping_prompt_without_variant_has_no_none(bot, campus):
     """#9: a pizza without sizes is named without "(None)"."""
-    await bot.say("hi", "browse", "1", "2", "1", "1")   # Beta Pizza, Pizza, Farmhouse
+    await bot.say("hi", "browse", "2", "1", "1")   # Beta Pizza, Pizza, Farmhouse
     assert bot.last_text() == "Add a topping to Farmhouse?"
 
 
 async def test_cancel_at_deadline_boundary(bot, campus):
     """Exactly at cancel_deadline is refused (C3); one second before is a full refund (C1)."""
     async def paid_order():
-        await bot.say("hi", "browse", "1", "1", "2", "1 x2", "done")
+        await bot.say("hi", "browse", "1", "2", "1 x2", "done")
         await bot.tap("when_asap")
         order = await bot.last_order()
         await bot.pay(order, payment_id=f"pay_{order.order_number}")

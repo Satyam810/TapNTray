@@ -32,7 +32,7 @@ def _utc(dt: datetime) -> datetime:
 
 async def issue_payment_link(db: AsyncSession, order_id, *, now_utc: datetime) -> str:
     """
-    Creates the Razorpay link for an accepted order, stores its id and checkout amount, and
+    Creates the Razorpay link for an accepted order, stores its id, URL and checkout amount, and
     returns the short URL. Does not commit. Raises PaymentLinkNotAllowed, or RazorpayError /
     PaymentConfigError when Razorpay can't make the link (nothing is saved then).
     """
@@ -60,7 +60,7 @@ async def issue_payment_link(db: AsyncSession, order_id, *, now_utc: datetime) -
         update(Order)
         .where(Order.id == order_id, Order.status == OrderStatus.awaiting_payment,
                Order.razorpay_payment_link_id.is_(None))
-        .values(razorpay_payment_link_id=link_id, checkout_amount=checkout)
+        .values(razorpay_payment_link_id=link_id, payment_link_url=short_url, checkout_amount=checkout)
         .returning(Order.id)
         .execution_options(synchronize_session=False)
     )).scalar_one_or_none()
@@ -73,5 +73,6 @@ async def issue_payment_link(db: AsyncSession, order_id, *, now_utc: datetime) -
     if loaded is not None:
         set_committed_value(loaded, "razorpay_payment_link_id", link_id)
         set_committed_value(loaded, "checkout_amount", checkout)
+        set_committed_value(loaded, "payment_link_url", short_url)
     db.add(AuditLog(order_id=order_id, staff_id=None, action="payment_link_created"))
     return short_url

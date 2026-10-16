@@ -17,13 +17,15 @@ standard that file follows. Tests in `tests/bot/test_copy_rules.py` and the repl
   The shop list says `Open` / `Closed` in words.
 - Dead ends get a [Menu] button instead of "reply hi".
 - Every extra message sent outside the 24-hour window costs money. Don't add one without a reason.
+- Small talk lives in `app/bot/smalltalk.py`: acknowledgements ("ok", "thanks", 👍 …) get no reply,
+  greetings restart at the main menu, and only text with a word of 3+ letters is searched.
 
 ## Copy
 
 | When | Message |
 |---|---|
 | Main menu | `What would you like to do?`, buttons [Browse] [Search] [Reorder] (Reorder only after a paid order). The latest active order's status goes on the line above (see Status). |
-| Area list | `Pick your area.` |
+| Area list | `Pick your area.` Only areas with shops; with one such area, Browse goes straight to its shops. |
 | Shops | `Shops in {area}`: every block of the area together, open shops first, then closed ones; rows say `Open` / `Closed`. 9 a page + `More shops`. |
 | Categories | `{shop}: pick a category` |
 | Items list | `{category}` / `Tap an item. Type 1 x2 for two.` / `Cart: 3 items · ₹140` (last line only with a cart; a Checkout row too) |
@@ -40,8 +42,8 @@ standard that file follows. Tests in `tests/bot/test_copy_rules.py` and the repl
 | Auto-accept paused | `{shop} is confirming orders by hand. Answer within 2 min.` |
 | Rejected / vendor timeout | `{shop} couldn't take this order. Not charged.`, buttons [10:30 AM] [10:45 AM] [Other shops] |
 | Paid | `Paid ✓ Order #12 confirmed for 1:15 PM.` / `Pickup: {instructions}` (only when the shop set them; at most 60 characters, one line) |
-| Already paid | `Already paid ✓ Order #12 · 1:15 PM` (above the main menu while the order is paid, and on top of an extra-payment refund) |
-| Status (above the main menu) | `Order #12 is with {shop}, waiting to be accepted.` · `Order #12 accepted · Pay by 10:17 AM with the link above.` · `Order #12 is being prepared · 1:15 PM` · `Order #12 is ready at {shop}. Pick up by 1:50 PM.` Nothing once the order is finished, cancelled or dropped. |
+| Already paid | `Already paid ✓ Order #12 · 1:15 PM` (on top of an extra-payment refund) |
+| Status (above the main menu) | The latest active order for today, as it really is: `Order #12 · Waiting for {shop} to confirm` · `Order #12 · Pay ₹120 within 2 min: {link}` (time left) · `Order #12 · Confirmed for 1:15 PM` (paid or preparing) · `Order #12 is ready. Show QR: {link}`. No line without an active order today. |
 | Reminder | `Order #12 at {shop} is due at 1:15 PM.` (not sent once the order is READY) |
 | Ready | `Order #12 is ready at {shop}. Pick up by 1:50 PM.` / `Show QR at counter: {link}` |
 | Cancelled | `Order #12 cancelled. ₹120 refund started (5–7 working days).` / `Ref: {refund_id}` |

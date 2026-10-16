@@ -25,7 +25,7 @@ QTY_BUTTONS = [{"id": "qty_dec", "title": "−1"}, {"id": "qty_inc", "title": "+
 
 async def snack_and_tea(bot):
     """2× Snack 01 (₹11.50 each) and 1× Tea (₹15) at Alpha Cafe."""
-    await bot.say("hi", "browse", "1", "1", "2", "1 x2")
+    await bot.say("hi", "browse", "1", "2", "1 x2")
     await bot.tap("edit_cart")
     await bot.tap("add_more", kind="list")   # Add items: back to the categories
     await bot.say("1", "2")                   # Beverages, Tea
@@ -40,7 +40,7 @@ async def set_item(bot, item_id, **fields):
 
 
 async def test_items_list_shows_the_cart_and_a_checkout_row(bot, campus):
-    await bot.say("hi", "browse", "1", "1", "2")
+    await bot.say("hi", "browse", "1", "2")
     assert bot.last_text() == "Snacks · page 1/3\nTap an item. Type 1 x2 for two."   # empty cart: no summary
 
     out = await bot.say("1 x2")
@@ -85,7 +85,7 @@ async def test_edit_cart_changes_quantities_and_removes_lines(bot, campus):
 
 
 async def test_edit_cart_from_the_checkout_buttons(bot, campus):
-    await bot.say("hi", "browse", "1", "1", "2", "1 x2", "done")
+    await bot.say("hi", "browse", "1", "2", "1 x2", "done")
     out = await bot.tap("edit_cart")
 
     assert out[0]["kind"] == "list" and out[0]["text"].startswith("Your cart · 2 items · ₹23")
@@ -93,7 +93,7 @@ async def test_edit_cart_from_the_checkout_buttons(bot, campus):
 
 
 async def test_removing_the_last_line_goes_back_to_the_categories(bot, campus):
-    await bot.say("hi", "browse", "1", "1", "2", "1 x2")
+    await bot.say("hi", "browse", "1", "2", "1 x2")
     await bot.tap("edit_cart")
     await bot.tap(SNACK_01, kind="list")
     out = await bot.tap("qty_remove")
@@ -122,7 +122,7 @@ async def test_item_out_of_stock_while_in_the_cart_is_taken_out_at_checkout(bot,
 
 
 async def test_everything_out_of_stock_goes_back_to_the_categories(bot, campus):
-    await bot.say("hi", "browse", "1", "1", "2", "1 x2")
+    await bot.say("hi", "browse", "1", "2", "1 x2")
     await set_item(bot, c.snack_id(1), is_active=False)
     out = await bot.say("done")
 
@@ -133,7 +133,7 @@ async def test_everything_out_of_stock_goes_back_to_the_categories(bot, campus):
 
 
 async def test_price_changed_while_in_the_cart_is_shown_and_charged(bot, campus):
-    await bot.say("hi", "browse", "1", "1", "2", "1 x2")
+    await bot.say("hi", "browse", "1", "2", "1 x2")
     await set_item(bot, c.snack_id(1), current_price=Decimal("12.00"))
 
     out = await bot.tap("add_more")

@@ -74,17 +74,17 @@ async def test_empty_search_says_so_and_another_word_works(bot, campus):
     out = await bot.say("zzzz")
     assert out == [{"to": PHONE, "kind": "buttons", "text": 'No match for "zzzz". Try another word.',
                     "buttons": [{"id": "browse", "title": "Browse"}, MENU_BUTTON]}]
-    assert await bot.say("t") == [{"to": PHONE, "kind": "text", "text": "Type at least 2 letters to search."}]
+    assert await bot.say("t") == [{"to": PHONE, "kind": "text", "text": "Type a word of at least 3 letters to search."}]
 
     out = await bot.say("tea")
     assert [r["title"] for r in out[0]["rows"]] == ["Tea"]
     await bot.tap("browse")
-    assert bot.last_text() == "Pick your area."
+    assert bot.last_text() == "Shops in North Campus"   # one area with shops: straight to them
     bot.check_snapshot()
 
 
 async def test_words_inside_a_shop_search_only_that_shop(bot, campus):
-    await bot.say("hi", "browse", "1", "1")   # Alpha Cafe's categories
+    await bot.say("hi", "browse", "1")   # Alpha Cafe's categories
     out = await bot.say("snack 1")
     assert out[0]["text"] == 'Results for "snack 1" at Alpha Cafe\nTap one to order.'
     assert [(r["title"], r["description"]) for r in out[0]["rows"]][:2] == [("Snack 10", "₹20.50"),

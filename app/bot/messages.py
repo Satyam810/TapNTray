@@ -134,21 +134,22 @@ def main_menu_buttons(can_reorder: bool) -> List[dict]:
 # The latest active order, one line above the main menu
 
 def status_waiting(order_ref, shop_name: str) -> str:
-    return f"Order #{order_ref} is with {shop_name}, waiting to be accepted."
+    return f"Order #{order_ref} · Waiting for {shop_name} to confirm"
 
 
-def status_awaiting_payment(order_ref, pay_by: str | None) -> str:
-    when = f"Pay by {pay_by}" if pay_by else "Pay"
-    return f"Order #{order_ref} accepted · {when} with the link above."
+def status_pay(order_ref, amount, minutes_left: int, url: str | None) -> str:
+    """minutes_left: what is left of the pay window, rounded up (at least 1)."""
+    where = f": {url}" if url else " with the link above"
+    return f"Order #{order_ref} · Pay {format_inr(amount)} within {minutes(minutes_left)}{where}"
 
 
-def status_preparing(order_ref, ready_time: str | None) -> str:
-    return f"Order #{order_ref} is being prepared · {ready_time}" if ready_time else f"Order #{order_ref} is being prepared."
+def status_confirmed(order_ref, ready_time: str | None) -> str:
+    """Paid, or paid and being prepared."""
+    return f"Order #{order_ref} · Confirmed for {ready_time}" if ready_time else f"Order #{order_ref} · Confirmed"
 
 
-def status_ready(order_ref, shop_name: str, deadline_time: str | None) -> str:
-    first = f"Order #{order_ref} is ready at {shop_name}."
-    return f"{first} Pick up by {deadline_time}." if deadline_time else first
+def status_ready(order_ref, receipt_url: str) -> str:
+    return f"Order #{order_ref} is ready. Show QR: {receipt_url}"
 
 
 # ── area / shop / category lists ──
@@ -179,10 +180,6 @@ def picker_rows(names: List[str], page: int, descriptions: List[str] | None = No
 
 def pick_pages(count: int) -> int:
     return max(1, (count + PICK_PAGE_SIZE - 1) // PICK_PAGE_SIZE)
-
-
-def area_has_no_shops(area_name: str) -> str:
-    return f"No shops in {area_name} are taking orders. Pick another area."
 
 
 def shop_list(area_name: str) -> str:
@@ -366,7 +363,7 @@ def cart_sold_out(names: List[str], shop_name: str) -> str:
 # ── search (campus-wide from the main menu, or typed words inside a shop) ──
 
 SEARCH_PROMPT = "Type a dish or shop name, e.g. dosa."
-QUERY_TOO_SHORT = "Type at least 2 letters to search."
+QUERY_TOO_SHORT = "Type a word of at least 3 letters to search."
 SEARCH_LIST_BUTTON, SEARCH_SECTION = "Results", "Results"
 SHOP_RESULT_PREFIX, ITEM_RESULT_PREFIX = "s_", "i_"
 ITEM_SOLD_OUT = "That item just sold out. Search again or tap Menu."

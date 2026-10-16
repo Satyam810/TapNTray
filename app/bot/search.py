@@ -18,7 +18,7 @@ from app.menu.stock import available
 from app.models import Area, Category, MenuItem, Shop, SubArea
 
 WORD_SIMILARITY = 0.45   # pg_trgm word_similarity: "biriyani" vs "Chicken Biryani" is 0.67
-MIN_QUERY, MAX_QUERY = 2, 40
+MIN_QUERY, MAX_QUERY = 3, 40
 MAX_RESULTS, MAX_SHOPS = 10, 3
 _CANDIDATES = 80   # item rows read before grouping sizes of one item into one result
 

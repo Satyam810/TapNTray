@@ -14,7 +14,8 @@ from app.bot.catalog import get_grouped_distinct_items, list_categories, list_me
 from app.bot.context import Reply, Turn, buttons, list_message, text, unknown, update_state, with_menu
 from app.bot.handlers import menu
 from app.bot.handlers.shop import category_list, enter_shop, open_shop, shop_unavailable
-from app.bot.search import MIN_QUERY, clean_query, search
+from app.bot.search import clean_query, search
+from app.bot.smalltalk import is_search_words
 from app.menu.stock import is_available
 from app.models import MenuItem, Shop
 from app.bot.state import start_browse
@@ -24,11 +25,11 @@ NO_RESULTS_BUTTONS = [messages.BROWSE_BUTTON, messages.MENU_BUTTON]
 
 
 def looks_like_query(message_text: str) -> bool:
-    """Words with letters; not a button or row id (those have an underscore and no space)."""
+    """Words to search (a word of 3+ letters, not small talk); never a button or row id."""
     words = clean_query(message_text)
-    if len(words) < MIN_QUERY or not any(ch.isalpha() for ch in words):
+    if "_" in words and " " not in words:   # ids have an underscore and no space
         return False
-    return not ("_" in words and " " not in words)
+    return is_search_words(words)
 
 
 def prompt(turn: Turn) -> Reply:
@@ -45,7 +46,7 @@ def _set_scope(turn: Turn, shop_id) -> None:
 async def run(turn: Turn, query: str, shop_id=None) -> Reply:
     db = turn.db
     query = clean_query(query)
-    if len(query) < MIN_QUERY:
+    if not is_search_words(query):
         return text(messages.QUERY_TOO_SHORT)
     results = await search(db, query, shop_id=shop_id)
     shop = await db.get(Shop, shop_id) if shop_id else None

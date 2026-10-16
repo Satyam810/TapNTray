@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 
 from app.bot import messages
-from app.bot.catalog import list_area_shops, list_categories
+from app.bot.catalog import list_area_shops, list_areas, list_categories
 from app.bot.context import Reply, Turn, list_message, unknown, update_state
 from app.bot.parsing import parse_item_selection
 from app.bot.pickers import NEXT_WORDS, current_page, pick_list, set_page
@@ -29,6 +29,16 @@ async def area_shops(db, area_id: uuid.UUID) -> tuple[list[Shop], set[uuid.UUID]
     shops = await list_area_shops(db, area_id)
     open_ids = await open_shop_ids(db, shops, datetime.now(timezone.utc))
     return sorted(shops, key=lambda s: s.id not in open_ids), open_ids   # stable: by name within each group
+
+
+async def browsable_areas(db) -> list[tuple[Area, list[Shop], set[uuid.UUID]]]:
+    """Active areas that have shops to list, by name, with those shops (sorted) and which are open."""
+    found = []
+    for area in await list_areas(db):
+        shops, open_ids = await area_shops(db, area.id)
+        if shops:
+            found.append((area, shops, open_ids))
+    return found
 
 
 def shop_list(area_name: str, shops, open_ids, page: int = 0, body: str | None = None,

@@ -74,54 +74,17 @@
     ]
   },
   {
-    "in": "2",
+    "in": "2. South",
     "out": [
       {
         "to": "919876500001",
         "kind": "list",
-        "text": "No shops in South Campus are taking orders. Pick another area.",
-        "button": "Areas",
-        "rows": [
-          {
-            "id": "1",
-            "title": "North Campus"
-          },
-          {
-            "id": "2",
-            "title": "South Campus"
-          }
-        ],
-        "section": "Areas"
-      }
-    ]
-  },
-  {
-    "in": "1. North",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "list",
-        "text": "Shops in North Campus",
+        "text": "Shops in South Campus",
         "button": "Shops",
         "rows": [
           {
             "id": "1",
-            "title": "Alpha Cafe",
-            "description": "Open"
-          },
-          {
-            "id": "2",
-            "title": "Beta Pizza",
-            "description": "Open"
-          },
-          {
-            "id": "3",
-            "title": "Closed Corner",
-            "description": "Closed"
-          },
-          {
-            "id": "4",
-            "title": "Gamma Grill",
+            "title": "South Mess",
             "description": "Closed"
           }
         ],

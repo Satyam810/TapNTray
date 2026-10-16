@@ -21,7 +21,7 @@ TOTAL = calculate_checkout_amount(Decimal("23.00"))   # 2 x Snack 01
 
 
 async def cart_and_done(bot):
-    await bot.say("hi", "browse", "1", "1", "2", "1 x2", "done")
+    await bot.say("hi", "browse", "1", "2", "1 x2", "done")
 
 
 async def a_request_for_10_15(bot):

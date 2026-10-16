@@ -25,28 +25,6 @@
       {
         "to": "919876500001",
         "kind": "list",
-        "text": "Pick your area.",
-        "button": "Areas",
-        "rows": [
-          {
-            "id": "1",
-            "title": "North Campus"
-          },
-          {
-            "id": "2",
-            "title": "South Campus"
-          }
-        ],
-        "section": "Areas"
-      }
-    ]
-  },
-  {
-    "in": "1",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "list",
         "text": "Shops in North Campus",
         "button": "Shops",
         "rows": [
@@ -72,6 +50,32 @@
           }
         ],
         "section": "Shops"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Alpha Cafe: pick a category",
+        "button": "Categories",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Beverages"
+          },
+          {
+            "id": "2",
+            "title": "Snacks"
+          },
+          {
+            "id": "3",
+            "title": "Empty Cat"
+          }
+        ],
+        "section": "Categories"
       }
     ]
   }

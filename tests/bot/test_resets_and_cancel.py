@@ -19,10 +19,11 @@ from tests.bot.harness import PHONE
 
 WELCOME_START = "What would you like to do?"
 BLOCKS = "Shops in North Campus"
+ALPHA_CATEGORIES = "Alpha Cafe: pick a category"
 
 
 async def test_hi_mid_flow_clears_selection_and_cart(bot, campus):
-    await bot.say("hi", "browse", "1", "1", "2", "1 x2")
+    await bot.say("hi", "browse", "1", "2", "1 x2")
     assert (await bot.state()).cart_json["items"]
 
     await bot.say("Menu")
@@ -50,9 +51,9 @@ async def test_state_inside_staleness_window_continues(bot, campus):
     await bot.set_state_age(minutes=14)
     await bot.say("1")
 
-    assert bot.last_text() == BLOCKS
+    assert bot.last_text() == ALPHA_CATEGORIES
     state = await bot.state()
-    assert state.current_step == "awaiting_shop"
+    assert state.current_step == "awaiting_category"
     assert state.updated_at.replace(tzinfo=dt.timezone.utc) == bot.now.astimezone(dt.timezone.utc)
     bot.check_snapshot()
 
@@ -67,7 +68,7 @@ async def test_invalid_input_keeps_the_session_alive(bot, campus):
     assert state.updated_at.replace(tzinfo=dt.timezone.utc) == bot.now.astimezone(dt.timezone.utc)
     bot.set_now(bot.now + dt.timedelta(minutes=14))
     out = await bot.say("1")               # 28 min after "hi", 14 after the last message: still going
-    assert out[0]["text"] == BLOCKS
+    assert out[0]["text"] == ALPHA_CATEGORIES
     bot.check_snapshot()
 
 
@@ -121,7 +122,7 @@ async def test_cancel_without_active_order(bot, campus):
 
 
 async def test_cancel_an_unpaid_order(bot, campus):
-    await bot.say("hi", "browse", "1", "1", "2", "1", "done")
+    await bot.say("hi", "browse", "1", "2", "1", "done")
     await bot.tap("when_asap")
     out = await bot.say("Cancel Order")
 
@@ -135,7 +136,7 @@ async def test_cancel_an_unpaid_order(bot, campus):
 
 
 async def test_cancel_a_request_while_waiting(bot, campus):
-    await bot.say("hi", "browse", "1", "2", "1", "1", "3", "done")    # Beta Pizza: every order is a request
+    await bot.say("hi", "browse", "2", "1", "1", "3", "done")    # Beta Pizza: every order is a request
     await bot.tap("when_asap")
     out = await bot.say("cancel")
 
@@ -145,7 +146,7 @@ async def test_cancel_a_request_while_waiting(bot, campus):
 
 
 async def test_cancel_after_preparation_started_is_refused(bot, campus):
-    await bot.say("hi", "browse", "1", "1", "2", "1", "done")
+    await bot.say("hi", "browse", "1", "2", "1", "done")
     await bot.tap("when_asap")
     order = await bot.last_order()
     await bot.pay(order)

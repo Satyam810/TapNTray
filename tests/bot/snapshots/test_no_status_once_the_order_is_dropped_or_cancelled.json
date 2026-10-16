@@ -25,28 +25,6 @@
       {
         "to": "919876500001",
         "kind": "list",
-        "text": "Pick your area.",
-        "button": "Areas",
-        "rows": [
-          {
-            "id": "1",
-            "title": "North Campus"
-          },
-          {
-            "id": "2",
-            "title": "South Campus"
-          }
-        ],
-        "section": "Areas"
-      }
-    ]
-  },
-  {
-    "in": "1",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "list",
         "text": "Shops in North Campus",
         "button": "Shops",
         "rows": [
@@ -268,28 +246,6 @@
       {
         "to": "919876500001",
         "kind": "list",
-        "text": "Pick your area.",
-        "button": "Areas",
-        "rows": [
-          {
-            "id": "1",
-            "title": "North Campus"
-          },
-          {
-            "id": "2",
-            "title": "South Campus"
-          }
-        ],
-        "section": "Areas"
-      }
-    ]
-  },
-  {
-    "in": "1",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "list",
         "text": "Shops in North Campus",
         "button": "Shops",
         "rows": [
@@ -452,6 +408,26 @@
         "to": "919876500001",
         "kind": "text",
         "text": "Order #2 accepted · Pickup 10:15–10:30 AM\nPay ₹23.56 within 2 min: https://rzp.io/i/fake2"
+      }
+    ]
+  },
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "What would you like to do?",
+        "buttons": [
+          {
+            "id": "browse",
+            "title": "Browse"
+          },
+          {
+            "id": "search",
+            "title": "Search"
+          }
+        ]
       }
     ]
   },

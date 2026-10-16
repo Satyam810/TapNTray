@@ -55,7 +55,7 @@
       {
         "to": "919876500001",
         "kind": "text",
-        "text": "Type at least 2 letters to search."
+        "text": "Type a word of at least 3 letters to search."
       }
     ]
   },
@@ -84,19 +84,31 @@
       {
         "to": "919876500001",
         "kind": "list",
-        "text": "Pick your area.",
-        "button": "Areas",
+        "text": "Shops in North Campus",
+        "button": "Shops",
         "rows": [
           {
             "id": "1",
-            "title": "North Campus"
+            "title": "Alpha Cafe",
+            "description": "Open"
           },
           {
             "id": "2",
-            "title": "South Campus"
+            "title": "Beta Pizza",
+            "description": "Open"
+          },
+          {
+            "id": "3",
+            "title": "Closed Corner",
+            "description": "Closed"
+          },
+          {
+            "id": "4",
+            "title": "Gamma Grill",
+            "description": "Closed"
           }
         ],
-        "section": "Areas"
+        "section": "Shops"
       }
     ]
   }

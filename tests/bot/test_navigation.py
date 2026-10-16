@@ -9,7 +9,8 @@ at the bottom marked "Closed", 9 a page plus "More shops". Shops with nothing to
 Replaced tests:
 - test_hi_shows_welcome_with_the_area_list -> test_hi_shows_the_main_menu
 - test_hi_with_no_active_areas_sends_notice_and_keeps_no_state -> test_browse_with_no_active_areas_says_so
-- test_area_and_sub_area_selection_with_invalid_and_empty_choices -> test_browse_area_then_shops_of_every_block
+- test_area_and_sub_area_selection_with_invalid_and_empty_choices -> test_two_areas_with_shops_ask_for_the_area
+  (with one area that has shops, Browse goes straight to them: test_one_area_with_shops_skips_the_area_list)
 - test_shop_without_categories_and_then_category_list -> test_shop_with_nothing_to_sell_is_not_listed
 
 The pick lists are WhatsApp lists whose row ids are the 1-based position, so tapping a row and
@@ -20,7 +21,7 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
-from app.models import Category, MenuItem, Shop, ShopOpeningHours
+from app.models import Category, MenuItem, Shop, ShopOpeningHours, SubArea
 from tests.bot import campus as c
 from tests.bot.harness import PHONE
 
@@ -75,26 +76,41 @@ async def test_delivery_status_callbacks_send_nothing(bot, campus):
     bot.check_snapshot()
 
 
-async def test_browse_area_then_shops_of_every_block(bot, campus):
+async def test_one_area_with_shops_skips_the_area_list(bot, campus):
+    """South Campus has no shops, so North Campus is the only choice: straight to its shops."""
+    await bot.say("hi")
+    out = await bot.tap("browse")
+
+    assert out[0]["text"] == "Shops in North Campus"
+    assert out[0]["rows"] == SHOP_ROWS   # Block A and Block B together
+    state = await bot.state()
+    assert (state.current_step, state.selected_area_id) == ("awaiting_shop", c.NORTH)
+    bot.check_snapshot()
+
+
+async def test_two_areas_with_shops_ask_for_the_area(bot, campus):
+    south_block, shop_id, cat_id = c.uid(0xF001), c.uid(0xF002), c.uid(0xF003)
+    await bot.add(SubArea(id=south_block, area_id=c.SOUTH, name="Hostel Row"))
+    await bot.add(Shop(id=shop_id, sub_area_id=south_block, name="South Mess"))
+    await bot.add(Category(id=cat_id, shop_id=shop_id, name="Meals", display_order=0))
+    await bot.add(MenuItem(id=c.uid(0xF004), shop_id=shop_id, category_id=cat_id, name="Thali",
+                           current_price=Decimal("60.00")))
+
     await bot.say("hi")
     await bot.tap("browse")
     assert bot.outbox[-1] == {"to": PHONE, "kind": "list", "text": WELCOME, "button": "Areas", "rows": AREA_ROWS,
                               "section": "Areas"}
     assert await bot.say("9") == [UNKNOWN]     # out of range
     assert await bot.say("abc") == [UNKNOWN]   # not a number
-    await bot.say("2")   # South Campus has no shops
-    assert bot.last_text() == "No shops in South Campus are taking orders. Pick another area."
-    assert (await bot.state()).current_step == "awaiting_area"
-
-    await bot.say("1. North")  # leading number is enough
-    assert bot.last_text() == "Shops in North Campus"
-    assert bot.outbox[-1]["rows"] == SHOP_ROWS   # Block A and Block B together
+    await bot.say("2. South")  # leading number is enough
+    assert bot.last_text() == "Shops in South Campus"
+    assert bot.outbox[-1]["rows"] == [{"id": "1", "title": "South Mess", "description": "Closed"}]   # no hours
     assert (await bot.state()).current_step == "awaiting_shop"
     bot.check_snapshot()
 
 
 async def test_closed_shop_is_shown_closed_and_cannot_be_ordered_from(bot, campus):
-    await bot.say("hi", "browse", "1")
+    await bot.say("hi", "browse")
     assert await bot.say("0") == [UNKNOWN]   # zero is not a valid index
     await bot.say("3")   # Closed Corner: online orders closed
 
@@ -107,7 +123,7 @@ async def test_closed_shop_is_shown_closed_and_cannot_be_ordered_from(bot, campu
 
 
 async def test_shop_with_nothing_to_sell_is_not_listed(bot, campus):
-    await bot.say("hi", "browse", "1")
+    await bot.say("hi", "browse")
     assert "Delta Empty" not in [r["title"] for r in bot.outbox[-1]["rows"]]   # no categories, no items
 
     await bot.say("1")
@@ -125,7 +141,7 @@ async def test_out_of_stock_only_shop_is_not_listed(bot, campus):
         item = await s.get(MenuItem, c.SAMOSA)
         item.out_of_stock_manual = True
         await s.commit()
-    await bot.say("hi", "browse", "1")
+    await bot.say("hi", "browse")
 
     assert [r["title"] for r in bot.outbox[-1]["rows"]] == ["Alpha Cafe", "Beta Pizza", "Gamma Grill"]
     bot.check_snapshot()
@@ -145,7 +161,7 @@ async def add_open_shops(bot, n: int) -> None:
 
 async def test_more_than_ten_shops_page_with_more_shops(bot, campus):
     await add_open_shops(bot, 9)   # 11 open + 2 closed = 13 shops
-    await bot.say("hi", "browse", "1")
+    await bot.say("hi", "browse")
     page1 = bot.outbox[-1]["rows"]
     assert len(page1) == 10 and page1[-1] == {"id": "next", "title": "More shops"}
     assert [r["description"] for r in page1[:9]] == ["Open"] * 9
@@ -186,7 +202,7 @@ def test_shop_pages_are_nine_plus_more_or_ten_when_they_fit():
 
 async def test_shop_with_no_pickup_times_left_today(bot, campus):
     bot.set_now(bot.now.replace(hour=16, minute=55))
-    await bot.say("hi", "browse", "1", "1")
+    await bot.say("hi", "browse", "1")
 
     assert bot.last_text() == "Alpha Cafe has no pickup times left today."
     assert (await bot.state()).current_step == "awaiting_shop"
@@ -195,14 +211,14 @@ async def test_shop_with_no_pickup_times_left_today(bot, campus):
 
 async def test_before_online_ordering_opens(bot, campus):
     bot.set_now(bot.now.replace(hour=5, minute=30))
-    await bot.say("hi", "browse", "1", "1")
+    await bot.say("hi", "browse", "1")
 
     assert bot.last_text() == "Alpha Cafe is closed. Opens 6:00 AM."
     bot.check_snapshot()
 
 
 async def test_category_selection_invalid_and_empty_then_menu(bot, campus):
-    await bot.say("hi", "browse", "1", "1")
+    await bot.say("hi", "browse", "1")
     assert await bot.say("7") == [UNKNOWN]
     await bot.say("3")
     assert bot.last_text() == "Nothing in Empty Cat right now. Pick another category."

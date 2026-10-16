@@ -25,28 +25,6 @@
       {
         "to": "919876500001",
         "kind": "list",
-        "text": "Pick your area.",
-        "button": "Areas",
-        "rows": [
-          {
-            "id": "1",
-            "title": "North Campus"
-          },
-          {
-            "id": "2",
-            "title": "South Campus"
-          }
-        ],
-        "section": "Areas"
-      }
-    ]
-  },
-  {
-    "in": "1",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "list",
         "text": "Shops in North Campus",
         "button": "Shops",
         "rows": [
@@ -241,12 +219,12 @@
     ]
   },
   {
-    "in": "thanks",
+    "in": "where is my order",
     "out": [
       {
         "to": "919876500001",
         "kind": "buttons",
-        "text": "Already paid ✓ Order #1 · 10:15 AM\nWhat would you like to do?",
+        "text": "Order #1 · Confirmed for 10:15 AM\nWhat would you like to do?",
         "buttons": [
           {
             "id": "browse",

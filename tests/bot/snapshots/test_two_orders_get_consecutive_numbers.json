@@ -25,28 +25,6 @@
       {
         "to": "919876500001",
         "kind": "list",
-        "text": "Pick your area.",
-        "button": "Areas",
-        "rows": [
-          {
-            "id": "1",
-            "title": "North Campus"
-          },
-          {
-            "id": "2",
-            "title": "South Campus"
-          }
-        ],
-        "section": "Areas"
-      }
-    ]
-  },
-  {
-    "in": "1",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "list",
         "text": "Shops in North Campus",
         "button": "Shops",
         "rows": [
@@ -218,7 +196,7 @@
       {
         "to": "919876500001",
         "kind": "buttons",
-        "text": "Order #1 accepted · Pay by 10:02 AM with the link above.\nWhat would you like to do?",
+        "text": "Order #1 · Pay ₹23.56 within 2 min: https://rzp.io/i/fake1\nWhat would you like to do?",
         "buttons": [
           {
             "id": "browse",
@@ -234,28 +212,6 @@
   },
   {
     "in": "browse",
-    "out": [
-      {
-        "to": "919876500001",
-        "kind": "list",
-        "text": "Pick your area.",
-        "button": "Areas",
-        "rows": [
-          {
-            "id": "1",
-            "title": "North Campus"
-          },
-          {
-            "id": "2",
-            "title": "South Campus"
-          }
-        ],
-        "section": "Areas"
-      }
-    ]
-  },
-  {
-    "in": "1",
     "out": [
       {
         "to": "919876500001",

@@ -5,6 +5,7 @@ Every message id is claimed in the database first; a repeat delivery does nothin
 app/bot/dedup.py). Then, in order:
   1. greeting ("hi", "menu", ...)          -> restart at the main menu (Browse / Search / Reorder)
   2. cancel keyword                        -> cancel the latest active order
+  2b. acknowledgement ("ok", "thanks")     -> no reply at all (app/bot/smalltalk.py)
   3. no state, or a finished conversation  -> restart
   4. state older than the staleness window -> restart
   5. otherwise the handler for state.current_step (unknown or retired steps restart, bug #12)
@@ -27,7 +28,8 @@ from app.bot.handlers import (
     area, cancel, cart_edit, category, main_menu, menu, pickup, reorder, search, shop, slot_choice, topping, variant,
     vendor_wait,
 )
-from app.bot.parsing import CANCEL_COMMANDS, GREETINGS, parse_whatsapp_payload
+from app.bot.parsing import CANCEL_COMMANDS, parse_whatsapp_payload
+from app.bot.smalltalk import is_ack, is_greeting
 from app.bot.state import is_stale, load_state, start_welcome
 from app.core.database import AsyncSessionLocal
 from app.core.logging_utils import mask_phone
@@ -61,12 +63,32 @@ STEP_HANDLERS: dict[str, Handler] = {
 }
 
 
+# Steps where "done" is the checkout word, not an acknowledgement
+CHECKOUT_STEPS = frozenset({
+    "awaiting_category", "awaiting_menu_selection", "awaiting_cart_edit", "awaiting_cart_line",
+    "awaiting_pickup_choice", "awaiting_slot_choice",
+})
+
+
+def is_silent_ack(turn: Turn) -> bool:
+    """"ok", "thanks", 👍 ...: no reply (app/bot/smalltalk.py)."""
+    if not is_ack(turn.message_text):
+        return False
+    state = turn.state
+    checking_out = (turn.clean_text == messages.CHECKOUT_ID and state is not None and not is_stale(state)
+                    and state.current_step in CHECKOUT_STEPS)
+    return not checking_out
+
+
 async def route(turn: Turn) -> Reply:
-    if turn.clean_text in GREETINGS:
+    if is_greeting(turn.message_text):
         return await start_welcome(turn.db, turn.phone_number)
 
     if turn.clean_text in CANCEL_COMMANDS:
         return await cancel.handle(turn)
+
+    if is_silent_ack(turn):
+        return Reply()
 
     state = turn.state
     if not state or state.current_step == "completed" or is_stale(state):

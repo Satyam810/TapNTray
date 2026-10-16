@@ -6,8 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot import messages
-from app.bot.catalog import list_areas
 from app.bot.context import Reply, buttons, list_message, update_state, with_menu
+from app.bot.handlers.shop import browsable_areas, shop_list
 from app.bot.history import has_paid_orders, status_notice
 from app.core.config import settings
 from app.models import ConversationState
@@ -77,12 +77,18 @@ async def start_welcome(db: AsyncSession, phone_number: str) -> Reply:
 
 
 async def start_browse(db: AsyncSession, phone_number: str, state: ConversationState | None) -> Reply:
-    """Browse: the area list."""
-    areas = await list_areas(db)
+    """Browse: the area list, or straight to the shops when only one area has any."""
+    areas = await browsable_areas(db)
     if not areas:
         return with_menu(messages.NO_ACTIVE_AREAS)
     if state is None:
         state = await reset_state(db, phone_number, "awaiting_area")
-    update_state(state, current_step="awaiting_area", cart_json={**(state.cart_json or {}), "pick_page": 0})
-    return list_message(messages.AREA_BODY, messages.AREA_BUTTON, messages.picker_rows([a.name for a in areas], 0),
-                        commit=True, section_title=messages.AREA_SECTION)
+    cart = {**(state.cart_json or {}), "pick_page": 0}
+    if len(areas) == 1:
+        area, shops, open_ids = areas[0]
+        update_state(state, current_step="awaiting_shop", selected_area_id=area.id, cart_json=cart)
+        return shop_list(area.name, shops, open_ids, commit=True)
+    update_state(state, current_step="awaiting_area", cart_json=cart)
+    return list_message(messages.AREA_BODY, messages.AREA_BUTTON,
+                        messages.picker_rows([a.name for a, _, _ in areas], 0), commit=True,
+                        section_title=messages.AREA_SECTION)

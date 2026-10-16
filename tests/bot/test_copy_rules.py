@@ -45,10 +45,9 @@ def item(name="Masala Dosa With Extra Chutney Long", variant="Large Family Size"
 SAMPLES = {
     "main_menu": ("Order #12 is ready at Alpha Cafe. Pick up by 1:50 PM.",),
     "status_waiting": (12, "Alpha Cafe"),
-    "status_awaiting_payment": (12, "10:17 AM"),
-    "status_preparing": (12, "1:15 PM"),
-    "status_ready": (12, "Alpha Cafe", "1:50 PM"),
-    "area_has_no_shops": ("North Campus",),
+    "status_pay": (12, Decimal("120"), 2, "https://rzp.io/i/x"),
+    "status_confirmed": (12, "1:15 PM"),
+    "status_ready": (12, "https://tapntray.onrender.com/orders/receipt/x"),
     "shop_list": ("North Campus",),
     "shop_closed": ("Alpha Cafe", "6:00 AM"),
     "shop_no_times_left": ("Alpha Cafe",),

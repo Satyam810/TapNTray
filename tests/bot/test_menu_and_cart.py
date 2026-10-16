@@ -27,15 +27,15 @@ UNKNOWN = "Didn't get that. Tap an option below."
 
 
 async def open_snacks(bot):
-    await bot.say("hi", "browse", "1", "1", "2")
+    await bot.say("hi", "browse", "1", "2")
 
 
 async def open_beverages(bot):
-    await bot.say("hi", "browse", "1", "1", "1")
+    await bot.say("hi", "browse", "1", "1")
 
 
 async def open_pizza(bot):
-    await bot.say("hi", "browse", "1", "2", "1")
+    await bot.say("hi", "browse", "2", "1")
 
 
 def row_ids(bot) -> list[str]:
