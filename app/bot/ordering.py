@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.bot import messages
 from app.bot.context import Reply, Turn, buttons, list_message, text, update_state, with_menu
 from app.core.config import settings
+from app.menu.stock import is_sellable
 from app.models import ConversationState, MenuItem, OrderStatus, Shop
 from app.orders.payment_links import PaymentLinkNotAllowed, issue_payment_link
 from app.orders.transitions import transition_order
@@ -90,7 +91,7 @@ async def priced_lines(db: AsyncSession, state: ConversationState) -> tuple[list
     """The cart at today's menu prices; None if an item is gone or no longer sold."""
     cart = cart_of(state)
     items = {i.id: i for i in (await db.execute(select(MenuItem).where(MenuItem.id.in_(list(cart))))).scalars()}
-    if len(items) != len(cart) or any(not i.is_active for i in items.values()):
+    if len(items) != len(cart) or any(not is_sellable(i) for i in items.values()):
         return None
     lines, total = [], Decimal("0.00")
     for item_id, qty in cart.items():

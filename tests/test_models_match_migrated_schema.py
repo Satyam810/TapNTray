@@ -1,7 +1,7 @@
 """
 The models' unique constraints and indexes must equal what the database has after the
-migrations: the captured production schema (tests/prod_baseline_schema.py) with 0002's
-and 0005's index and unique-constraint changes applied (0003 and 0004 add none).
+migrations: the captured production schema (tests/prod_baseline_schema.py) with 0002's,
+0005's and 0006's index and unique-constraint changes applied (0003 and 0004 add none).
 
 This is the offline counterpart of `alembic check` for these objects. Example it catches:
 `unique=True, index=True` on a column makes SQLAlchemy declare ONE unique index, while
@@ -19,6 +19,7 @@ from tests import prod_baseline_schema as prod
 VERSIONS = pathlib.Path(__file__).resolve().parent.parent / "alembic" / "versions"
 RECONCILE = VERSIONS / "0002_reconcile.py"
 PICKUP_SLOTS = VERSIONS / "0005_pickup_slots_v2.py"
+VENDOR_DASHBOARD = VERSIONS / "0006_vendor_dashboard.py"
 
 # Tables that exist in the database but have no model
 NON_MODEL_TABLES = {"alembic_version"}
@@ -39,6 +40,7 @@ def reconcile():
 
 
 PICKUP = _load(PICKUP_SLOTS, "pickup_slots_0005_for_models")
+DASHBOARD = _load(VENDOR_DASHBOARD, "vendor_dashboard_0006_for_models")
 
 
 def _elements(index) -> tuple:
@@ -87,6 +89,8 @@ def expected_indexes(reconcile) -> dict:
         expected[name] = (table, False, tuple(columns))
     for name, table, columns, _where in PICKUP.NEW_UNIQUE_INDEXES:
         expected[name] = (table, True, tuple(columns))
+    for name, table, columns in DASHBOARD.NEW_INDEXES:
+        expected[name] = (table, False, tuple(columns))
     return expected
 
 
