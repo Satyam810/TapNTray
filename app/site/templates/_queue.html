@@ -1,0 +1,45 @@
+{# The lunch-hour queue. Scrolling dissolves the line from the counter end (static/site/js/scroll.js). #}
+{% set people = [(70, 1.0, 'b'), (122, 0.94, 'a'), (170, 1.04, 'c'), (220, 0.97, 'a'), (266, 1.02, 'b'), (314, 0.95, 'c'), (360, 1.0, 'a'), (406, 0.98, 'b')] %}
+<svg class="queue-svg" viewBox="0 0 600 330" role="img" aria-labelledby="queue-svg-t">
+  <title id="queue-svg-t">A long line of students at a canteen counter. As you scroll, the line disappears and one student with a token walks up.</title>
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter>
+  </defs>
+  <g class="q-floor" filter="url(#rough)">
+    <path d="M10 292c120-3 260 3 400-1s130 2 180-1" />
+    <path class="q-tile" d="M40 312l16-8M120 314l16-8M200 313l16-8M280 314l16-8M360 313l16-8M440 314l16-8" />
+  </g>
+  <g class="q-counter" filter="url(#rough)">
+    <path class="q-counter-top" d="M452 196h138v8H452z"/>
+    <path class="q-counter-body" d="M458 204h126v88H458z"/>
+    <path class="q-counter-line" d="M470 226h102M470 248h102M470 270h102"/>
+    <g class="q-board">
+      <path d="M470 60h106v62H470z"/>
+      <path class="q-board-hang" d="M484 60V36M562 60V36"/>
+    </g>
+    <path class="q-bell" d="M548 196a12 12 0 0 1 24 0zM560 182v-3"/>
+    <path class="q-tray" d="M466 196l6-8h44l6 8"/>
+  </g>
+  <text class="q-board-label" x="523" y="80" text-anchor="middle">Now serving</text>
+  <text class="q-board-no" x="523" y="110" text-anchor="middle">#004</text>
+  {% for x, s, kind in people %}
+  <g transform="translate({{ x }} 292) scale({{ s }})">
+    <g class="qp qp-{{ loop.index }}" filter="url(#rough)">
+      {% if kind == 'a' %}<path class="qp-bag" d="M-22-88h10v44h-12z"/>{% endif %}
+      <path class="qp-body" d="M-15-2C-18-40-17-72-11-92c4-5 18-5 22 0 6 20 7 52 4 90z"/>
+      <circle class="qp-head" cx="0" cy="-106" r="11"/>
+      {% if kind == 'c' %}<path class="qp-hair" d="M-11-108c2-9 18-11 22-1"/>{% endif %}
+      {% if kind == 'b' %}<path class="qp-phone" d="M10-70h7v12h-7z"/>{% endif %}
+      <path class="qp-legs" d="M-6-2v3M6-2v3"/>
+    </g>
+  </g>
+  {% endfor %}
+  <g class="q-you-wrap" transform="translate(28 292)">
+    <g class="qp-you" filter="url(#rough)">
+      <path class="qp-body" d="M-15-2C-18-40-17-72-11-92c4-5 18-5 22 0 6 20 7 52 4 90z"/>
+      <circle class="qp-head" cx="0" cy="-106" r="11"/>
+      <path class="qp-token" d="M12-74h16v22H12z"/>
+      <path class="qp-token-line" d="M15-68h10M15-63h10M15-58h6"/>
+    </g>
+  </g>
+</svg>

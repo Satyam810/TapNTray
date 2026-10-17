@@ -1,6 +1,7 @@
 """Public website and legal pages (app/site/): render, strict CSP, lead form, refund numbers, SEO files."""
 import html
 import re
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import func, select
@@ -30,18 +31,32 @@ async def lead_count(db) -> int:
     return await db.scalar(select(func.count(VendorLead.id)))
 
 
+SCRIPT = re.compile(r"<script\b([^>]*)>(.*?)</script>", re.S)
+
+
 @pytest.mark.parametrize("path", ["/", *LEGAL])
-async def test_pages_render_with_strict_csp_and_no_scripts(client, path):
+async def test_pages_render_with_strict_csp_and_only_own_script_files(client, path):
     resp = await client.get(path)
 
     assert resp.status_code == 200
     assert "text/html" in resp.headers["content-type"]
     csp = resp.headers["content-security-policy"]
-    assert "script-src 'none'" in csp and "unsafe-inline" not in csp and "frame-ancestors 'none'" in csp
-    assert "<script" not in resp.text and " style=" not in resp.text
+    assert "script-src 'self';" in csp and "unsafe-inline" not in csp and "unsafe-eval" not in csp
+    assert "frame-ancestors 'none'" in csp and "http" not in csp          # no third-party hosts
+    scripts = SCRIPT.findall(resp.text)
+    for attrs, body in scripts:                       # only same-origin files, never inline code
+        assert re.search(r'src="/site/js/[a-z]+\.js\?v=\d+"', attrs) and not body.strip()
+    assert bool(scripts) == (path == "/")             # legal pages run no JavaScript at all
+    assert " style=" not in resp.text and " on" + "click=" not in resp.text
     assert '<meta name="description"' in resp.text and 'property="og:image"' in resp.text
     for link in ("/terms", "/refunds", "/privacy", "/contact", "/contact#grievance"):
         assert f'href="{link}"' in resp.text
+
+
+async def test_site_scripts_and_fonts_are_served(client):
+    for path in ("/site/js/boot.js", "/site/js/home.js", "/site/js/scroll.js", "/site/fonts/display-800.woff2",
+                 "/site/fonts/LICENSE.txt"):
+        assert (await client.get(path)).status_code == 200, path
 
 
 @pytest.mark.parametrize("path", LEGAL)
@@ -84,15 +99,55 @@ async def test_refund_policy_numbers_follow_settings(client, monkeypatch):
 
 
 async def test_home_shows_real_bot_messages_and_whatsapp_link(client):
+    from app.services.payment import calculate_checkout_amount
     page = text_of((await client.get("/")).text)
 
-    assert "Order from campus food shops on WhatsApp. Pick a pickup time. Skip the queue." in page
+    total = messages.format_inr(calculate_checkout_amount(Decimal("135")))   # 2× Masala Dosa ₹60 + Chai ₹15
+    assert "No queue. Just your token." in page
     assert messages.MAIN_MENU_BODY in page
-    assert "⏰ Pick a time" in page
-    assert "Pay ₹123 within 2 min" in page
+    assert "⏰ Pick a time" in page and "⚡ ASAP · 1:15 PM" in page
+    assert f"Pay {total} within 2 min" in page
+    assert "Paid ✓ Order #12 confirmed for 1:15 PM." in page
+    assert f"Total {total}" in page                   # the token slip next to the phone
     resp = await client.get("/")
     assert 'href="https://wa.me/919999900002?text=hi"' in resp.text
     assert '<svg class="qr"' in resp.text
+
+
+async def test_faq_numbers_follow_settings(client, monkeypatch):
+    page = text_of((await client.get("/")).text)
+    assert "The fee is Razorpay's 2.36% cut." in page
+    assert f"in {settings.REFUND_DAYS_MIN}–{settings.REFUND_DAYS_MAX} working days" in page
+    assert "Not paid within 2 minutes" in page and "within 20 minutes after your slot ends" in page
+
+    monkeypatch.setattr(settings, "PLATFORM_FEE_FLAT", Decimal("2"))
+    monkeypatch.setattr(settings, "PICKUP_GRACE_MINUTES", 25)
+    changed = text_of((await client.get("/")).text)
+    assert "Razorpay's 2.36% cut plus ₹2 for Tap N Tray" in changed
+    assert "within 25 minutes after your slot ends" in changed
+
+
+def test_map_pins_follow_areas_and_open_shops():
+    from app.site.campus import PINS, SPARE, map_pins
+
+    areas = [
+        {"name": "CSE Block", "shops": [{"open": True, "opens": None}, {"open": False, "opens": "Opens 8:00 AM"}]},
+        {"name": "Girls Hostel ", "shops": [{"open": False, "opens": "Opens Mon 8:00 AM"}]},
+        {"name": "New Block", "shops": [{"open": False, "opens": None}]},
+    ]
+    pins = map_pins(areas)
+
+    assert [(p["x"], p["y"]) for p in pins] == [PINS["CSE Block"], PINS["Girls Hostel"], SPARE[0]]
+    assert (pins[0]["open"], pins[0]["total"]) == (1, 2)
+    assert pins[1]["opens"] == "Opens Mon 8:00 AM" and pins[2]["opens"] is None
+
+
+async def test_map_and_shop_list_escape_names(client, factory):
+    await factory.shop("<b>Evil</b> Cafe")
+
+    resp = await client.get("/")
+
+    assert "<b>Evil</b>" not in resp.text and "&lt;b&gt;Evil&lt;/b&gt; Cafe" in resp.text
 
 
 async def test_home_lists_onboarded_shops_with_hours_and_when_closed_ones_open(client, factory):
