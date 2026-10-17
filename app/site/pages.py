@@ -1,7 +1,9 @@
 """
 Public website: home, legal pages, vendor lead form, robots.txt, sitemap.xml.
 
-- Server-rendered with Jinja2 (autoescape on); no JavaScript, so the CSP allows no scripts at all.
+- Server-rendered with Jinja2 (autoescape on). The home page adds motion with small same-origin scripts
+  (static/site/js/); everything is readable and works without them. The CSP allows only those files:
+  no inline scripts, no inline styles, no third-party hosts.
 - The lead form is a plain HTML POST (urlencoded, read here without a multipart parser). Spam:
   a hidden "website" field (filled = a bot: answered like success, nothing stored) and a limit of
   LEAD_RATE_LIMIT_PER_HOUR per IP in the database (app/core/rate_limiter.py).
@@ -25,7 +27,8 @@ from app.core.logging_utils import mask_phone
 from app.core.rate_limiter import enforce_and_record_login_attempt
 from app.models import VendorLead
 from app.site import mock
-from app.site.content import page_context, qr_svg, whatsapp_link
+from app.site.campus import map_pins
+from app.site.content import faq, page_context, qr_svg, whatsapp_link
 from app.site.shops import shops_by_area
 
 logger = logging.getLogger("app.site")
@@ -34,8 +37,8 @@ router = APIRouter(include_in_schema=False)
 templates = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"),
                         autoescape=select_autoescape(["html", "xml"]), trim_blocks=True, lstrip_blocks=True)
 
-# No scripts, no inline styles, no frames; forms post only to this site
-SITE_CSP = ("default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; "
+# Only this site's own script files, no inline scripts or styles, no frames; forms post only to this site
+SITE_CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; "
             "connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
 LEGAL_PAGES = {"terms": "Terms of use", "refunds": "Refund and cancellation policy", "privacy": "Privacy policy",
                "contact": "Contact and grievance officer"}
@@ -51,9 +54,10 @@ def render(name: str, status_code: int = 200, **ctx) -> HTMLResponse:
 async def _home(db: AsyncSession, *, status_code: int = 200, form: dict | None = None, errors: dict | None = None,
                 sent: bool = False) -> HTMLResponse:
     link = whatsapp_link()
-    return render("home.html", status_code=status_code, page="home", steps=mock.steps(),
-                  areas=await shops_by_area(db), qr=Markup(qr_svg(link)) if link else None,
-                  form=form or {}, errors=errors or {}, sent=sent)
+    areas = await shops_by_area(db)
+    return render("home.html", status_code=status_code, page="home", steps=mock.steps(), chat=mock.conversation(),
+                  receipt=mock.receipt(), areas=areas, pins=map_pins(areas), faq=faq(),
+                  qr=Markup(qr_svg(link)) if link else None, form=form or {}, errors=errors or {}, sent=sent)
 
 
 @router.get("/", response_class=HTMLResponse)
