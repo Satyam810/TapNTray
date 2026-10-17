@@ -1,0 +1,164 @@
+[
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "What would you like to do?",
+        "buttons": [
+          {
+            "id": "browse",
+            "title": "Browse"
+          },
+          {
+            "id": "search",
+            "title": "Search"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "browse",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Shops in North Campus",
+        "button": "Shops",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Alpha Cafe",
+            "description": "Open"
+          },
+          {
+            "id": "2",
+            "title": "Beta Pizza",
+            "description": "Open"
+          },
+          {
+            "id": "3",
+            "title": "Closed Corner",
+            "description": "Closed"
+          },
+          {
+            "id": "4",
+            "title": "Gamma Grill",
+            "description": "Closed"
+          }
+        ],
+        "section": "Shops"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Alpha Cafe: pick a category",
+        "button": "Categories",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Beverages"
+          },
+          {
+            "id": "2",
+            "title": "Snacks"
+          },
+          {
+            "id": "3",
+            "title": "Empty Cat"
+          }
+        ],
+        "section": "Categories"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Beverages\nTap an item. Type 1 x2 for two.",
+        "button": "See items",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Coffee",
+            "description": "4 sizes · ₹20–₹35"
+          },
+          {
+            "id": "2",
+            "title": "Tea",
+            "description": "₹15"
+          }
+        ],
+        "section": "Beverages"
+      }
+    ]
+  },
+  {
+    "in": "1 x2",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Coffee: pick a size",
+        "button": "See sizes",
+        "rows": [
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000501",
+            "title": "Small",
+            "description": "₹20"
+          },
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000502",
+            "title": "Medium",
+            "description": "₹25"
+          },
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000503",
+            "title": "Large",
+            "description": "₹30"
+          },
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000504",
+            "title": "Extra Large Mug",
+            "description": "₹35"
+          }
+        ],
+        "section": "Sizes"
+      }
+    ]
+  },
+  {
+    "in": "[list] var_aaaaaaaa-0000-4000-8000-000000000504",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "Added 2× Coffee (Extra Large Mug) ₹70\nCart: 2 items",
+        "buttons": [
+          {
+            "id": "done",
+            "title": "Checkout"
+          },
+          {
+            "id": "add_more",
+            "title": "Add more"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
+          }
+        ]
+      }
+    ]
+  }
+]

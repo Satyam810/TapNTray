@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block description %}{{ title }} for Tap N Tray, campus food pre-ordering on WhatsApp.{% endblock %}
+{% block main %}
+<article class="wrap legal">
+  {% if legal_draft %}
+  <p class="draft" role="note"><strong>Draft — under legal review.</strong> This page may change before it is final.</p>
+  {% endif %}
+  <h1>{{ title }}</h1>
+  <p class="updated">Last updated {{ last_updated }}</p>
+{% block legal %}{% endblock %}
+</article>
+{% endblock %}

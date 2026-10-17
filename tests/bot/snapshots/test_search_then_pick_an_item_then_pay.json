@@ -1,0 +1,153 @@
+[
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "What would you like to do?",
+        "buttons": [
+          {
+            "id": "browse",
+            "title": "Browse"
+          },
+          {
+            "id": "search",
+            "title": "Search"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "[button] search",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Type a dish or shop name, e.g. dosa."
+      }
+    ]
+  },
+  {
+    "in": "coffee",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Results for \"coffee\"\nTap one to order.",
+        "button": "Results",
+        "rows": [
+          {
+            "id": "i_aaaaaaaa-0000-4000-8000-000000000501",
+            "title": "Coffee",
+            "description": "Alpha Cafe · 4 sizes · ₹20–₹35"
+          }
+        ],
+        "section": "Results"
+      }
+    ]
+  },
+  {
+    "in": "[list] i_aaaaaaaa-0000-4000-8000-000000000501",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Coffee: pick a size",
+        "button": "See sizes",
+        "rows": [
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000501",
+            "title": "Small",
+            "description": "₹20"
+          },
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000502",
+            "title": "Medium",
+            "description": "₹25"
+          },
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000503",
+            "title": "Large",
+            "description": "₹30"
+          },
+          {
+            "id": "var_aaaaaaaa-0000-4000-8000-000000000504",
+            "title": "Extra Large Mug",
+            "description": "₹35"
+          }
+        ],
+        "section": "Sizes"
+      }
+    ]
+  },
+  {
+    "in": "[list] var_aaaaaaaa-0000-4000-8000-000000000502",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "Added 1× Coffee (Medium) ₹25\nCart: 1 item",
+        "buttons": [
+          {
+            "id": "done",
+            "title": "Checkout"
+          },
+          {
+            "id": "add_more",
+            "title": "Add more"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "[button] done",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "Alpha Cafe\n1× Coffee (Medium) ₹25\nTotal ₹25.61 incl. ₹0.61 fee",
+        "buttons": [
+          {
+            "id": "when_asap",
+            "title": "⚡ ASAP · 10:15 AM"
+          },
+          {
+            "id": "when_choose",
+            "title": "⏰ Pick a time"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "[button] when_asap",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Order #1 accepted · Pickup 10:15–10:30 AM\nPay ₹25.61 within 2 min: https://rzp.io/i/fake1"
+      }
+    ]
+  },
+  {
+    "in": "[Razorpay: paid Rs. 25.61]",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "order_message",
+        "text": "Paid ✓ Order #1 confirmed for 10:15 AM.\nPickup: Counter 2, show the QR code"
+      }
+    ]
+  }
+]

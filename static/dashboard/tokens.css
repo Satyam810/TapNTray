@@ -1,0 +1,102 @@
+/* Design tokens for the vendor dashboard. Values and roles: docs/design/vendor-ui.md */
+:root {
+  color-scheme: light;
+  --bg: #F5F4F2;
+  --surface: #FFFFFF;
+  --sunken: #EDEBE8;
+  --line: #E2DFDA;
+  --line-strong: #CFCBC4;
+  --text: #1E1C19;
+  --text-2: #5F5A53;
+  --text-3: #6F6A62;
+  --accent: #2A47C7;
+  --accent-hover: #223BA8;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #E7EBFA;
+  --prep: #8A5A00;
+  --prep-soft: #F7EDD9;
+  --ready: #1D6B45;
+  --ready-soft: #E1F1E8;
+  --late: #AE2A1C;
+  --late-soft: #F8E4E1;
+  --scrim: rgba(30, 28, 25, .38);
+  --shadow-pop: 0 1px 2px rgba(30, 28, 25, .06), 0 12px 32px rgba(30, 28, 25, .14);
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --t-ticket: 700 28px/32px var(--font);
+  --t-title: 650 20px/28px var(--font);
+  --t-head: 600 16px/24px var(--font);
+  --t-body: 400 15px/22px var(--font);
+  --t-small: 500 13px/18px var(--font);
+  --t-figure: 650 32px/36px var(--font);
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --gutter: 16px;
+  --r: 10px;
+  --r-lg: 12px;
+  --tap: 44px;
+  --btn: 48px;
+  --ease: cubic-bezier(.2, .7, .3, 1);
+  --fast: 160ms;
+  --sheet: 200ms;
+  --nav-h: 60px;
+  --side-w: 232px;
+}
+
+@media (min-width: 1024px) {
+  :root { --gutter: 24px; --btn: 40px; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #151413;
+    --surface: #1D1C1A;
+    --sunken: #252321;
+    --line: #33302C;
+    --line-strong: #45413B;
+    --text: #EDEAE5;
+    --text-2: #ABA59C;
+    --text-3: #938D84;
+    --accent: #7C93F2;
+    --accent-hover: #93A6F5;
+    --accent-ink: #0F1530;
+    --accent-soft: #232B4D;
+    --prep: #E3B25C;
+    --prep-soft: #3A2D14;
+    --ready: #6FCB98;
+    --ready-soft: #17331F;
+    --late: #F08A7D;
+    --late-soft: #3D1C18;
+    --scrim: rgba(0, 0, 0, .55);
+    --shadow-pop: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .45);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #151413;
+  --surface: #1D1C1A;
+  --sunken: #252321;
+  --line: #33302C;
+  --line-strong: #45413B;
+  --text: #EDEAE5;
+  --text-2: #ABA59C;
+  --text-3: #938D84;
+  --accent: #7C93F2;
+  --accent-hover: #93A6F5;
+  --accent-ink: #0F1530;
+  --accent-soft: #232B4D;
+  --prep: #E3B25C;
+  --prep-soft: #3A2D14;
+  --ready: #6FCB98;
+  --ready-soft: #17331F;
+  --late: #F08A7D;
+  --late-soft: #3D1C18;
+  --scrim: rgba(0, 0, 0, .55);
+  --shadow-pop: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --fast: 0ms; --sheet: 0ms; }
+}

@@ -1,0 +1,56 @@
+[
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "What would you like to do?",
+        "buttons": [
+          {
+            "id": "browse",
+            "title": "Browse"
+          },
+          {
+            "id": "search",
+            "title": "Search"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "[button] browse",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Shops in North Campus",
+        "button": "Shops",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Alpha Cafe",
+            "description": "Open"
+          },
+          {
+            "id": "2",
+            "title": "Beta Pizza",
+            "description": "Open"
+          },
+          {
+            "id": "3",
+            "title": "Closed Corner",
+            "description": "Closed"
+          },
+          {
+            "id": "4",
+            "title": "Gamma Grill",
+            "description": "Closed"
+          }
+        ],
+        "section": "Shops"
+      }
+    ]
+  }
+]

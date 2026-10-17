@@ -1,0 +1,76 @@
+[
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "What would you like to do?",
+        "buttons": [
+          {
+            "id": "browse",
+            "title": "Browse"
+          },
+          {
+            "id": "search",
+            "title": "Search"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "Grill",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Results for \"Grill\"\nTap one to order.",
+        "button": "Results",
+        "rows": [
+          {
+            "id": "s_aaaaaaaa-0000-4000-8000-000000000305",
+            "title": "Gamma Grill",
+            "description": "Shop · Closed"
+          }
+        ],
+        "section": "Results"
+      }
+    ]
+  },
+  {
+    "in": "biryani",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Results for \"biryani\"\nTap one to order.",
+        "button": "Results",
+        "rows": [
+          {
+            "id": "i_aaaaaaaa-0000-4000-8000-000000000705",
+            "title": "Biryani",
+            "description": "Chicken Biryani Full Plate · Gamma Grill · ₹140 · Closed"
+          }
+        ],
+        "section": "Results"
+      }
+    ]
+  },
+  {
+    "in": "[list] i_aaaaaaaa-0000-4000-8000-000000000705",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "Gamma Grill is closed.",
+        "buttons": [
+          {
+            "id": "menu",
+            "title": "Menu"
+          }
+        ]
+      }
+    ]
+  }
+]

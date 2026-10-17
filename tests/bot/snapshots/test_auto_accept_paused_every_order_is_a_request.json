@@ -1,0 +1,198 @@
+[
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "What would you like to do?",
+        "buttons": [
+          {
+            "id": "browse",
+            "title": "Browse"
+          },
+          {
+            "id": "search",
+            "title": "Search"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "browse",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Shops in North Campus",
+        "button": "Shops",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Alpha Cafe",
+            "description": "Open"
+          },
+          {
+            "id": "2",
+            "title": "Beta Pizza",
+            "description": "Open"
+          },
+          {
+            "id": "3",
+            "title": "Closed Corner",
+            "description": "Closed"
+          },
+          {
+            "id": "4",
+            "title": "Gamma Grill",
+            "description": "Closed"
+          }
+        ],
+        "section": "Shops"
+      }
+    ]
+  },
+  {
+    "in": "2",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Beta Pizza: pick a category",
+        "button": "Categories",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Pizza"
+          },
+          {
+            "id": "2",
+            "title": "Toppings"
+          }
+        ],
+        "section": "Categories"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Pizza\nTap an item. Type 1 x2 for two.",
+        "button": "See items",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Farmhouse",
+            "description": "₹200"
+          },
+          {
+            "id": "2",
+            "title": "Margherita",
+            "description": "2 sizes · ₹100–₹150"
+          }
+        ],
+        "section": "Pizza"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Add a topping to Farmhouse?",
+        "button": "Toppings",
+        "rows": [
+          {
+            "id": "top_aaaaaaaa-0000-4000-8000-000000000703",
+            "title": "Olives",
+            "description": "₹20"
+          },
+          {
+            "id": "top_aaaaaaaa-0000-4000-8000-000000000701",
+            "title": "Cheese",
+            "description": "₹30"
+          },
+          {
+            "id": "top_skip",
+            "title": "No topping"
+          }
+        ],
+        "section": "Toppings"
+      }
+    ]
+  },
+  {
+    "in": "3",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "Added 1× Farmhouse ₹200\nCart: 1 item",
+        "buttons": [
+          {
+            "id": "done",
+            "title": "Checkout"
+          },
+          {
+            "id": "add_more",
+            "title": "Add more"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "done",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "Beta Pizza\n1× Farmhouse ₹200\nTotal ₹204.84 incl. ₹4.84 fee",
+        "buttons": [
+          {
+            "id": "when_asap",
+            "title": "⚡ ASAP · 10:15 AM"
+          },
+          {
+            "id": "when_choose",
+            "title": "⏰ Pick a time"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "[button] when_asap",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Beta Pizza is confirming orders by hand. Answer within 2 min."
+      }
+    ]
+  },
+  {
+    "in": "is it accepted yet",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "Order #1 is with Beta Pizza. Answer within 2 min.\nType cancel to withdraw it."
+      }
+    ]
+  }
+]

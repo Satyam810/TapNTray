@@ -1,0 +1,38 @@
+[
+  {
+    "in": "Hello",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "What would you like to do?",
+        "buttons": [
+          {
+            "id": "browse",
+            "title": "Browse"
+          },
+          {
+            "id": "search",
+            "title": "Search"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "[button] browse",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "No areas are taking orders right now.",
+        "buttons": [
+          {
+            "id": "menu",
+            "title": "Menu"
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "in": "cancel",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "No active order to cancel.",
+        "buttons": [
+          {
+            "id": "menu",
+            "title": "Menu"
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,180 @@
+[
+  {
+    "in": "hi",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "What would you like to do?",
+        "buttons": [
+          {
+            "id": "browse",
+            "title": "Browse"
+          },
+          {
+            "id": "search",
+            "title": "Search"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "browse",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Shops in North Campus",
+        "button": "Shops",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Alpha Cafe",
+            "description": "Open"
+          },
+          {
+            "id": "2",
+            "title": "Beta Pizza",
+            "description": "Open"
+          },
+          {
+            "id": "3",
+            "title": "Closed Corner",
+            "description": "Closed"
+          },
+          {
+            "id": "4",
+            "title": "Gamma Grill",
+            "description": "Closed"
+          }
+        ],
+        "section": "Shops"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Alpha Cafe: pick a category",
+        "button": "Categories",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Beverages"
+          },
+          {
+            "id": "2",
+            "title": "Snacks"
+          },
+          {
+            "id": "3",
+            "title": "Empty Cat"
+          }
+        ],
+        "section": "Categories"
+      }
+    ]
+  },
+  {
+    "in": "1",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "list",
+        "text": "Beverages\nTap an item. Type 1 x2 for two.",
+        "button": "See items",
+        "rows": [
+          {
+            "id": "1",
+            "title": "Coffee",
+            "description": "4 sizes · ₹20–₹35"
+          },
+          {
+            "id": "2",
+            "title": "Tea",
+            "description": "₹15"
+          }
+        ],
+        "section": "Beverages"
+      }
+    ]
+  },
+  {
+    "in": "2 x2",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "Added 2× Tea ₹30\nCart: 2 items",
+        "buttons": [
+          {
+            "id": "done",
+            "title": "Checkout"
+          },
+          {
+            "id": "add_more",
+            "title": "Add more"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "done",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "Alpha Cafe\n2× Tea ₹30\nTotal ₹30.73 incl. ₹0.73 fee",
+        "buttons": [
+          {
+            "id": "when_asap",
+            "title": "⚡ ASAP · 10:15 AM"
+          },
+          {
+            "id": "when_choose",
+            "title": "⏰ Pick a time"
+          },
+          {
+            "id": "edit_cart",
+            "title": "Edit cart"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "[button] when_choose",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "buttons",
+        "text": "Every time at Alpha Cafe is full for this order.\nTap ASAP to ask the shop to fit you in.",
+        "buttons": [
+          {
+            "id": "when_asap",
+            "title": "⚡ ASAP · 10:15 AM"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "in": "[button] when_asap",
+    "out": [
+      {
+        "to": "919876500001",
+        "kind": "text",
+        "text": "10:15 AM is full. Asked Alpha Cafe to fit you in. Answer within 2 min."
+      }
+    ]
+  }
+]

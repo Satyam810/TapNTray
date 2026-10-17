@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import String, DateTime
+from sqlalchemy import String, DateTime, Index, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import text, func
@@ -8,6 +8,12 @@ from app.models.base import Base
 
 class AdminUser(Base):
     __tablename__ = "admin_users"
+    # Matches production: a unique constraint plus a separate non-unique index
+    # (unique=True + index=True would declare a single unique index instead).
+    __table_args__ = (
+        UniqueConstraint("username", name="admin_users_username_key"),
+        Index("ix_admin_users_username", "username"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True),
@@ -15,7 +21,7 @@ class AdminUser(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()")
     )
-    username: Mapped[str] = mapped_column(String, unique=True, nullable=False, index=True)
+    username: Mapped[str] = mapped_column(String, nullable=False)
     password_hash: Mapped[str] = mapped_column(String, nullable=False)
     master_pin_hash: Mapped[str] = mapped_column(String, nullable=False)
     role: Mapped[str] = mapped_column(String, nullable=False, default="super_admin", server_default=text("'super_admin'"))

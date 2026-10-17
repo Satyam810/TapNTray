@@ -53,12 +53,28 @@ async def get_current_staff(
     except ValueError:
         raise credentials_exception
 
-    # Retrieve staff details from database
+    # Read the row every request: a login the admin disabled stops working at once, even with a valid token
     staff = await db.get(Staff, staff_uuid)
-    if staff is None:
+    if staff is None or not staff.is_active:
         raise credentials_exception
         
     return staff
+
+async def get_optional_staff(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_scheme),
+    token_query: Optional[str] = Query(None, alias="token"),
+    db: AsyncSession = Depends(get_db)
+) -> Optional[Staff]:
+    """
+    Like get_current_staff, but returns None instead of raising when the request carries
+    no valid staff token. Used by routes that also accept another proof of access.
+    """
+    if not credentials and not token_query:
+        return None
+    try:
+        return await get_current_staff(credentials=credentials, token_query=token_query, db=db)
+    except HTTPException:
+        return None
 
 async def get_current_super_admin(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_scheme),

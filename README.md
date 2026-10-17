@@ -90,7 +90,7 @@ $$\text{Area (Campus Zone)} \longrightarrow \text{Sub-Area (Block / Complex)} \l
 
 ## DETAILED FEATURE INVENTORY
 
-### 1. WhatsApp Student Chatbot (`app/api/webhook.py`, `app/services/whatsapp.py`)
+### 1. WhatsApp Student Chatbot (`app/bot/`, `app/api/webhook.py`, `app/services/whatsapp.py`)
 - **Dynamic Multi-Tier Location Navigation**: Allows students to browse Area $\rightarrow$ Sub-Area $\rightarrow$ Shop $\rightarrow$ Category without typing shop names manually.
 - **Menu Pagination**: 15-item maximum page size with `Page X of Y` headers, `next`/`prev` commands, and clear pagination bounds.
 - **Native Interactive UI & Plain-Text Fallbacks**: Automatically renders Meta WhatsApp Cloud API native `List` and `Button` messages for variant selection, with seamless fallback to numbered text options if WhatsApp API credentials are unavailable or if student devices do not support interactive payloads.
@@ -122,7 +122,7 @@ $$\text{Area (Campus Zone)} \longrightarrow \text{Sub-Area (Block / Complex)} \l
 - **2-Factor Authentication (TOTP 2FA)**: Enforces Google Authenticator 2FA (`pyotp`) for all administrative actions.
 - **Single-Use Emergency Recovery Codes**: Generates bcrypt-hashed backup emergency recovery codes consumed upon use.
 - **IP Lockout Rate Limiting**: Database-backed rate limiter (`app/core/rate_limiter.py`) locking out IPs after 5 failed login attempts within 15 minutes.
-- **Global Master Emergency Shutdown**: Allows Super Admin to instantly pause or resume order acceptance campus-wide (`POST /admin/shops/toggle-all-status`).
+- **Campus-wide pause**: the super admin can pause or resume ordering on every shop at once (`PUT /admin/platform/ordering`); each shop's own open/closed switch is left as it was.
 - **Audit Logging**: Comprehensive audit trail (`app/models/audit_log.py`) recording every order placement, status transition, vendor action, and admin configuration change.
 
 ### 5. Public Landing Page & Open APIs (`app/api/public.py`, `static/index.html`)
@@ -160,23 +160,8 @@ The application exposes **45 production API routes** across 8 logical modules:
 ==========================================================================
 
 ── Super Admin & Governance (/admin) ─────────────────────────────────────
-01. [POST] /admin/accounts                    -> Create Super Admin Account
-02. [GET]  /admin/analytics                   -> Platform Analytics & Revenue
-03. [GET]  /admin/analytics/export            -> Export Sales Analytics CSV
-04. [GET]  /admin/audit-logs                  -> List Platform Audit Trail
-05. [GET]  /admin/audit-logs/export           -> Export Audit Logs CSV
-06. [POST] /admin/login                       -> Admin Login (Password + 2FA)
-07. [GET]  /admin/menu-items                  -> Global Menu Item Listing
-08. [POST] /admin/menu-items/{id}/toggle-availability -> Toggle Dish In-Stock Status
-09. [GET]  /admin/shops                       -> List Campus Shops
-10. [POST] /admin/shops                       -> Register New Campus Shop
-11. [POST] /admin/shops/toggle-all-status     -> Master Emergency Shutdown Toggle
-12. [PUT]  /admin/shops/{id}                  -> Update Shop & Razorpay Merchant ID
-13. [POST] /admin/shops/{id}/toggle-status    -> Toggle Individual Shop Status
-14. [GET]  /admin/staff                       -> List Vendor Staff Accounts
-15. [POST] /admin/staff                       -> Create Vendor Staff Account
-16. [POST] /admin/staff/{id}/reset-password   -> Reset Vendor Password
-17. [POST] /admin/verify-pin                  -> Verify 2FA TOTP Code
+Admin panel routes (areas, shops, hours, vendor logins, menus, import, orders, analytics,
+audit, exports): see docs/plans/admin-panel.md.
 
 ── Public Landing Page & Dish Explorer (/api/v1) ─────────────────────────
 18. [GET]  /api/v1/campus-status              -> Live Campus Outlets & Item Counts
@@ -215,7 +200,6 @@ The application exposes **45 production API routes** across 8 logical modules:
 ── Vendor Shop Settings (/shop) ──────────────────────────────────────────
 40. [GET]  /shop/analytics                    -> Individual Vendor Revenue & Stats
 41. [GET]  /shop/status                       -> Get Shop Open/Closed Status
-42. [POST] /shop/toggle-accepting-orders      -> Toggle Shop Accepting Orders
 
 ── Webhooks & Integrations (/webhook) ────────────────────────────────────
 43. [GET]  /webhook/whatsapp                  -> Meta WhatsApp Webhook Verification
@@ -299,11 +283,22 @@ WHATSAPP_ACCESS_TOKEN=placeholder
 WHATSAPP_WEBHOOK_VERIFY_TOKEN=placeholder
 ```
 
-### 4. Database Seeding & Application Launch
-```bash
-# Run database seed script from Excel data
-python -m scripts.seed_from_excel
+### 4. Seeding
 
+Seeding is a manual, one-time step. It does not run when the app or the Docker container starts.
+
+1. Put the campus spreadsheet at `data/Project2_merged_data.xlsx` (the `data/` folder is gitignored).
+2. Run migrations, then the seed script:
+
+```bash
+alembic upgrade head
+python -m scripts.seed_from_excel
+```
+
+Logins for newly created vendor staff are written to `data/vendor_credentials.csv` (gitignored). The script prints only that file path, never the passwords. Hand the credentials to vendors securely, then delete the file.
+
+### 5. Application Launch
+```bash
 # Start FastAPI development server
 uvicorn app.main:app --reload --port 8000
 ```

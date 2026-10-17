@@ -1,3 +1,4 @@
+import asyncio
 import jwt
 import bcrypt
 from datetime import datetime, timedelta, timezone
@@ -22,6 +23,14 @@ def get_password_hash(password: str) -> str:
     salt = bcrypt.gensalt()
     hashed = bcrypt.hashpw(password.encode("utf-8"), salt)
     return hashed.decode("utf-8")
+
+async def verify_password_async(plain_password: str, hashed_password: str) -> bool:
+    """bcrypt is CPU-bound; run it off the event loop so logins don't stall other requests."""
+    return await asyncio.to_thread(verify_password, plain_password, hashed_password)
+
+async def get_password_hash_async(password: str) -> str:
+    """bcrypt is CPU-bound; run it off the event loop so logins don't stall other requests."""
+    return await asyncio.to_thread(get_password_hash, password)
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     """
