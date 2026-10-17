@@ -101,7 +101,8 @@ async def test_link_failure_raises_and_saves_nothing(db_session, factory, fake_r
     await db_session.rollback()
 
     saved = await fresh(db_session, order_id)
-    assert (saved.razorpay_payment_link_id, saved.checkout_amount) == (None, None)
+    # No link saved; the amount is the snapshot taken when the order was booked, unchanged
+    assert (saved.razorpay_payment_link_id, saved.checkout_amount) == (None, order.checkout_amount)
 
 
 # ── vendor accept: accept first, then the link ──

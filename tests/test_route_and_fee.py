@@ -1,7 +1,8 @@
 """
 Business model at launch (docs/runbooks/launch.md): the student pays every cost, the shop gets its
-full item total, and with Razorpay Route on the shop's transfer is item total minus commission
-(0 during the trial) while the platform keeps the fee. Fake Razorpay throughout.
+full item total, and with Razorpay Route on the shop's transfer is the order snapshot's shop payout
+(item total minus commission; nothing taken during the trial) while the platform keeps the fee.
+Fake Razorpay throughout. The pricing engine itself is tested in tests/test_billing_pricing.py.
 """
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
@@ -9,11 +10,11 @@ from decimal import ROUND_HALF_UP, Decimal
 import pytest
 from sqlalchemy import select
 
+from app.billing.config import FeeSettings, save_defaults
 from app.core.config import settings
 from app.models import AuditLog, Order, OrderStatus, PaymentRefund
 from app.orders.payment_links import issue_payment_link
 from app.orders.refunds import execute_refund, start_refund
-from app.orders.split import split_payment
 from app.orders.vendor_actions import cancel_by_vendor
 from app.services.payment import calculate_checkout_amount
 from app.services.razorpay_client import Transfer
@@ -34,7 +35,9 @@ async def booked(db, factory, *, account: str | None = ACCOUNT, commission: str 
     """An auto-accepted order for 2 x ₹80 (item total ₹160) at a shop with the given Route settings."""
     shop = await factory.shop()
     shop.razorpay_account_id = account
-    shop.commission_percent = Decimal(commission) if commission is not None else None
+    shop.plan = "commission"
+    if commission is not None:
+        shop.pricing_override = {"commission_enabled": True, "commission_percent": commission}
     item = await factory.menu_item(shop, "Veg Thali", "80.00")
     await db.commit()
     result = await book_order(db, shop_id=shop.id, slot=SLOT, phone="919876500001", cart={item.id: 2}, now_utc=NOW)
@@ -101,33 +104,6 @@ async def test_refund_returns_the_full_amount_paid_including_the_fee(db_session,
     assert fake_razorpay.refunds[0]["amount"] == Decimal("122.91")
 
 
-# ── split, in paise ──
-
-@pytest.mark.parametrize("items, checkout, percent, vendor, commission, fee", [
-    ("160.00", "163.87", "0", 16000, 0, 387),
-    ("160.00", "163.87", "5", 15200, 800, 387),
-    ("99.99", "102.41", "7.5", 9249, 750, 242),      # 749.925 rounds half up to 750
-    ("0.10", "0.11", "5", 9, 1, 1),                  # 0.5 paisa rounds up
-    ("50.00", "51.21", "100", 0, 5000, 121),
-])
-def test_split_in_paise_adds_up(items, checkout, percent, vendor, commission, fee):
-    split = split_payment(Decimal(items), Decimal(checkout), Decimal(percent))
-
-    assert (split.vendor_paise, split.commission_paise, split.fee_paise) == (vendor, commission, fee)
-    assert split.vendor_paise + split.commission_paise == split.item_paise
-
-
-@pytest.mark.parametrize("percent", ["-0.01", "100.01"])
-def test_split_refuses_a_bad_percent(percent):
-    with pytest.raises(ValueError):
-        split_payment(Decimal("10"), Decimal("11"), Decimal(percent))
-
-
-def test_split_refuses_a_checkout_below_the_item_total():
-    with pytest.raises(ValueError):
-        split_payment(Decimal("10"), Decimal("9.99"), Decimal("0"))
-
-
 # ── payment links with Route on and off ──
 
 async def test_link_carries_transfer_of_item_total_minus_commission(db_session, factory, fake_razorpay, route_on):
@@ -140,7 +116,7 @@ async def test_link_carries_transfer_of_item_total_minus_commission(db_session, 
     assert link["transfer"] == Transfer(ACCOUNT, 15200)        # 16000 - 5%
     assert link["amount"] == calculate_checkout_amount(Decimal("160.00"))
     saved = await fresh(db_session, order.id)
-    assert (saved.vendor_transfer_paise, saved.commission_paise, saved.route_account_id) == (15200, 800, ACCOUNT)
+    assert (saved.shop_payout_paise, saved.vendor_commission_paise, saved.route_account_id) == (15200, 800, ACCOUNT)
 
 
 async def test_trial_commission_zero_transfers_the_full_item_total(db_session, factory, fake_razorpay, route_on):
@@ -151,9 +127,8 @@ async def test_trial_commission_zero_transfers_the_full_item_total(db_session, f
     assert fake_razorpay.links[0]["transfer"] == Transfer(ACCOUNT, 16000)
 
 
-async def test_shop_without_commission_uses_the_platform_default(db_session, factory, fake_razorpay, route_on,
-                                                                 monkeypatch):
-    monkeypatch.setattr(settings, "PLATFORM_COMMISSION_PERCENT", 10.0)
+async def test_shop_without_commission_uses_the_platform_default(db_session, factory, fake_razorpay, route_on):
+    await save_defaults(db_session, FeeSettings(commission_enabled=True, commission_percent=Decimal(10)))
     _, order = await booked(db_session, factory, commission=None)
 
     await issue_payment_link(db_session, order.id, now_utc=NOW)
@@ -171,7 +146,7 @@ async def test_flag_off_sends_no_transfer(db_session, factory, fake_razorpay):
     assert fake_razorpay.links[0]["transfer"] is None
     saved = await fresh(db_session, order.id)
     # The split is still recorded for reports; no account means refunds won't reverse anything
-    assert (saved.vendor_transfer_paise, saved.commission_paise, saved.route_account_id) == (15200, 800, None)
+    assert (saved.shop_payout_paise, saved.vendor_commission_paise, saved.route_account_id) == (15200, 800, None)
     assert "route_skipped_no_account" not in await actions(db_session, order.id)
 
 

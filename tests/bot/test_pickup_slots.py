@@ -28,7 +28,7 @@ reply that isn't a time gets one "Didn't get that" message instead of a text plu
 from datetime import timedelta, timezone
 from decimal import Decimal
 
-import app.services.payment as payment_module
+import app.billing.snapshot as snapshot_module
 from app.models import OrderStatus
 from app.services.payment import calculate_checkout_amount
 from tests.bot import campus as c
@@ -305,10 +305,10 @@ async def test_payment_link_failure_is_honest_and_the_cart_stays(bot, campus):
 
 
 async def test_unexpected_error_sends_fallback_message(bot, campus, monkeypatch):
-    def broken_checkout(item_total):
+    def broken_checkout(quote):
         raise ValueError("boom")
 
-    patch_everywhere(monkeypatch, payment_module.calculate_checkout_amount, broken_checkout)
+    patch_everywhere(monkeypatch, snapshot_module.checkout_amount, broken_checkout)
     await snacks_in_cart(bot)
     out = await bot.say("done")         # the cart total needs the checkout amount
 

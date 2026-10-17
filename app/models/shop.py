@@ -2,8 +2,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from typing import Optional, TYPE_CHECKING
-from decimal import Decimal
-from sqlalchemy import Date, String, DateTime, ForeignKey, Boolean, CheckConstraint, Index, Integer, Numeric
+from sqlalchemy import JSON, Date, String, DateTime, ForeignKey, Boolean, CheckConstraint, Index, Integer
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import text, func
@@ -24,8 +23,10 @@ class Shop(Base):
         CheckConstraint("prep_lead_minutes BETWEEN 0 AND 120", name="ck_shops_prep_lead_minutes"),
         CheckConstraint("busy_extra_minutes BETWEEN 0 AND 60", name="ck_shops_busy_extra_minutes"),
         CheckConstraint("status IN ('onboarded', 'demo', 'hidden')", name="ck_shops_status"),
-        CheckConstraint("commission_percent IS NULL OR (commission_percent >= 0 AND commission_percent <= 30)",
-                        name="ck_shops_commission_percent"),
+        CheckConstraint("plan IN ('trial', 'commission', 'subscription')", name="ck_shops_plan"),
+        CheckConstraint("next_plan IS NULL OR next_plan IN ('commission', 'subscription')", name="ck_shops_next_plan"),
+        CheckConstraint("subscription_monthly_paise IS NULL OR subscription_monthly_paise >= 0",
+                        name="ck_shops_subscription_monthly_paise"),
         # Bot search (migration 0007): pg_trgm word similarity on Postgres
         Index("ix_shops_name_trgm", "name", postgresql_using="gin", postgresql_ops={"name": "gin_trgm_ops"}),
     )
@@ -73,10 +74,16 @@ class Shop(Base):
     # is_active is kept equal to status != 'hidden' (app/admin/shops.py), so older filters still work.
     status: Mapped[str] = mapped_column(String(12), nullable=False, default="onboarded",
                                         server_default=text("'onboarded'"))
-    # Platform commission for Razorpay Route (Task 7b). None = PLATFORM_COMMISSION_PERCENT.
-    commission_percent: Mapped[Optional[Decimal]] = mapped_column(Numeric(5, 2), nullable=True)
     # Last day of the shop's free trial (migration 0012); admin "Needs attention" a week before
     trial_ends_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # Earning plan (migration 0013, docs/earning-plans.md). After trial_ends_on the trial switches to
+    # next_plan by itself (app/billing/plans.py). plan_started_on anchors the subscription months.
+    plan: Mapped[str] = mapped_column(String(12), nullable=False, default="trial", server_default=text("'trial'"))
+    next_plan: Mapped[Optional[str]] = mapped_column(String(12), nullable=True)
+    plan_started_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # The shop's own fee/commission/cut values; keys left out use the defaults (app/billing/config.py)
+    pricing_override: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    subscription_monthly_paise: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

@@ -19,6 +19,7 @@ from app.bot import messages
 from app.bot.context import Buttons, Text, update_state
 from app.bot.state import load_state
 from app.models import ConversationState, Order, OrderItem, PickupSlot, Shop
+from app.billing.wa_costs import about_shop
 from app.services.whatsapp import send_order_whatsapp, send_whatsapp_interactive_buttons, send_whatsapp_message
 from app.slots.engine import SlotTime
 from app.slots.suggest import free_slots_near
@@ -42,10 +43,11 @@ async def _send(order: Order, message: Text | Buttons) -> None:
         logger.error(f"Order {order.id} has no phone number; skipping WhatsApp message.")
         return
     try:
-        if isinstance(message, Buttons):
-            await send_whatsapp_interactive_buttons(order.phone_number, message.body, message.buttons)
-        else:
-            await send_whatsapp_message(order.phone_number, message.text)
+        with about_shop(order.shop_id):
+            if isinstance(message, Buttons):
+                await send_whatsapp_interactive_buttons(order.phone_number, message.body, message.buttons)
+            else:
+                await send_whatsapp_message(order.phone_number, message.text)
     except Exception as err:
         logger.error(f"Message about order {order.id} failed: {err}")
 

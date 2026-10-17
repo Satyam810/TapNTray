@@ -29,6 +29,7 @@ from app.api.admin_menu_import import router as admin_menu_import_router
 from app.api.admin_orders import router as admin_orders_router, refunds_router as admin_refunds_router
 from app.api.admin_platform import router as admin_platform_router
 from app.api.admin_leads import router as admin_leads_router
+from app.api.admin_billing import router as admin_billing_router
 from app.site.pages import router as site_router
 
 logger = logging.getLogger("app.main")
@@ -119,6 +120,7 @@ app.include_router(admin_orders_router)
 app.include_router(admin_refunds_router)
 app.include_router(admin_platform_router)
 app.include_router(admin_leads_router)
+app.include_router(admin_billing_router)
 app.include_router(site_router)
 
 @app.get("/receipt/{order_id}", include_in_schema=False)

@@ -16,6 +16,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.billing.snapshot import checkout_amount, quote_for_shop
 from app.bot import messages
 from app.bot.cart import cart_menu_items
 from app.bot.catalog import list_categories
@@ -25,7 +26,6 @@ from app.menu.stock import is_available
 from app.models import ConversationState, MenuItem, OrderStatus, Shop
 from app.orders.payment_links import PaymentLinkNotAllowed, issue_payment_link
 from app.orders.transitions import transition_order
-from app.services.payment import calculate_checkout_amount
 from app.services.razorpay_client import PaymentConfigError, RazorpayError
 from app.slots.availability import SlotView, asap, booking_opens_at, slots_for_today
 from app.slots.booking import NotBookable, book_order
@@ -151,7 +151,7 @@ async def pickup_prompt(turn: Turn, note: str | None = None) -> Reply:
     if priced is None:
         return with_menu(messages.CART_ITEMS_GONE)
     lines, total = priced
-    checkout = calculate_checkout_amount(total)
+    checkout = checkout_amount(await quote_for_shop(turn.db, shop, total))   # what book_order will snapshot
     notes = [n for n in (note, messages.sold_out_removed(removed) if removed else None, *changed) if n]
     update_state(state, current_step="awaiting_pickup_choice")
     body = messages.pickup_choice(shop.name, lines, checkout, checkout - total, " · ".join(notes) or None)

@@ -45,7 +45,8 @@ class Settings(BaseSettings):
     DEMO_TEST_PHONES: str = ""
     # Razorpay Route payouts (Task 7b). Off: linked account ids are only stored, never used.
     RAZORPAY_ROUTE_ENABLED: bool = False
-    # Platform commission for shops without their own commission_percent
+    # Starting value of the default vendor commission percent, used until the admin saves the
+    # earning defaults (app/billing/config.py); the commission switch itself starts off.
     PLATFORM_COMMISSION_PERCENT: float = 0.0
 
     # ── Public website and legal pages (app/site/) ─────────────
@@ -90,6 +91,15 @@ class Settings(BaseSettings):
 
     # Phone number that receives admin security alerts (repeated failed logins). Empty = no alert.
     ADMIN_ALERT_PHONE: str = ""
+    # Admin alerts by email too (app/core/email.py): WhatsApp free text only arrives inside the
+    # 24-hour window. Off while SMTP_HOST or ADMIN_ALERT_EMAIL is empty.
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_STARTTLS: bool = True
+    SMTP_FROM: str = ""
+    ADMIN_ALERT_EMAIL: str = ""   # comma-separated
 
     # Substring identifying the production database host (e.g. its Neon endpoint id).
     # Outside ENV=production the app, Alembic and scripts refuse to run against a URL containing it.

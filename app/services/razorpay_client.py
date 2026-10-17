@@ -69,6 +69,12 @@ class DevMockRazorpayClient:
         logger.info(f"[Razorpay mock] payment link {link_id} for order {order_id}, Rs. {amount}")
         return link_id, url
 
+    async def create_billing_link(self, *, reference_id: str, amount: Decimal, description: str,
+                                  notes: dict) -> tuple[str, str]:
+        link_id, url = _mock_link_id()
+        logger.info(f"[Razorpay mock] billing link {link_id} for {reference_id}, Rs. {amount}")
+        return link_id, url
+
     async def cancel_payment_link(self, link_id: str) -> None:
         logger.info(f"[Razorpay mock] cancelled payment link {link_id}")
 
@@ -135,6 +141,18 @@ class HttpRazorpayClient:
             logger.critical("[Razorpay] test-mode payment link limit reached; using a mock link (development only).")
             return _mock_link_id()
         raise self._fail("payment link creation", resp)
+
+    async def create_billing_link(self, *, reference_id: str, amount: Decimal, description: str,
+                                  notes: dict) -> tuple[str, str]:
+        """A link the platform sends a shop (subscription), no customer and no expiry."""
+        payload = {"amount": to_paise(amount), "currency": "INR", "accept_partial": False,
+                   "reference_id": reference_id, "description": description,
+                   "notify": {"sms": False, "email": False}, "reminder_enable": False, "notes": notes}
+        resp = await self._request("POST", "/payment_links", payload)
+        if resp.status_code in (200, 201):
+            data = resp.json()
+            return data["id"], data["short_url"]
+        raise self._fail("billing link creation", resp)
 
     async def cancel_payment_link(self, link_id: str) -> None:
         resp = await self._request("POST", f"/payment_links/{link_id}/cancel")

@@ -1,5 +1,6 @@
 """Razorpay payment webhook: POST /webhook/razorpay. Signature check here; what a payment does is in
-app/orders/payment_events.py (confirm once, refund late or extra payments, dedup by event id)."""
+app/orders/payment_events.py (confirm once, refund late or extra payments, dedup by event id), or
+for a shop's subscription link in app/billing/subscriptions.py (marks the period paid once)."""
 import hashlib
 import hmac
 import logging
@@ -11,7 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.database import get_db
 from app.models import PaymentRefund
-from app.orders.payment_events import handle_payment_event, parse_payment_event
+from app.billing.subscriptions import period_id_from_payment, record_link_payment
+from app.orders.payment_events import PAID_EVENTS, handle_payment_event, parse_payment_event
 
 logger = logging.getLogger("app.api.razorpay_webhook")
 
@@ -57,6 +59,12 @@ async def razorpay_webhook(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid JSON payload"
         )
+
+    # A shop paying its subscription (app/billing/subscriptions.py), not a student's order
+    period_id = period_id_from_payment(payload) if payload.get("event") in PAID_EVENTS else None
+    if period_id is not None:
+        outcome = await record_link_payment(db, payload, period_id)
+        return {"status": "ok", "detail": f"Subscription payment: {outcome}"}
 
     notice = parse_payment_event(payload, request.headers.get("X-Razorpay-Event-Id"))
     if notice is None:

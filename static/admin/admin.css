@@ -310,3 +310,25 @@ th[aria-sort="ascending"] .th-sort, th[aria-sort="descending"] .th-sort { color:
 /* Leads */
 .lead-msg { display: block; max-width: 36ch; white-space: normal; color: var(--text-2); }
 .select-sm { min-height: 36px; padding: 0 var(--s2); }
+
+/* ── Earnings ── */
+.neg { color: var(--late); }
+.earn-rowbar { justify-content: space-between; align-items: center; }
+.earn-split { display: grid; gap: var(--s3); }
+@media (min-width: 768px) { .earn-split { grid-template-columns: 1fr 1fr; } }
+.earn-panel { padding: var(--s3) var(--s4); display: grid; gap: var(--s2); }
+.earn-panel h3 { font: var(--t-head); }
+.earn-panel dl { margin: 0; display: grid; }
+.earn-line { display: flex; justify-content: space-between; gap: var(--s3); padding: var(--s2) 0; border-top: 1px solid var(--line); }
+.earn-panel dl > .earn-line:first-child { border-top: 0; }
+.earn-panel dl > .earn-line:last-child { font-weight: 600; }
+.earn-line dt { min-width: 0; }
+.earn-line dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.earn-grid { display: grid; gap: var(--s3); }
+@media (min-width: 768px) { .earn-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.earn-h4 { font: var(--t-head); margin: 0; }
+.earn-preview .banner { margin: 0; }
+.earn-url { overflow-wrap: anywhere; padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r); background: var(--sunken); }
+.earn-calc-out { display: grid; gap: var(--s3); }
+.earn-grid { align-items: start; }
+.earn-grid > .field { align-content: start; }

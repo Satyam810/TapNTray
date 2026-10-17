@@ -22,7 +22,7 @@ from app.api.deps import get_current_staff, get_optional_staff
 from app.bot.slots import SLOTS_GRID, get_open_slots_for_cart
 from app.schemas.order import OrderResponse
 from app.services.whatsapp import send_order_whatsapp
-from app.services.payment import calculate_checkout_amount, create_razorpay_refund
+from app.services.payment import create_razorpay_refund
 from app.core.events import manager
 from app.bot import messages, templates
 from app.bot.notify import notify_request_accepted, notify_request_declined
@@ -270,10 +270,6 @@ async def accept_order(
             detail=f"Cannot accept order. Current status is {order.status.value}."
         )
         
-    # Calculate item_total and checkout_amount
-    item_total = sum(item.price_at_order_time * item.qty for item in order.order_items)
-    checkout_amount = calculate_checkout_amount(item_total)
-    
     # Accept first, then create the payment link (accept-first model): the link can only be
     # made for an accepted order, and if Razorpay fails the whole accept is rolled back.
     # No slot-limit check: accepting a request over the limit is the vendor's decision.
@@ -314,7 +310,7 @@ async def accept_order(
         return order
 
     # Notify student (orders from the old flow)
-    await send_order_whatsapp(order, messages.legacy_order_accepted_pay(order.order_number, checkout_amount, short_url))
+    await send_order_whatsapp(order, messages.legacy_order_accepted_pay(order.order_number, order.checkout_amount, short_url))
     
     return order
 

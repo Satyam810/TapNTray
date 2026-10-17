@@ -70,11 +70,19 @@ function needsList(o, hoursNotSet) {
       'Its payments stay with the platform. Add the account id or pay the shop by hand.'));
   }
   const today = new Date().toISOString().slice(0, 10);
+  const PLAN = { commission: 'Commission', subscription: 'Subscription' };
   for (const s of arr(o.trials_ending)) {
     const ended = String(s.trial_ends_on) < today;
-    rows.push(link(`#/shops?open=${encodeURIComponent(s.id)}`,
-      `${s.name}: trial ${ended ? 'ended' : 'ends'} ${s.trial_ends_on}`,
-      'Agree the commission with the shop, then update or clear the trial date.'));
+    const meta = s.blocked
+      ? `It can't switch by itself: ${s.blocked}. Set it under Earnings.`
+      : `Moves to ${PLAN[s.next_plan] || s.next_plan} the day after. Tell the shop.`;
+    rows.push(link(`#/earnings?tab=plans&shop=${encodeURIComponent(s.id)}`,
+      `${s.name}: trial ${ended ? 'ended' : 'ends'} ${s.trial_ends_on}`, meta));
+  }
+  for (const p of arr(o.subscriptions_overdue)) {
+    rows.push(link(`#/earnings?tab=subscriptions&shop=${encodeURIComponent(p.shop_id)}`,
+      `${p.shop_name}: subscription overdue`,
+      `${money(Number(p.amount_paise) / 100)} was due ${p.due_on}. Send a payment link or mark it paid.`));
   }
   for (const f of arr(o.flagged_items)) {
     const problems = arr(f.problems);

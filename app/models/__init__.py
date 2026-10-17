@@ -26,6 +26,7 @@ from app.models.menu_change import MenuChange
 from app.models.platform_setting import PlatformSetting
 from app.models.vendor_lead import VendorLead
 from app.models.whatsapp_contact import WhatsAppContact
+from app.models.billing import SubscriptionPeriod, WhatsAppMessageLog
 
 __all__ = [
     "Base",
@@ -56,4 +57,6 @@ __all__ = [
     "PlatformSetting",
     "VendorLead",
     "WhatsAppContact",
+    "SubscriptionPeriod",
+    "WhatsAppMessageLog",
 ]

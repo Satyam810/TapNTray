@@ -1,7 +1,7 @@
 """
 The models' unique constraints and indexes must equal what the database has after the
 migrations: the captured production schema (tests/prod_baseline_schema.py) with 0002's,
-0005's, 0006's, 0007's and 0009's index and unique-constraint changes applied (0003 and 0004 add none).
+0005's, 0006's, 0007's, 0009's, 0011's and 0013's index and unique-constraint changes applied (0003 and 0004 add none).
 
 This is the offline counterpart of `alembic check` for these objects. Example it catches:
 `unique=True, index=True` on a column makes SQLAlchemy declare ONE unique index, while
@@ -23,6 +23,7 @@ VENDOR_DASHBOARD = VERSIONS / "0006_vendor_dashboard.py"
 SEARCH_TRGM = VERSIONS / "0007_search_trgm.py"
 ADMIN_PANEL = VERSIONS / "0009_admin_panel.py"
 VENDOR_LEADS = VERSIONS / "0011_vendor_leads.py"
+EARNING_PLANS = VERSIONS / "0013_earning_plans.py"
 
 # Tables that exist in the database but have no model
 NON_MODEL_TABLES = {"alembic_version"}
@@ -47,6 +48,7 @@ DASHBOARD = _load(VENDOR_DASHBOARD, "vendor_dashboard_0006_for_models")
 SEARCH = _load(SEARCH_TRGM, "search_trgm_0007_for_models")
 ADMIN = _load(ADMIN_PANEL, "admin_panel_0009_for_models")
 LEADS = _load(VENDOR_LEADS, "vendor_leads_0011_for_models")
+EARNING = _load(EARNING_PLANS, "earning_plans_0013_for_models")
 
 
 def _elements(index) -> tuple:
@@ -75,7 +77,7 @@ def expected_unique_constraints() -> dict:
         name: value for name, value in prod.UNIQUE_CONSTRAINTS.items()
         if value[0] not in NON_MODEL_TABLES | DROPPED_TABLES
     }
-    for name, table, columns in PICKUP.NEW_UNIQUE_CONSTRAINTS:
+    for name, table, columns in PICKUP.NEW_UNIQUE_CONSTRAINTS + EARNING.NEW_UNIQUE_CONSTRAINTS:
         expected[name] = (table, tuple(columns))
     return expected
 
@@ -95,7 +97,8 @@ def expected_indexes(reconcile) -> dict:
         expected[name] = (table, False, tuple(columns))
     for name, table, columns, _where in PICKUP.NEW_UNIQUE_INDEXES:
         expected[name] = (table, True, tuple(columns))
-    for name, table, columns in DASHBOARD.NEW_INDEXES + SEARCH.NEW_INDEXES + ADMIN.NEW_INDEXES + LEADS.NEW_INDEXES:
+    for name, table, columns in (DASHBOARD.NEW_INDEXES + SEARCH.NEW_INDEXES + ADMIN.NEW_INDEXES + LEADS.NEW_INDEXES
+                                 + EARNING.NEW_INDEXES):
         expected[name] = (table, False, tuple(columns))
     return expected
 

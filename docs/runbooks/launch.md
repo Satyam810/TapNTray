@@ -43,8 +43,9 @@ inside the web process. **A free instance sleeps after 15 minutes idle and loses
 | `RAZORPAY_WEBHOOK_SECRET` * | the secret you type in Razorpay's webhook form (section 4) |
 | `PAYMENTS_LIVE` | `false` with test keys; `true` only with live keys |
 | `PAYMENT_GATEWAY_FEE_RATE` | `0.0236` (2% + 18% GST); match your Razorpay plan |
-| `PLATFORM_FEE_FLAT` | `0` during the trial |
-| `PLATFORM_COMMISSION_PERCENT` | `0` |
+| `PLATFORM_FEE_FLAT` | `0` during the trial (starting value only: after 0013, prices are set in Admin → Earnings → Pricing) |
+| `PLATFORM_COMMISSION_PERCENT` | `0` (starting value only, as above) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `ADMIN_ALERT_EMAIL` | optional: admin alerts by email as well as WhatsApp (docs/earning-plans.md) |
 | `RAZORPAY_ROUTE_ENABLED` | `false` (turn on only after linked accounts are set up, section 7) |
 | `WHATSAPP_PHONE_NUMBER_ID` * | Meta app → WhatsApp → API setup |
 | `WHATSAPP_BUSINESS_ACCOUNT_ID` | same page |

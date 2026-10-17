@@ -25,9 +25,12 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.billing.config import load_costs
+from app.billing.pricing import gateway_fee_for
 from app.bot import messages, templates
 from app.models import AuditLog, Order, PaymentRefund
 from app.services import razorpay_client
+from app.services.razorpay_client import to_paise
 from app.services.whatsapp import send_order_whatsapp
 
 logger = logging.getLogger("app.orders.refunds")
@@ -87,7 +90,8 @@ async def execute_refund(db: AsyncSession, refund_id: uuid.UUID) -> RefundOutcom
 
     ref = str(row.id)
     notes = {"order_id": str(row.order_id), "refund_ref": ref, "reason": row.reason}
-    order = (await db.execute(select(Order.razorpay_payment_id, Order.route_account_id)
+    order = (await db.execute(select(Order.razorpay_payment_id, Order.route_account_id, Order.checkout_amount,
+                                     Order.gateway_fee_estimate_paise)
                               .where(Order.id == row.order_id))).one_or_none()
     reverse = bool(order and order.route_account_id and order.razorpay_payment_id == row.razorpay_payment_id)
     try:
@@ -113,17 +117,28 @@ async def execute_refund(db: AsyncSession, refund_id: uuid.UUID) -> RefundOutcom
         log(f"Refund {row.id} of order {row.order_id} attempt {attempts}/{MAX_ATTEMPTS} failed: {err}")
         return _outcome(await _row(db, refund_id))
 
+    lost = await refund_loss_paise(db, row.amount, order)
     won = (await db.execute(
         update(PaymentRefund)
         .where(PaymentRefund.id == row.id, PaymentRefund.status == "pending")
         .values(status="processed", razorpay_refund_id=razorpay_refund_id, attempts=PaymentRefund.attempts + 1,
-                last_error=None, updated_at=datetime.now(timezone.utc))
+                last_error=None, updated_at=datetime.now(timezone.utc), gateway_fee_lost_paise=lost)
         .returning(PaymentRefund.id)
     )).scalar_one_or_none()
     if won:
         db.add(AuditLog(order_id=row.order_id, staff_id=None, action="refund_processed"))
     await db.commit()
     return _outcome(await _row(db, refund_id), became_processed=won is not None)
+
+
+async def refund_loss_paise(db: AsyncSession, amount: Decimal, order) -> int:
+    """
+    The gateway fee the platform loses on a refund (Razorpay keeps it). A full refund of the order's
+    payment uses the order's snapshot; any other payment, today's gateway percent.
+    """
+    if order is not None and order.gateway_fee_estimate_paise is not None and order.checkout_amount == amount:
+        return order.gateway_fee_estimate_paise
+    return gateway_fee_for(to_paise(amount), (await load_costs(db)).gateway_fee_percent)
 
 
 async def retry_pending_refunds(db: AsyncSession, now_utc: datetime) -> int:
