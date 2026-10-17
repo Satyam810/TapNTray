@@ -11,7 +11,7 @@
 </div>
 {% if b.buttons %}<div class="chat-buttons">{% for t in b.buttons %}<span>{{ t }}</span>{% endfor %}</div>{% endif %}
 {% endmacro %}
-{% macro token(r, stamps=true) %}
+{% macro token(r) %}
 <div class="slip">
   <p class="slip-head"><span>Tap N Tray</span><span>Token</span></p>
   <p class="slip-shop">{{ r.shop }}</p>
@@ -24,12 +24,13 @@
   <p class="slip-total" data-at="cart"><span>Total</span><b>{{ r.total }}</b></p>
   <div class="slip-cut" data-at="time" aria-hidden="true"></div>
   <p class="slip-time" data-at="time"><span>Pickup</span><b>{{ r.pickup }}</b></p>
+  {# blank paper kept free for the stamps, so they never cover printed text #}
+  <div class="slip-stamps" data-at="time" aria-hidden="true">
+    <span class="stamp stamp-paid">Paid</span>
+    <span class="stamp stamp-ready">Ready</span>
+  </div>
   <p class="slip-by" data-at="ready"><span>Pick up by</span><span>{{ r.pickup_by }}</span></p>
   {% if qr %}<div class="slip-qr" data-at="ready" aria-hidden="true">{{ qr }}</div>{% endif %}
-  {% if stamps %}
-  <span class="stamp stamp-paid" aria-hidden="true">Paid</span>
-  <span class="stamp stamp-ready" aria-hidden="true">Ready</span>
-  {% endif %}
 </div>
 {% endmacro %}
 {% block main %}
@@ -63,9 +64,13 @@
 
     <figure class="hero-stage" data-stage="ready" aria-labelledby="hero-stage-cap">
       <figcaption id="hero-stage-cap" class="sr-only">An example order in WhatsApp, with the token it prints.</figcaption>
-      <div class="printer" aria-hidden="true">
-        <div class="printer-slot"><span class="printer-led"></span></div>
-        <div class="feed">{{ token(receipt) }}</div>
+      <div class="printer">
+        <div class="printer-slot" aria-hidden="true"><span class="printer-led"></span></div>
+        <button class="bell-toggle" type="button" aria-pressed="false" title="Counter bell sound" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14M7 17a5 5 0 0 1 10 0M12 9.5V8M12 6.8a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6Z"/><path class="bell-off" d="M4 4l16 16"/></svg>
+          <span class="bell-label sr-only">Bell sound off</span>
+        </button>
+        <div class="feed" aria-hidden="true">{{ token(receipt) }}</div>
       </div>
       <div class="phone" aria-hidden="true">
         <div class="phone-head">{% include "_mark.html" %}<span><b>Tap N Tray</b><small>WhatsApp</small></span></div>
@@ -76,10 +81,6 @@
       <ol class="sr-only">
         {% for b in chat %}<li>{{ 'You' if b.from == 'me' else 'Tap N Tray' }}: {{ b.text }}{% if b.buttons %} (buttons: {{ b.buttons | join(', ') }}){% endif %}{% if b.rows %} (list: {{ b.rows | join(', ') }}){% endif %}</li>{% endfor %}
       </ol>
-      <button class="bell-toggle" type="button" aria-pressed="false" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14M7 17a5 5 0 0 1 10 0M12 9.5V8M12 6.8a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6Z"/><path class="bell-off" d="M4 4l16 16"/></svg>
-        <span class="bell-label">Bell sound off</span>
-      </button>
     </figure>
   </div>
   <div class="hero-edge" aria-hidden="true"></div>

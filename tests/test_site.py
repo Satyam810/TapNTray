@@ -294,3 +294,13 @@ async def test_admin_and_dashboard_pages_still_served(client):
     assert (await client.get("/dashboard.html")).status_code == 200
     assert (await client.get("/site/site.css")).status_code == 200
     assert (await client.get("/favicon.svg")).status_code == 200
+
+
+async def test_home_footer_hides_missing_entity_but_legal_pages_show_it(client, monkeypatch):
+    home = text_of((await client.get("/")).text)
+    terms = text_of((await client.get("/terms")).text)
+    assert "Run by" not in home                       # no "[to be added]" on the public home page
+    assert "Run by [to be added]" in terms            # legal pages still flag the missing detail
+
+    monkeypatch.setattr(settings, "LEGAL_ENTITY_NAME", "Tap N Tray Foods LLP")
+    assert "Run by Tap N Tray Foods LLP" in text_of((await client.get("/")).text)

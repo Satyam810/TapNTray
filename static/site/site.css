@@ -108,14 +108,16 @@ img, svg { display: block; }
 .torn-b { -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; }
 
 .stamp {
-  position: absolute; z-index: 2; display: inline-block; padding: 2px 12px 0; border: 3px solid currentColor; border-radius: 6px;
-  font: 800 34px/1.05 var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--stamp);
+  position: relative; z-index: 2; display: inline-block; padding: 2px 10px 0; border: 3px solid currentColor; border-radius: 6px;
+  font: 800 30px/1.05 var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--stamp);
   box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 4px currentColor; mix-blend-mode: multiply; pointer-events: none;
   -webkit-mask: var(--grain) 0 0 / 120px, linear-gradient(#000 0 0); mask: var(--grain) 0 0 / 120px, linear-gradient(#000 0 0);
   -webkit-mask-composite: source-over;
 }
-.stamp-paid { top: 36%; right: 10px; transform: rotate(-14deg); }
-.stamp-ready { bottom: 40px; left: 10px; color: var(--ready); transform: rotate(8deg); }
+/* Stamps land on a strip of blank paper (.slip-stamps), never on printed text */
+.slip-stamps { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 66px; padding: 10px 2px; }
+.stamp-paid { transform: rotate(-8deg); }
+.stamp-ready { color: var(--ready); transform: rotate(6deg); }
 
 /* ── Token slip (hero, How it works) ── */
 .slip {
@@ -207,12 +209,9 @@ img, svg { display: block; }
   .hero-qr { display: flex; align-items: center; gap: 16px; margin-top: 40px; }
 }
 
-/* Receipt printer and phone, side by side */
-.hero-stage {
-  position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 0;
-  max-width: 560px; width: 100%; justify-self: center; perspective: 1200px;
-}
-.printer { position: relative; z-index: 1; width: 100%; max-width: 250px; justify-self: end; margin-right: 4px; }
+/* Receipt printer and phone: side by side from 768px, stacked (and readable) on phones */
+.hero-stage { position: relative; display: grid; gap: 22px; width: 100%; max-width: 360px; justify-self: center; perspective: 1200px; }
+.printer { position: relative; z-index: 1; width: 100%; max-width: 330px; justify-self: start; transform: rotate(-1.5deg); }
 .printer-slot {
   position: relative; height: 26px; border-radius: 12px 12px 4px 4px; background: linear-gradient(#24356A, #182752);
   box-shadow: 0 2px 0 #070D22, 0 18px 30px -12px rgba(0, 0, 0, .6);
@@ -221,37 +220,37 @@ img, svg { display: block; }
 .printer-led { position: absolute; top: 7px; right: 12px; width: 6px; height: 6px; border-radius: 50%; background: var(--saffron); }
 .feed { position: relative; margin: -4px 8px 0; transform-origin: top center; }
 .feed .slip { box-shadow: 0 24px 40px -18px rgba(0, 0, 0, .7); }
+.hero-stage .slip { font-size: 13px; }
 .hero-stage .phone {
-  z-index: 2; width: 100%; max-width: 268px; margin-top: 54px; justify-self: start; margin-left: 4px;
+  z-index: 2; width: 100%; max-width: 320px; justify-self: end;
   transform: rotateY(var(--ry, -8deg)) rotateX(var(--rx, 4deg)) rotate(2deg); transform-style: preserve-3d; transition: transform .4s var(--ease);
 }
-.chat-live { height: 400px; }
-@media (max-width: 767px) {
-  .printer { margin-right: -4px; }
-  .hero-stage .phone { margin-left: -4px; margin-top: 40px; }
-}
-@media (max-width: 420px) {
-  .hero-stage { grid-template-columns: 1fr 1fr; }
-  .slip { padding: 12px 10px 24px; font-size: 10.5px; }
-  .slip-shop { font-size: 21px; }
-  .slip-no b { font-size: 32px; }
-  .stamp { font-size: 26px; }
-  .chat-live { height: 350px; }
-  .chat { font-size: 11px; padding: 8px; }
+.chat-live { height: 430px; font-size: 13px; }
+@media (min-width: 768px) {
+  .hero-stage { grid-template-columns: 1fr 1fr; gap: 10px; max-width: 640px; align-items: start; }
+  .printer { justify-self: end; transform: none; }
+  .hero-stage .phone { justify-self: start; margin-top: 56px; }
 }
 @media (min-width: 1024px) {
-  .hero-stage { max-width: 600px; }
-  .printer { max-width: 280px; }
-  .hero-stage .phone { max-width: 290px; margin-top: 80px; }
-  .chat-live { height: 440px; }
+  .hero-grid { align-items: start; }
+  .hero-stage { max-width: 700px; margin-top: 8px; }
+  .printer { max-width: 340px; }
+  .hero-stage .slip { padding: 22px 20px 34px; font-size: 14px; }
+  .hero-stage .slip-shop { font-size: 31px; }
+  .hero-stage .slip-no b { font-size: 48px; }
+  .hero-stage .phone { max-width: 340px; margin-top: 64px; }
+  .chat-live { height: 540px; font-size: 13.5px; }
 }
 
+/* The counter bell sits on the printer, like the bell on a canteen counter */
 .bell-toggle {
-  position: absolute; left: 0; bottom: -52px; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px;
-  border: 1px solid #33437A; border-radius: 999px; background: transparent; color: var(--steel); font: 400 14px/1 var(--text); cursor: pointer;
+  position: absolute; z-index: 3; top: -21px; left: 16px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 2px solid #3A4C86; border-radius: 50%; background: var(--night-2); color: var(--steel); cursor: pointer;
+  transition: color .2s, border-color .2s, transform .2s var(--snap);
 }
-.bell-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
-.bell-toggle[aria-pressed="true"] { color: var(--saffron); border-color: var(--saffron); }
+.bell-toggle:hover { color: var(--paper); transform: scale(1.06); }
+.bell-toggle svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.bell-toggle[aria-pressed="true"] { color: var(--night); background: var(--saffron); border-color: var(--saffron); }
 .bell-toggle[aria-pressed="true"] .bell-off { display: none; }
 .hero-edge {
   position: absolute; left: 0; right: 0; bottom: -1px; height: 18px; background: var(--paper);
@@ -335,16 +334,16 @@ img, svg { display: block; }
   .how { padding: 140px 0; }
   .how-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; }
   .js .how-steps { gap: 0; border-left: 2px dashed var(--paper-line); padding-left: 36px; }
-  .js .how-step { min-height: 78vh; align-content: center; opacity: .35; transition: opacity .4s; }
+  .js .how-step { min-height: 50vh; align-content: center; opacity: .35; transition: opacity .4s; }
   .js .how-step.is-on { opacity: 1; }
   .js .how-step .phone-mini { display: none; }
   .js .how-stage {
     display: grid; grid-template-columns: 1fr 1fr; align-items: start; position: sticky; top: 12vh; height: 76vh;
     align-self: start; padding-top: 4vh;
   }
-  .how-feed { margin-right: -16px; transform: rotate(-3deg); position: relative; z-index: 1; }
+  .how-feed { margin-right: 18px; transform: rotate(-3deg); position: relative; z-index: 1; }
   .how-stage .phone { margin-top: 70px; transform: rotate(2.5deg); }
-  .how-chat { display: none; height: 380px; }
+  .how-chat { display: none; height: 340px; }
   .how-stage[data-stage="start"] .how-chat[data-stage="start"],
   .how-stage[data-stage="time"] .how-chat[data-stage="time"],
   .how-stage[data-stage="ready"] .how-chat[data-stage="ready"] { display: flex; }
@@ -393,25 +392,25 @@ img, svg { display: block; }
 /* ── For shops: kitchen rail and the KOT form ── */
 .vendors { padding: 0 0 96px; background-color: var(--paper); background-image: var(--grain); overflow: hidden; }
 .rail-wrap { padding: 28px 0 0; overflow: hidden; }
-.rail { --kw: min(27vw, 156px); position: relative; height: 196px; max-width: 1280px; margin: 0 auto; container-type: inline-size; }
+.rail { --kw: min(31cqw, 214px); position: relative; height: 300px; max-width: 1280px; margin: 0 auto; container-type: inline-size; }
 .rail-bar {
   position: absolute; left: -2%; right: -2%; top: 12px; height: 14px; border-radius: 7px;
   background: linear-gradient(#E3E6EC, #9AA2B2 55%, #6E7688); box-shadow: 0 6px 12px -4px rgba(19, 34, 74, .4);
 }
-.rail-lanes { position: absolute; inset: 172px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font: 600 13px/1 var(--mono); color: var(--ink-2); }
+.rail-lanes { position: absolute; inset: 274px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font: 600 13px/1 var(--mono); color: var(--ink-2); }
 .rail-lanes span + span { border-left: 1px dashed var(--paper-line); }
 .kot {
-  position: absolute; top: 18px; left: 0; width: var(--kw); padding: 22px 12px 18px; background: #fff; color: var(--ink);
-  font: 400 12px/1.45 var(--mono); box-shadow: 0 10px 18px -10px rgba(19, 34, 74, .45);
+  position: absolute; top: 18px; left: 0; width: var(--kw); padding: 24px 14px 22px; background: #fff; color: var(--ink);
+  font: 400 15px/1.4 var(--text); box-shadow: 0 10px 18px -10px rgba(19, 34, 74, .45);
   -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 10px 100%;
   mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 10px 100%;
   transform: translateX(calc(83.3cqw - var(--kw) / 2)); transform-origin: 50% 0;
 }
 .kot-clip { position: absolute; top: -2px; left: 50%; width: 30px; height: 16px; margin-left: -15px; border-radius: 0 0 6px 6px; background: #59617A; }
-.kot-no { font: 800 26px/1 var(--display); }
-.kot-time { color: var(--ink-2); }
+.kot-no { font: 800 32px/1 var(--display); }
+.kot-time { color: var(--ink-2); font: 400 14px/1.4 var(--mono); }
 .kot ul { margin-top: 6px; border-top: 1px dashed var(--paper-line); padding-top: 6px; }
-.kot-stamp { position: absolute; right: 8px; top: 24px; padding: 0 6px; border: 2px solid var(--ready); color: var(--ready); border-radius: 4px; font: 800 16px/1.2 var(--display); text-transform: uppercase; transform: rotate(-10deg); }
+.kot-stamp { display: inline-block; margin-top: 8px; padding: 0 6px; border: 2px solid var(--ready); color: var(--ready); border-radius: 4px; font: 800 16px/1.2 var(--display); text-transform: uppercase; transform: rotate(-10deg); }
 .kot-2, .kot-3, .kot-4, .kot-5 { display: none; }
 .motion .kot { display: block; animation: rail 15s linear infinite both; animation-play-state: paused; opacity: 0; }
 .motion .kot .kot-clip { animation: clip 15s linear infinite both; animation-play-state: paused; }
@@ -442,8 +441,8 @@ img, svg { display: block; }
 .benefits strong { display: block; color: var(--ink); font: 800 24px/1.1 var(--display); margin-bottom: 4px; }
 @media (min-width: 1024px) {
   .vendors { padding-bottom: 140px; }
-  .rail { height: 206px; --kw: 168px; }
-  .rail-lanes { inset: 182px 0 0; }
+  .rail { height: 290px; }
+  .rail-lanes { inset: 264px 0 0; font-size: 14px; }
   .vendors-grid { grid-template-columns: minmax(0, 1fr) 460px; gap: 80px; align-items: start; }
 }
 
