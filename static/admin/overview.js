@@ -1,10 +1,12 @@
 // Overview: today's figures, shops by status, and "Needs attention" (GET /admin/overview):
-// failed refunds (one group, open to act on each), shops without hours or a login, shops without a
-// Razorpay linked account while Route is on, trials ending within 7 days, menu problems.
+// failed refunds (one group, open to act on each), then one row per kind of problem (needs.js):
+// shops without hours or a login, without a Razorpay linked account while Route is on, trials
+// ending within 7 days, overdue subscriptions, menu problems. Five rows show; the rest behind "Show all".
 import { api, post } from './api.js';
 import { h, icon, clear, money, plural, errorState, skeleton, sheet, busy, toast, toastError } from '/dashboard/ui.js';
 import { viewHead, arr, numOf, int } from './util.js';
 import { setPaused } from './store.js';
+import { needs, VISIBLE } from './needs.js';
 
 let hostEl = null;
 let refundsOpen = false;
@@ -42,56 +44,27 @@ export async function render(host) {
       figure('Hours not set', int(hoursNotSet.length), hoursNotSet.length ? 'These shops take no orders' : null)),
     h('section', { class: 'adm-section', 'aria-labelledby': 'needs-head' },
       h('div', { class: 'section-head' }, h('h3', { id: 'needs-head', text: 'Needs attention' })),
-      needsList(o, hoursNotSet)));
+      needsList(o)));
 }
 
 const link = (href, title, meta) => h('li', null, h('a', { class: 'need', href },
   h('span', { class: 'grow' }, h('strong', { text: title }), meta ? h('span', { class: 'need-meta', text: meta }) : null),
   icon('right')));
 
-function needsList(o, hoursNotSet) {
+function needsList(o) {
   const rows = [];
   const refunds = arr(o.refunds_needing_attention);
   if (refunds.length) rows.push(refundGroup(refunds));
-
-  if (numOf(o.new_leads)) {
-    rows.push(link('#/leads', `${plural(numOf(o.new_leads), 'new shop lead')}`, 'Shops asked to join from the website. Call them back.'));
-  }
-  for (const s of hoursNotSet) {
-    rows.push(link(`#/shops?open=${encodeURIComponent(s.id)}`, `${s.name} has no opening hours`,
-      "Students can't order until hours are set"));
-  }
-  for (const s of arr(o.shops_without_login)) {
-    rows.push(link(`#/vendors?shop=${encodeURIComponent(s.id)}`, `${s.name} has no vendor login`,
-      'Nobody can accept its orders. Add a login on Vendors.'));
-  }
-  for (const s of arr(o.route_without_account)) {
-    rows.push(link(`#/shops?open=${encodeURIComponent(s.id)}`, `${s.name} has no Razorpay linked account`,
-      'Its payments stay with the platform. Add the account id or pay the shop by hand.'));
-  }
-  const today = new Date().toISOString().slice(0, 10);
-  const PLAN = { commission: 'Commission', subscription: 'Subscription' };
-  for (const s of arr(o.trials_ending)) {
-    const ended = String(s.trial_ends_on) < today;
-    const meta = s.blocked
-      ? `It can't switch by itself: ${s.blocked}. Set it under Earnings.`
-      : `Moves to ${PLAN[s.next_plan] || s.next_plan} the day after. Tell the shop.`;
-    rows.push(link(`#/earnings?tab=plans&shop=${encodeURIComponent(s.id)}`,
-      `${s.name}: trial ${ended ? 'ended' : 'ends'} ${s.trial_ends_on}`, meta));
-  }
-  for (const p of arr(o.subscriptions_overdue)) {
-    rows.push(link(`#/earnings?tab=subscriptions&shop=${encodeURIComponent(p.shop_id)}`,
-      `${p.shop_name}: subscription overdue`,
-      `${money(Number(p.amount_paise) / 100)} was due ${p.due_on}. Send a payment link or mark it paid.`));
-  }
-  for (const f of arr(o.flagged_items)) {
-    const problems = arr(f.problems);
-    rows.push(link(`#/menus?shop=${encodeURIComponent(f.shop_id)}`, `${f.shop_name}: ${plural(problems.length, 'menu problem')}`,
-      problems.map(p => p.message).filter(Boolean).slice(0, 2).join(' ')));
-  }
-
+  for (const n of needs(o, undefined, money)) rows.push(link(n.href, n.title, n.meta));
   if (!rows.length) return h('p', { class: 'empty', text: 'Nothing needs you right now.' });
-  return h('ul', { class: 'needs' }, rows);
+
+  // the first few, the rest one tap away
+  const list = h('ul', { class: 'needs' }, rows);
+  if (rows.length <= VISIBLE) return list;
+  rows.slice(VISIBLE).forEach(r => { r.hidden = true; });
+  const more = h('button', { type: 'button', class: 'btn btn-ghost btn-sm needs-more', text: `Show all ${rows.length}` });
+  more.addEventListener('click', () => { rows.forEach(r => { r.hidden = false; }); more.remove(); });
+  return h('div', { class: 'adm-stack' }, list, more);
 }
 
 // ── Failed refunds: one line, opened to retry or record a refund paid by hand ──

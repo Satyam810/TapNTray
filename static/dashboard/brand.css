@@ -1,0 +1,123 @@
+/* Tap N Tray brand on the vendor dashboard and the admin panel. Loaded after app.css (and
+   admin.css): the website's logo, type and colours, kept calm. It is a tool: no stickers except
+   the logo and a small one on empty screens. Every colour comes from tokens.css. */
+
+body { font-feature-settings: "tnum" 0; }
+.num, .ticket-no, .req-no, .ticket-time, .ticket-total, .tbl { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid var(--brand-mustard); outline-offset: 2px; }
+
+/* ── Logo ── */
+.brand-mark { width: 36px; height: 36px; flex: none; }
+.brand-word { font: 400 22px/1 var(--display); letter-spacing: .005em; display: inline-block; transform: rotate(-2deg); }
+.login-mark { gap: var(--s3); margin-bottom: var(--s6); }
+.login-mark .brand-mark { width: 48px; height: 48px; }
+.login-mark .brand-word { font-size: 28px; }
+.login-mark small { display: block; margin-top: 6px; font: var(--t-small); color: var(--text-2); transform: none; }
+.side-brand { gap: var(--s3); padding: var(--s1) var(--s2); }
+.side-brand .brand-word { font-size: 20px; }
+.nav-logo { display: none; }
+@media (min-width: 1024px) {
+  .nav-logo { display: flex; align-items: center; gap: var(--s3); padding: var(--s1) var(--s3) 0; }
+  .nav-logo .brand-word { font-size: 20px; }
+}
+
+/* ── Login: one calm card ── */
+.login { background: var(--bg); }
+.login-box { max-width: 400px; padding: var(--s6) var(--s5); border: 1px solid var(--line); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow-pop); }
+.login h1 { font: 700 24px/30px var(--font); }
+
+/* ── Buttons: rounder, bolder; primary is ink (light) or mustard (dark) ── */
+.btn { border-radius: var(--r); font-weight: 600; }
+.btn-primary { font-weight: 700; }
+.btn-secondary { border-width: 1.5px; }
+
+/* ── Shell ── */
+.nav { background: var(--surface); }
+.tab { font-weight: 600; }
+.tab[aria-current="page"] { color: var(--text); }
+@media (max-width: 1023px) {
+  .tab[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--brand-tomato); }
+}
+@media (min-width: 1024px) {
+  .tab[aria-current="page"] { background: var(--accent-soft); color: var(--text); }
+  .side-link[aria-current="page"] { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+  .side-link[aria-current="page"] .ico { color: var(--text); }
+}
+.option[aria-current="page"] { background: var(--accent-soft); color: var(--text); }
+.option[aria-current="page"] .ico { color: var(--text); }
+.tab-count { background: var(--brand-tomato); color: #1A1410; font-weight: 700; }
+.topbar, .mbar { background: var(--bg); }
+
+/* Theme toggle: System → Light → Dark */
+.theme-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-width: var(--tap); min-height: var(--tap); padding: 0 var(--s2); border: 0; border-radius: var(--r); background: transparent; color: var(--text-2); font: var(--t-small); font-weight: 600; }
+.theme-btn:hover { background: var(--sunken); color: var(--text); }
+.theme-btn .ico { display: none; }
+.theme-btn[data-mode="system"] .t-system, .theme-btn[data-mode="light"] .t-light, .theme-btn[data-mode="dark"] .t-dark { display: block; }
+.theme-btn .theme-label { display: none; }
+.nav-foot .theme-btn, .side-foot .theme-btn { justify-content: flex-start; width: 100%; padding: 0 var(--s3); }
+.nav-foot .theme-btn .theme-label, .side-foot .theme-btn .theme-label { display: inline; }
+.side-foot { display: grid; gap: var(--s1); }
+
+/* ── Order states: one colour each, everywhere ── */
+.status[data-s="new"] { color: var(--new); }
+.status[data-s="preparing"] { color: var(--prep); }
+.status[data-s="ready"] { color: var(--ready); }
+.status[data-s="late"] { color: var(--late); font-weight: 700; }
+
+/* Tickets: a thick state stripe on the left, so a glance across the kitchen is enough */
+.ticket { border: 1.5px solid var(--line); border-radius: var(--r-lg); box-shadow: inset 6px 0 0 var(--line-strong); padding-left: 6px; }
+.ticket:has(.status[data-s="new"]) { box-shadow: inset 6px 0 0 var(--new); }
+.ticket:has(.status[data-s="preparing"]) { box-shadow: inset 6px 0 0 var(--prep); }
+.ticket:has(.status[data-s="ready"]) { box-shadow: inset 6px 0 0 var(--ready); }
+.ticket[data-late] { border-color: var(--late); }
+.ticket-no { font-weight: 800; }
+.ticket-foot .btn { min-height: 52px; font-size: 17px; }
+@media (min-width: 1024px) { .ticket-foot .btn { min-height: var(--btn); font-size: 16px; } }
+/* the one-tap action shows what it does: Ready is the colour of ready */
+.ticket:has(.status[data-s="preparing"]) .ticket-foot .btn-primary { background: var(--ready-btn); color: var(--ready-btn-ink); }
+.ticket:has(.status[data-s="preparing"]) .ticket-foot .btn-primary:hover { filter: brightness(1.08); }
+.col { border-radius: var(--r-lg); }
+.col-head .status { font-weight: 700; font-size: 14px; }
+
+/* A new order lands with a short bounce and a mustard glow (sound stays as it was) */
+@media (prefers-reduced-motion: no-preference) {
+  .ticket[data-entering] { animation: arrive .7s cubic-bezier(.34, 1.56, .64, 1); }
+}
+@keyframes arrive {
+  0% { opacity: 0; transform: translateY(-14px) scale(.96); box-shadow: inset 6px 0 0 var(--new), 0 0 0 6px var(--brand-mustard); }
+  60% { opacity: 1; transform: translateY(2px) scale(1.01); }
+  100% { transform: none; }
+}
+
+/* Requests waiting for an answer */
+.req { border: 2px solid var(--new); border-radius: var(--r-lg); }
+.req-left { color: var(--new); }
+.req-timer span { background: var(--new); }
+.req-timer { background: var(--new-soft); }
+.req-actions .btn { font-size: 17px; }
+
+/* Board columns */
+.seg { border-radius: var(--r); }
+.seg button[aria-pressed="true"] { font-weight: 700; }
+
+/* ── Empty, loading and error states ── */
+.empty { border-radius: var(--r-lg); padding: var(--s5); }
+.empty::before {
+  content: ""; width: 44px; height: 44px; background: center / contain no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='23' fill='%23FFFDF7' stroke='%231A1410' stroke-width='2'/%3E%3Ccircle cx='24' cy='24' r='18.5' fill='%23F2452B' stroke='%231A1410' stroke-width='2'/%3E%3Cpath d='M10.5 31.5h27l-2.4 4.5H12.9z' fill='%23F7B32B' stroke='%231A1410' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M18 13.5h12l-1.7 17h-8.6z' fill='%23FFFDF7' stroke='%231A1410' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M18.9 19.5h10.2l-1.1 10h-8z' fill='%23C46F2C'/%3E%3C/svg%3E");
+}
+.col .empty::before, .empty.no-art::before { display: none; }
+.banner { border-radius: var(--r); }
+.banner-error { border: 1px solid var(--late); }
+.toast { border-radius: var(--r); font-weight: 600; }
+
+/* ── Panels, forms, tables ── */
+.panel, .items, .cats, .history, .check-panel, .options, .slots, .table-wrap, .tbl-wrap, .figures { border-radius: var(--r-lg); }
+.input, select.input, textarea.input { border-radius: var(--r); }
+.tbl th { background: var(--sunken); color: var(--text-2); font-weight: 600; }
+/* admin tables keep their header in view while the rows scroll */
+@media (min-width: 768px) {
+  .tbl-wrap { max-height: min(72vh, 760px); overflow: auto; }
+  .tbl thead th { position: sticky; top: 0; z-index: 1; }
+}
+.figure strong, .fig-value { font-weight: 700; }

@@ -78,3 +78,4 @@ def page_context(**extra) -> dict:
         "rules": refund_rules(),
         **extra,
     }
+

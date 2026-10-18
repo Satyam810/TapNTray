@@ -1,13 +1,13 @@
+{% import "_stickers.html" as st %}
 <!doctype html>
-<html lang="en-IN">
+<html lang="en-IN" class="no-js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ title }} · Tap N Tray{% endblock %}</title>
   <meta name="description" content="{% block description %}Order from LPU campus food shops on WhatsApp, pick a pickup time and skip the queue.{% endblock %}">
   <link rel="canonical" href="{{ site_url }}{% block path %}/{{ page }}{% endblock %}">
-  <meta name="theme-color" content="#F5F4F2" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#151413" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#FFF1DC">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Tap N Tray">
   <meta property="og:title" content="{{ self.title() }}">
@@ -18,40 +18,51 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/dashboard/tokens.css">
-  <link rel="stylesheet" href="/site/site.css">
+  <link rel="preload" href="/site/fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/site/fonts/rubik-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/site/fonts/rubik-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/site/site.css?v=4">
+{% block head %}{% endblock %}
 </head>
-<body>
+<body class="page-{{ page }}">
   <a class="skip" href="#main">Skip to content</a>
+  {{ st.filter() }}
   <header class="top">
     <div class="wrap top-row">
-      <a class="brand" href="/" aria-label="Tap N Tray home">
-        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16h18M5 16a7 7 0 0 1 14 0M12 6v3M2 20h20"/></svg>
-        <span>Tap N Tray</span>
-      </a>
+      <a class="brand" href="/" aria-label="Tap N Tray home">{{ st.mark() }}<span class="brand-word">Tap N Tray</span></a>
       <nav class="top-nav" aria-label="Main">
-        <a href="/#how">How it works</a>
-        <a href="/#shops">Shops</a>
-        <a href="/#vendors">For shops</a>
+        <a href="/shops"{% if page == 'shops' %} aria-current="page"{% endif %}>Shops</a>
+        <a href="/for-shops"{% if page == 'for-shops' %} aria-current="page"{% endif %}>For shop owners</a>
       </nav>
-      {% if whatsapp_link %}<a class="btn btn-primary btn-sm top-cta" href="{{ whatsapp_link }}" rel="noopener">Order on WhatsApp</a>{% endif %}
+      {% if whatsapp_link %}<a class="btn btn-ink btn-sm top-cta" href="{{ whatsapp_link }}" rel="noopener">Order on WhatsApp</a>{% endif %}
     </div>
   </header>
   <main id="main">
 {% block main %}{% endblock %}
   </main>
   <footer class="foot">
-    <div class="wrap foot-row">
-      <p class="foot-name">Tap N Tray · campus food pre-ordering on WhatsApp at LPU</p>
+    <div class="wrap foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="/" aria-label="Tap N Tray home">{{ st.mark() }}<span class="brand-word">Tap N Tray</span></a>
+        <p>Campus food, ordered on WhatsApp. Made for LPU.</p>
+        {% if support_email != missing %}<p><a href="mailto:{{ support_email }}">{{ support_email }}</a></p>{% else %}<p><a href="/contact">Contact us</a></p>{% endif %}
+      </div>
+      <nav class="foot-nav" aria-label="Site">
+        <p class="foot-head">Tap N Tray</p>
+        <a href="/shops">Shops</a>
+        <a href="/for-shops">For shop owners</a>
+        <a href="/contact">Contact</a>
+      </nav>
       <nav class="foot-nav" aria-label="Legal">
+        <p class="foot-head">Legal</p>
         <a href="/terms">Terms</a>
         <a href="/refunds">Refunds</a>
         <a href="/privacy">Privacy</a>
-        <a href="/contact">Contact</a>
         <a href="/contact#grievance">Grievance</a>
       </nav>
-      <p class="foot-entity">Run by {{ entity }}</p>
+      {% if entity != missing %}<p class="foot-entity">Run by {{ entity }}</p>{% endif %}
     </div>
   </footer>
+{% block scripts %}{% endblock %}
 </body>
 </html>

@@ -1,100 +1,129 @@
-/* Design tokens for the vendor dashboard. Values and roles: docs/design/vendor-ui.md */
+/* Design tokens shared by the vendor dashboard and the admin panel. The Tap N Tray brand (cream,
+   ink, tomato, mustard, mint), calmed down for a tool. Light, dark, or the system's choice:
+   html[data-theme] is set from localStorage "tnt_theme" before first paint (see /dashboard/theme.js).
+   Roles: docs/design/vendor-ui.md. Every text colour here passes WCAG AA on its own background. */
+
+/* Fonts: the website's own files (SIL OFL 1.1, /site/fonts/LICENSE.txt) */
+@font-face { font-family: "Rubik"; src: url("/site/fonts/rubik-500.woff2") format("woff2"); font-weight: 400 500; font-display: swap; unicode-range: U+0020-007E, U+00A0, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026; }
+@font-face { font-family: "Rubik"; src: url("/site/fonts/rubik-700.woff2") format("woff2"); font-weight: 600 800; font-display: swap; unicode-range: U+0020-007E, U+00A0, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026; }
+@font-face { font-family: "Rubik"; src: url("/site/fonts/rubik-500-rupee.woff2") format("woff2"); font-weight: 400 500; font-display: swap; unicode-range: U+20B9; }
+@font-face { font-family: "Rubik"; src: url("/site/fonts/rubik-700-rupee.woff2") format("woff2"); font-weight: 600 800; font-display: swap; unicode-range: U+20B9; }
+@font-face { font-family: "Shrikhand"; src: url("/site/fonts/shrikhand.woff2") format("woff2"); font-display: swap; unicode-range: U+0020-007E; }
+
 :root {
   color-scheme: light;
-  --bg: #F5F4F2;
+  --bg: #FBF6EE;
   --surface: #FFFFFF;
-  --sunken: #EDEBE8;
-  --line: #E2DFDA;
-  --line-strong: #CFCBC4;
-  --text: #1E1C19;
-  --text-2: #5F5A53;
-  --text-3: #6F6A62;
-  --accent: #2A47C7;
-  --accent-hover: #223BA8;
-  --accent-ink: #FFFFFF;
-  --accent-soft: #E7EBFA;
-  --prep: #8A5A00;
-  --prep-soft: #F7EDD9;
-  --ready: #1D6B45;
-  --ready-soft: #E1F1E8;
-  --late: #AE2A1C;
-  --late-soft: #F8E4E1;
-  --scrim: rgba(30, 28, 25, .38);
-  --shadow-pop: 0 1px 2px rgba(30, 28, 25, .06), 0 12px 32px rgba(30, 28, 25, .14);
+  --sunken: #F4ECDF;
+  --line: #E8DDCB;
+  --line-strong: #CDBEA6;
+  --text: #1A1410;
+  --text-2: #5A4D42;
+  --text-3: #6C5E52;
+  /* primary actions are ink; the brand's mustard marks what's selected */
+  --accent: #1A1410;
+  --accent-hover: #3A2E25;
+  --accent-ink: #FFFDF7;
+  --accent-soft: #FCE7BC;
+  /* order states: New (tomato), Preparing (mustard), Ready (mint), Late (red) */
+  --new: #B4430F;
+  --new-soft: #FDE4D6;
+  --prep: #7E5300;
+  --prep-soft: #FCE7BC;
+  --ready: #11683F;
+  --ready-soft: #D4F3E4;
+  --ready-btn: #11683F;
+  --ready-btn-ink: #FFFFFF;
+  --late: #A3231C;
+  --late-soft: #FADCD8;
+  --brand-tomato: #F2452B;
+  --brand-mustard: #F7B32B;
+  --brand-mint: #4FD1A1;
+  --scrim: rgba(26, 20, 16, .42);
+  --shadow-pop: 0 1px 2px rgba(26, 20, 16, .06), 0 12px 32px rgba(26, 20, 16, .14);
 
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font: "Rubik", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --display: "Shrikhand", Georgia, serif;
   --t-ticket: 700 28px/32px var(--font);
-  --t-title: 650 20px/28px var(--font);
+  --t-title: 700 20px/28px var(--font);
   --t-head: 600 16px/24px var(--font);
   --t-body: 400 15px/22px var(--font);
   --t-small: 500 13px/18px var(--font);
-  --t-figure: 650 32px/36px var(--font);
+  --t-figure: 700 32px/36px var(--font);
 
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
   --gutter: 16px;
-  --r: 10px;
-  --r-lg: 12px;
+  --r: 12px;
+  --r-lg: 16px;
   --tap: 44px;
   --btn: 48px;
   --ease: cubic-bezier(.2, .7, .3, 1);
   --fast: 160ms;
   --sheet: 200ms;
-  --nav-h: 60px;
-  --side-w: 232px;
+  --nav-h: 64px;
+  --side-w: 240px;
 }
 
 @media (min-width: 1024px) {
-  :root { --gutter: 24px; --btn: 40px; }
+  :root { --gutter: 24px; --btn: 44px; }
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #151413;
-    --surface: #1D1C1A;
-    --sunken: #252321;
-    --line: #33302C;
-    --line-strong: #45413B;
-    --text: #EDEAE5;
-    --text-2: #ABA59C;
-    --text-3: #938D84;
-    --accent: #7C93F2;
-    --accent-hover: #93A6F5;
-    --accent-ink: #0F1530;
-    --accent-soft: #232B4D;
-    --prep: #E3B25C;
-    --prep-soft: #3A2D14;
-    --ready: #6FCB98;
-    --ready-soft: #17331F;
-    --late: #F08A7D;
-    --late-soft: #3D1C18;
-    --scrim: rgba(0, 0, 0, .55);
-    --shadow-pop: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .45);
+    --bg: #14100D;
+    --surface: #1D1814;
+    --sunken: #271F19;
+    --line: #3A2F27;
+    --line-strong: #524437;
+    --text: #F7F0E6;
+    --text-2: #C9BBA8;
+    --text-3: #AE9F8D;
+    --accent: #F7B32B;
+    --accent-hover: #FFC54E;
+    --accent-ink: #1A1410;
+    --accent-soft: #3B2D12;
+    --new: #FF9466;
+    --new-soft: #3D2116;
+    --prep: #F2C14E;
+    --prep-soft: #3B2D12;
+    --ready: #5ED6A4;
+    --ready-soft: #133528;
+    --ready-btn: #4FD1A1;
+    --ready-btn-ink: #10261C;
+    --late: #FF8A7A;
+    --late-soft: #401A16;
+    --scrim: rgba(0, 0, 0, .58);
+    --shadow-pop: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .5);
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #151413;
-  --surface: #1D1C1A;
-  --sunken: #252321;
-  --line: #33302C;
-  --line-strong: #45413B;
-  --text: #EDEAE5;
-  --text-2: #ABA59C;
-  --text-3: #938D84;
-  --accent: #7C93F2;
-  --accent-hover: #93A6F5;
-  --accent-ink: #0F1530;
-  --accent-soft: #232B4D;
-  --prep: #E3B25C;
-  --prep-soft: #3A2D14;
-  --ready: #6FCB98;
-  --ready-soft: #17331F;
-  --late: #F08A7D;
-  --late-soft: #3D1C18;
-  --scrim: rgba(0, 0, 0, .55);
-  --shadow-pop: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .45);
+  --bg: #14100D;
+  --surface: #1D1814;
+  --sunken: #271F19;
+  --line: #3A2F27;
+  --line-strong: #524437;
+  --text: #F7F0E6;
+  --text-2: #C9BBA8;
+  --text-3: #AE9F8D;
+  --accent: #F7B32B;
+  --accent-hover: #FFC54E;
+  --accent-ink: #1A1410;
+  --accent-soft: #3B2D12;
+  --new: #FF9466;
+  --new-soft: #3D2116;
+  --prep: #F2C14E;
+  --prep-soft: #3B2D12;
+  --ready: #5ED6A4;
+  --ready-soft: #133528;
+  --ready-btn: #4FD1A1;
+  --ready-btn-ink: #10261C;
+  --late: #FF8A7A;
+  --late-soft: #401A16;
+  --scrim: rgba(0, 0, 0, .58);
+  --shadow-pop: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .5);
 }
 
 @media (prefers-reduced-motion: reduce) {
