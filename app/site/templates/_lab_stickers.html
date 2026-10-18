@@ -1,0 +1,63 @@
+{# Hand-drawn food stickers for /lab/a. viewBox 0 0 200 200; the white die-cut edge and hard shadow
+   come from the #sticker filter defined once on the page. #}
+{% macro art(kind) %}
+<svg class="sticker-art" viewBox="-20 -20 240 240" aria-hidden="true" focusable="false"><g filter="url(#sticker)" stroke="#1A1410" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+{% if kind == 'chai' %}
+  <circle cx="100" cy="128" r="70" fill="#4FD1A1"/>
+  <path d="M60 58h80l-11 116H71z" fill="#FFF8EC"/>
+  <path d="M64 86h72l-8 85H72z" fill="#C46F2C" stroke="none"/>
+  <path d="M64 86h72" stroke="#F0C894" stroke-width="9"/>
+  <path d="M60 58h80l-11 116H71z" fill="none"/>
+  <path d="M84 94l3 72M100 94v72M116 94l-3 72" stroke="#FFF8EC" stroke-opacity=".45" stroke-width="4"/>
+{% elif kind == 'dosa' %}
+  <ellipse cx="100" cy="132" rx="92" ry="48" fill="#FFF8EC"/>
+  <circle cx="156" cy="146" r="22" fill="#F2452B"/>
+  <circle cx="156" cy="146" r="12" fill="#FF8A3D" stroke="none"/>
+  <circle cx="112" cy="160" r="16" fill="#FFF8EC"/>
+  <circle cx="112" cy="160" r="8" fill="#4FD1A1" stroke="none"/>
+  <path d="M18 122C34 92 150 60 182 76c10 10 2 24-18 30L42 142c-16 4-28-6-24-20z" fill="#EFA23A"/>
+  <path d="M40 120c34-14 84-30 128-40M52 132c30-10 70-22 106-32" fill="none" stroke="#C47A1D" stroke-width="4"/>
+  <path d="M164 80c8 6 8 16 0 22" fill="none" stroke-width="5"/>
+{% elif kind == 'maggi' %}
+  <path d="M118 104L150 36" stroke-width="9"/>
+  <path d="M141 40c-4-10 0-20 8-24l4 8 6-6 4 8 6-4c2 10-4 20-14 24z" fill="#E8E2D6"/>
+  <path d="M26 102h148c-2 50-32 74-74 74S28 152 26 102z" fill="#F2452B"/>
+  <path d="M40 132h120" stroke="#FFF8EC" stroke-width="8"/>
+  <ellipse cx="100" cy="102" rx="74" ry="16" fill="#F7B32B"/>
+  <path d="M46 100c8-8 14 8 22 0s14 8 22 0 14 8 22 0 14 8 22 0 10 6 16 0" fill="none" stroke="#C98A00" stroke-width="4"/>
+  <path d="M126 96c10-6 18 2 26-6" fill="none" stroke="#C98A00" stroke-width="4"/>
+  <circle cx="70" cy="104" r="5" fill="#4FD1A1" stroke-width="3"/>
+  <circle cx="132" cy="106" r="5" fill="#F2452B" stroke-width="3"/>
+{% elif kind == 'momos' %}
+  <circle cx="100" cy="112" r="84" fill="#4FD1A1"/>
+  <circle cx="154" cy="156" r="22" fill="#F2452B"/>
+  <circle cx="154" cy="156" r="12" fill="#B9261A" stroke="none"/>
+  <g transform="translate(70 92)"><path d="M0 26C-38 26-42-6-20-18c8-12 32-12 40 0C42-6 38 26 0 26z" fill="#FFF8EC"/><path d="M0-22L-10-2M0-22v22M0-22L10-2" stroke-width="3.5"/></g>
+  <g transform="translate(132 86) rotate(8)"><path d="M0 26C-38 26-42-6-20-18c8-12 32-12 40 0C42-6 38 26 0 26z" fill="#FFF8EC"/><path d="M0-22L-10-2M0-22v22M0-22L10-2" stroke-width="3.5"/></g>
+  <g transform="translate(96 140) rotate(-6)"><path d="M0 26C-38 26-42-6-20-18c8-12 32-12 40 0C42-6 38 26 0 26z" fill="#FFF8EC"/><path d="M0-22L-10-2M0-22v22M0-22L10-2" stroke-width="3.5"/></g>
+{% elif kind == 'samosa' %}
+  <rect x="18" y="40" width="164" height="140" rx="26" fill="#F7B32B" transform="rotate(-6 100 110)"/>
+  <circle cx="152" cy="160" r="18" fill="#4FD1A1"/>
+  <circle cx="152" cy="160" r="9" fill="#2E9E76" stroke="none"/>
+  <g transform="translate(80 110) rotate(-10)"><path d="M0-50C12-44 48 22 50 34 32 44-32 44-50 34-48 22-12-44 0-50z" fill="#E39A3F"/><path d="M-40 30c14 6 66 6 80 0" fill="none" stroke="#B66A17" stroke-width="4"/><path d="M-10-30c-8 14-16 30-22 44" fill="none" stroke="#FFD08A" stroke-width="5"/></g>
+  <g transform="translate(134 116) rotate(14) scale(.82)"><path d="M0-50C12-44 48 22 50 34 32 44-32 44-50 34-48 22-12-44 0-50z" fill="#E39A3F"/><path d="M-40 30c14 6 66 6 80 0" fill="none" stroke="#B66A17" stroke-width="4"/><path d="M-10-30c-8 14-16 30-22 44" fill="none" stroke="#FFD08A" stroke-width="5"/></g>
+{% endif %}
+</g>
+{# steam stays plain ink, outside the die-cut, so it reads as air and not as part of the sticker #}
+{% if kind == 'chai' %}<path class="steam" d="M84 40c-9-11 9-17 0-28M104 36c-9-11 9-17 0-28M124 40c-9-11 9-17 0-28" fill="none" stroke="#1A1410" stroke-width="5" stroke-linecap="round"/>{% endif %}
+{% if kind == 'maggi' %}<path class="steam" d="M62 66c-8-10 8-16 0-26M88 60c-8-10 8-16 0-26" fill="none" stroke="#1A1410" stroke-width="5" stroke-linecap="round"/>{% endif %}
+</svg>
+{% endmacro %}
+
+{% macro filter() %}
+<svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
+  <filter id="sticker" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
+    <feMorphology in="SourceAlpha" operator="dilate" radius="9" result="cut"/>
+    <feFlood flood-color="#FFFDF7"/><feComposite in2="cut" operator="in" result="paper"/>
+    <feMorphology in="SourceAlpha" operator="dilate" radius="11" result="edge"/>
+    <feFlood flood-color="#1A1410"/><feComposite in2="edge" operator="in" result="ink"/>
+    <feOffset in="ink" dx="7" dy="9" result="shadow"/>
+    <feMerge><feMergeNode in="shadow"/><feMergeNode in="ink"/><feMergeNode in="paper"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</svg>
+{% endmacro %}

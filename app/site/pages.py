@@ -27,7 +27,7 @@ from app.core.database import get_db
 from app.core.logging_utils import mask_phone
 from app.core.rate_limiter import enforce_and_record_login_attempt
 from app.models import VendorLead
-from app.site import mock
+from app.site import lab, mock
 from app.site.content import page_context, qr_svg, whatsapp_link
 from app.site.shops import open_summary, shops_by_area
 
@@ -68,6 +68,24 @@ async def home(db: AsyncSession = Depends(get_db)):
 async def shops(db: AsyncSession = Depends(get_db)):
     areas = await shops_by_area(db)
     return render("shops.html", page="shops", title="Shops", areas=areas, live=open_summary(areas))
+
+
+LAB_PAGES = {"a": "Sticker Canteen", "b": "Kinetic Menu Board", "c": "Campus Map in Motion"}
+
+
+def _lab(variant: str):
+    async def page(db: AsyncSession = Depends(get_db)):
+        """A hero prototype to choose a direction from; not linked, not indexed."""
+        areas = await shops_by_area(db)
+        return render(f"lab_{variant}.html", page=f"lab-{variant}", title=LAB_PAGES[variant],
+                      dishes=await lab.dishes(db), live=open_summary(areas), areas=areas, qr=_qr())
+    return page
+
+
+# Explicit paths, so /lab/a.css and friends still come from static/lab/
+for _variant in LAB_PAGES:
+    router.add_api_route(f"/lab/{_variant}", _lab(_variant), methods=["GET"], response_class=HTMLResponse,
+                         include_in_schema=False)
 
 
 def _for_shops(*, status_code: int = 200, form: dict | None = None, errors: dict | None = None,
@@ -151,6 +169,7 @@ for _old, _new in {"/index.html": "/", "/terms.html": "/terms", "/refunds.html":
 async def robots():
     site = settings.SITE_URL.rstrip("/")
     return ("User-agent: *\nDisallow: /admin\nDisallow: /dashboard\nDisallow: /orders/\nDisallow: /webhook\n"
+            "Disallow: /lab/\n"
             f"Allow: /\n\nSitemap: {site}/sitemap.xml\n")
 
 

@@ -315,3 +315,47 @@ async def test_home_footer_hides_missing_entity_but_legal_pages_show_it(client, 
 
     monkeypatch.setattr(settings, "LEGAL_ENTITY_NAME", "Tap N Tray Foods LLP")
     assert "Run by Tap N Tray Foods LLP" in text_of((await client.get("/")).text)
+
+
+# ── /lab hero prototypes ──
+
+@pytest.mark.parametrize("variant", ["a", "b", "c"])
+async def test_lab_prototypes_render_with_real_dishes_and_are_not_indexed(client, variant):
+    from app.site.lab import DISHES
+
+    resp = await client.get(f"/lab/{variant}")
+
+    assert resp.status_code == 200
+    assert '<meta name="robots" content="noindex, nofollow">' in resp.text
+    assert "script-src 'self';" in resp.headers["content-security-policy"]
+    for attrs, body in SCRIPT.findall(resp.text):     # only this site's files, never inline code
+        assert re.search(r'src="/(site|lab)/[a-z/]+\.js\?v=\d+"', attrs) and not body.strip(), attrs
+    assert " style=" not in resp.text
+    page = text_of(resp.text)
+    assert DISHES[1].name in page or DISHES[0].name in page
+    assert 'href="https://wa.me/919999900002?text=hi"' in resp.text
+
+
+async def test_lab_dishes_use_live_price_and_drop_items_not_on_sale(client, factory, db_session):
+    from decimal import Decimal as D
+    from sqlalchemy import update
+    from app.models import MenuItem
+    from app.site import lab
+
+    shop = await factory.shop("South City Cafe")
+    dosa = await factory.menu_item(shop, name="Masala Dosa", price="85.00")
+    paper = await factory.menu_item(shop, name="Paper Dosa", price="60.00")
+    await db_session.execute(update(MenuItem).where(MenuItem.id == paper.id).values(is_active=False))
+    await db_session.commit()
+
+    dishes = await lab.dishes(db_session)
+
+    masala = next(d for d in dishes if d.item == "Masala Dosa")
+    assert masala.live and masala.price == D("85.00") and masala.price_label == "₹85"
+    assert not any(d.item == "Paper Dosa" for d in dishes)          # off the menu today: not shown
+    assert any(d.item == "Maggi Original" and not d.live for d in dishes)   # not in this database: menu data
+    assert dosa.id
+
+
+async def test_robots_keep_lab_out(client):
+    assert "Disallow: /lab/" in (await client.get("/robots.txt")).text
