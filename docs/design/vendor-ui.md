@@ -4,55 +4,63 @@
 
 A kitchen ticket rail, not a SaaS dashboard. Each order is a ticket: the order number and the pickup
 time are set big, in tabular figures, so a cook can read them from arm's length; everything else is quiet.
-Warm grey paper, hairline rules, one ink-blue accent that only ever means "this needs you" or "this is selected".
+The Tap N Tray brand from the website (cream, ink, tomato, mustard, mint; the sticker logo) kept calm:
+it is a tool, so no stickers beyond the logo and a small one on empty screens.
+
+The vendor dashboard and the admin panel share `static/dashboard/tokens.css` and `static/dashboard/brand.css`.
+
+## Theme
+
+Light, dark or System (the default). The toggle in the sidebar (desktop) or top bar (phone), and
+Settings → Theme, store the choice in `localStorage` key `tnt_theme` (no key = System). An inline script
+in each page's `<head>` applies it before first paint; `static/dashboard/theme.js` wires up the toggle.
 
 ## Colour tokens
 
-Light is the default; dark comes from `prefers-color-scheme` (or Settings → Theme, which sets `data-theme`).
-
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--bg` | `#F5F4F2` | `#151413` | page |
-| `--surface` | `#FFFFFF` | `#1D1C1A` | cards, bars, sheets |
-| `--sunken` | `#EDEBE8` | `#252321` | inputs, segmented track, skeletons |
-| `--line` | `#E2DFDA` | `#33302C` | 1px hairlines |
-| `--line-strong` | `#CFCBC4` | `#45413B` | input borders, dividers that must show |
-| `--text` | `#1E1C19` | `#EDEAE5` | body, numbers |
-| `--text-2` | `#5F5A53` | `#ABA59C` | secondary |
-| `--text-3` | `#6F6A62` | `#938D84` | hints, counters (4.5:1 on `--bg` and `--surface`) |
-| `--accent` | `#2A47C7` | `#7C93F2` | primary buttons, active tab, focus ring, "New" |
-| `--accent-ink` | `#FFFFFF` | `#0F1530` | text on accent |
-| `--accent-soft` | `#E7EBFA` | `#232B4D` | active nav background, selected rows |
-| `--prep` / `--prep-soft` | `#8A5A00` / `#F7EDD9` | `#E3B25C` / `#3A2D14` | Preparing |
-| `--ready` / `--ready-soft` | `#1D6B45` / `#E1F1E8` | `#6FCB98` / `#17331F` | Ready, Open |
-| `--late` / `--late-soft` | `#AE2A1C` / `#F8E4E1` | `#F08A7D` / `#3D1C18` | Late, errors, Reject |
+| `--bg` | `#FBF6EE` | `#14100D` | page |
+| `--surface` | `#FFFFFF` | `#1D1814` | cards, bars, sheets |
+| `--sunken` | `#F4ECDF` | `#271F19` | inputs, segmented track, skeletons, table heads |
+| `--line` | `#E8DDCB` | `#3A2F27` | hairlines |
+| `--line-strong` | `#CDBEA6` | `#524437` | input borders, dividers that must show |
+| `--text` | `#1A1410` | `#F7F0E6` | body, numbers |
+| `--text-2` | `#5A4D42` | `#C9BBA8` | secondary |
+| `--text-3` | `#6C5E52` | `#AE9F8D` | hints, counters (4.5:1 on `--bg` and `--surface`) |
+| `--accent` | `#1A1410` | `#F7B32B` | primary buttons, focus |
+| `--accent-ink` | `#FFFDF7` | `#1A1410` | text on accent |
+| `--accent-soft` | `#FCE7BC` | `#3B2D12` | active nav background, selected rows |
+| `--new` / `--new-soft` | `#B4430F` / `#FDE4D6` | `#FF9466` / `#3D2116` | New orders, requests waiting |
+| `--prep` / `--prep-soft` | `#7E5300` / `#FCE7BC` | `#F2C14E` / `#3B2D12` | Preparing |
+| `--ready` / `--ready-soft` | `#11683F` / `#D4F3E4` | `#5ED6A4` / `#133528` | Ready, Open |
+| `--ready-btn` / `--ready-btn-ink` | `#11683F` / `#FFFFFF` | `#4FD1A1` / `#10261C` | the "Ready" button |
+| `--late` / `--late-soft` | `#A3231C` / `#FADCD8` | `#FF8A7A` / `#401A16` | Late, errors, Reject |
 
-Status is always a dot plus a word ("● Preparing"), never colour alone. New uses the accent because a new
-order is the thing that needs the shopkeeper.
+Status is always a dot plus a word ("● Preparing"), never colour alone. On the board every ticket also
+carries a thick stripe in its state's colour, so the kitchen can tell New, Preparing and Ready apart at a glance.
 
 ## Type
 
-System stack only (`system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`): zero bytes to download on a
-cheap Android phone, and Roboto/Segoe/SF all have tabular figures. `font-variant-numeric: tabular-nums`
-on every price, time, count and order number.
+Rubik (the website's body face, self-hosted from `/site/fonts/`) for everything; Shrikhand only in the
+wordmark. `font-variant-numeric: tabular-nums` on every price, time, count and order number.
 
 | Token | Size / line | Weight | Use |
 |---|---|---|---|
 | `--t-ticket` | 28 / 32 | 700 | order number and pickup time on a card |
-| `--t-title` | 20 / 28 | 650 | screen title, sheet title |
+| `--t-title` | 20 / 28 | 700 | screen title, sheet title |
 | `--t-head` | 16 / 24 | 600 | section heads, shop name |
 | `--t-body` | 15 / 22 | 400 | body (16 in inputs, so iOS doesn't zoom) |
 | `--t-small` | 13 / 18 | 500 | meta, counters, labels |
-| `--t-figure` | 32 / 36 | 650 | report figures |
+| `--t-figure` | 32 / 36 | 700 | report figures |
 
 Sentence case everywhere. No all-caps labels, no letter-spaced eyebrows.
 
 ## Spacing, radius, elevation
 
 - 4px base grid: `--s1` 4, `--s2` 8, `--s3` 12, `--s4` 16, `--s5` 24, `--s6` 32, `--s7` 48. Phone gutter 16, desktop 24.
-- Radius: `--r` 10px for every control and card, `--r-lg` 12px for sheets only, `999px` only for dots and toggles.
+- Radius: `--r` 12px for controls, `--r-lg` 16px for cards, tickets and panels, `999px` only for dots and toggles.
 - Flat by default: 1px `--line` borders. One shadow token, `--shadow-pop`, only on sheets, popovers and toasts.
-- Tap targets ≥ 44px. Primary button height 48px on phone, 40px on desktop.
+- Tap targets ≥ 44px. Primary button height 48px on phone (52px on a ticket), 44px on desktop.
 - Motion: 160ms `cubic-bezier(.2,.7,.3,1)`; sheet 200ms. Only for a card changing column, a sheet opening,
   a toast entering. `prefers-reduced-motion: reduce` sets all durations to 0.
 

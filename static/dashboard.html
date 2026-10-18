@@ -3,20 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F5F4F2" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#151413" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#FBF6EE" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14100D" media="(prefers-color-scheme: dark)">
   <title>Tap N Tray · Shop</title>
   <link rel="stylesheet" href="/dashboard/tokens.css">
   <link rel="stylesheet" href="/dashboard/app.css">
+  <link rel="stylesheet" href="/dashboard/brand.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script>
     // Theme before first paint, so dark mode never flashes light
     try { const t = localStorage.getItem('tnt_theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
   <script type="module" src="/dashboard/app.js"></script>
+  <script type="module" src="/dashboard/theme.js"></script>
 </head>
 <body>
   <!-- One icon set: 24px grid, 1.5px stroke, round caps (Lucide geometry) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#FFFDF7" stroke="#1A1410" stroke-width="2"/><circle cx="24" cy="24" r="18.5" fill="#F2452B" stroke="#1A1410" stroke-width="2"/><path d="M10.5 31.5h27l-2.4 4.5H12.9z" fill="#F7B32B" stroke="#1A1410" stroke-width="2" stroke-linejoin="round"/><path d="M18 13.5h12l-1.7 17h-8.6z" fill="#FFFDF7" stroke="#1A1410" stroke-width="2" stroke-linejoin="round"/><path d="M18.9 19.5h10.2l-1.1 10h-8z" fill="#C46F2C"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
     <symbol id="i-tray" viewBox="0 0 24 24"><path d="M3 16h18M5 16a7 7 0 0 1 14 0M12 6v3M2 20h20"/></symbol>
     <symbol id="i-orders" viewBox="0 0 24 24"><path d="M5 2v20l2-1.5L9 22l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5V2l-2 1.5L15 2l-2 1.5L11 2 9 3.5 7 2 5 3.5Z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 2v7a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2h3Zm0 0v7"/></symbol>
@@ -49,7 +56,7 @@
 
   <div id="login" class="login" hidden>
     <div class="login-box">
-      <div class="login-mark"><svg class="ico" aria-hidden="true"><use href="#i-tray"/></svg>Tap N Tray</div>
+      <div class="login-mark"><svg class="brand-mark" aria-hidden="true"><use href="#i-logo"/></svg><span><span class="brand-word">Tap N Tray</span><small>Shop dashboard</small></span></div>
       <h1>Sign in to your shop</h1>
       <p class="sub">Use the username and password from your campus admin.</p>
       <form id="login-form" novalidate>
@@ -69,6 +76,7 @@
 
   <div id="app" class="app" hidden>
     <nav class="nav" aria-label="Main">
+      <div class="nav-logo"><svg class="brand-mark" aria-hidden="true"><use href="#i-logo"/></svg><span class="brand-word">Tap N Tray</span></div>
       <div class="nav-brand">
         <strong id="side-shop">Your shop</strong>
         <span class="live" id="side-live" data-state="live">Live</span>
@@ -80,6 +88,7 @@
         <button class="tab" type="button" data-tab="reports"><svg class="ico" aria-hidden="true"><use href="#i-reports"/></svg><span>Reports</span></button>
       </div>
       <div class="nav-foot">
+        <button class="theme-btn" type="button" data-theme-toggle data-mode="system" aria-label="Theme: System. Change theme"><svg class="ico t-system" aria-hidden="true"><use href="#i-monitor"/></svg><svg class="ico t-light" aria-hidden="true"><use href="#i-sun"/></svg><svg class="ico t-dark" aria-hidden="true"><use href="#i-moon"/></svg><span class="theme-label">Theme: System</span></button>
         <button class="btn btn-secondary btn-block" type="button" data-shift><svg class="ico" aria-hidden="true"><use href="#i-power"/></svg><span>Start shift</span></button>
         <div class="keys" aria-label="Keyboard shortcuts">
           <div><span>Accept request</span><kbd>A</kbd></div>
@@ -97,6 +106,7 @@
         </div>
         <button class="btn btn-secondary btn-sm shop-only" type="button" data-shift><svg class="ico ico-sm" aria-hidden="true"><use href="#i-power"/></svg><span>Start shift</span></button>
         <label class="input-icon top-find desk-only" id="top-find" hidden><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></label>
+        <button class="theme-btn m-only" type="button" data-theme-toggle data-mode="system" aria-label="Theme: System. Change theme"><svg class="ico t-system" aria-hidden="true"><use href="#i-monitor"/></svg><svg class="ico t-light" aria-hidden="true"><use href="#i-sun"/></svg><svg class="ico t-dark" aria-hidden="true"><use href="#i-moon"/></svg><span class="theme-label">Theme: System</span></button>
         <button class="btn btn-secondary btn-sm desk-only" type="button" id="top-scan" hidden><svg class="ico ico-sm" aria-hidden="true"><use href="#i-scan"/></svg><span>Scan pickup</span></button>
       </header>
       <div id="conn-banner" class="banner banner-warn sticky-banner" role="status" hidden>
