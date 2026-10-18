@@ -59,11 +59,18 @@
       </ol>
     </div>
     <figure class="chat-card">
-      <figcaption class="chat-head">{{ st.mark() }}<span><b>Tap N Tray</b><small>WhatsApp</small></span></figcaption>
+      <figcaption class="chat-head">
+        <svg class="wa-back" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        {{ st.mark() }}<span><b>Tap N Tray</b><small>Business account</small></span>
+      </figcaption>
       <div class="chat" role="img" aria-label="WhatsApp chat with Tap N Tray: {% for step in steps %}{% for b in step.chat %}{{ b.text | replace('\n', ' ') }} {% endfor %}{% endfor %}">
         {% for step in steps %}{% set si = loop.index0 %}{% for b in step.chat %}
         <div class="msg msg-{{ b.from }}" data-step="{{ si }}" aria-hidden="true">
-          <div class="bubble"><p>{{ b.text }}</p>{% if b.rows %}<ul class="chat-rows">{% for r in b.rows %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}</div>
+          <div class="bubble">
+            <p>{{ b.text }}</p>
+            {% if b.rows %}<ul class="wa-list">{% for r in b.rows %}<li><span>{{ r }}</span><i></i></li>{% endfor %}</ul>{% endif %}
+            <span class="wa-meta">{{ b.at }}{% if b.from == 'me' %}<svg class="wa-ticks" viewBox="0 0 18 11" aria-hidden="true"><path d="M1 6l3 3 6-7M7 8l1 1 6-7"/></svg>{% endif %}</span>
+          </div>
           {% if b.buttons %}<div class="chat-buttons">{% for t in b.buttons %}<span>{{ t }}</span>{% endfor %}</div>{% endif %}
         </div>
         {% endfor %}{% endfor %}

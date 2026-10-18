@@ -60,7 +60,7 @@
         <a href="/privacy">Privacy</a>
         <a href="/contact#grievance">Grievance</a>
       </nav>
-      {% if page != "home" or entity != missing %}<p class="foot-entity">Run by {{ entity }}</p>{% endif %}
+      {% if entity != missing %}<p class="foot-entity">Run by {{ entity }}</p>{% endif %}
     </div>
   </footer>
 {% block scripts %}{% endblock %}

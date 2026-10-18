@@ -30,26 +30,34 @@
   <path d="M60 58h80l-11 116H71z" fill="none"/>
   <path d="M84 94l3 72M100 94v72M116 94l-3 72" stroke="#FFF8EC" stroke-opacity=".45" stroke-width="4"/>
 {% elif kind == 'dosa' %}
-  {# a steel plate, a rolled masala dosa across it, sambar and coconut chutney #}
-  <circle cx="100" cy="106" r="90" fill="#E8E4DC"/>
-  <circle cx="100" cy="106" r="72" fill="#F4F1EA" stroke-width="3"/>
-  <g transform="rotate(-20 100 100)">
-    <path d="M34 66C88 70 152 82 192 98 152 114 88 126 34 134z" fill="#E9A23B"/>
-    <path d="M60 80c30 2 70 8 104 16M60 120c30-2 70-8 104-16" fill="none" stroke="#C47A1D" stroke-width="3.5"/>
-    <ellipse cx="96" cy="92" rx="7" ry="3.5" fill="#B8651E" stroke="none"/>
-    <ellipse cx="128" cy="106" rx="6" ry="3" fill="#B8651E" stroke="none"/>
-    <ellipse cx="76" cy="110" rx="5" ry="2.5" fill="#B8651E" stroke="none"/>
-    <ellipse cx="150" cy="96" rx="4" ry="2" fill="#B8651E" stroke="none"/>
-    <ellipse cx="34" cy="100" rx="16" ry="34" fill="#F3C063"/>
-    <path d="M30 86c10-4 12 18 2 22-6 2-8-10-2-12" fill="none" stroke-width="4"/>
-    <path d="M24 104c4 8 12 12 18 8" fill="#F7B32B" stroke-width="4"/>
+  {# a steel plate with a crisp rolled masala dosa lying across it, sambar and coconut chutney #}
+  <circle cx="100" cy="108" r="88" fill="#E8E4DC"/>
+  <circle cx="100" cy="108" r="70" fill="#F4F1EA" stroke-width="3"/>
+  <g transform="rotate(-14 100 100)">
+    {# the roll: the same width end to end, longer than the plate, rounded ends #}
+    <rect x="-6" y="74" width="212" height="52" rx="24" fill="#EFA83E"/>
+    {# the crepe's loose outer edge running along the roll #}
+    <path d="M6 84c50-8 130-8 190 0" fill="none" stroke="#F8CB6A" stroke-width="7"/>
+    <path d="M10 98c52-6 128-6 186 2" fill="none" stroke-width="3"/>
+    {# crisp, lacy browning #}
+    <g fill="#B8651E" stroke="none">
+      <ellipse cx="40" cy="110" rx="6" ry="2.6"/><ellipse cx="62" cy="116" rx="4" ry="2"/><ellipse cx="86" cy="108" rx="7" ry="2.8"/>
+      <ellipse cx="112" cy="117" rx="5" ry="2.2"/><ellipse cx="136" cy="109" rx="7" ry="2.6"/><ellipse cx="160" cy="116" rx="4.5" ry="2"/>
+      <ellipse cx="180" cy="108" rx="5" ry="2.2"/><ellipse cx="52" cy="90" rx="4" ry="1.8"/><ellipse cx="96" cy="88" rx="5" ry="2"/>
+      <ellipse cx="144" cy="89" rx="4" ry="1.8"/><ellipse cx="172" cy="91" rx="3.5" ry="1.6"/>
+    </g>
+    <path d="M30 118c6-4 10 2 16-2M72 104c6-4 10 2 16-2M120 122c6-4 10 2 16-2M150 100c6-4 10 2 16-2" fill="none" stroke="#C47A1D" stroke-width="2.5"/>
+    {# the open end: rolled layers, and the potato masala peeking out #}
+    <ellipse cx="200" cy="100" rx="13" ry="25" fill="#F3C063"/>
+    <path d="M200 86c8 2 8 24-1 28-7 2-9-14-1-16 4 0 4 6 1 7" fill="none" stroke-width="3.5"/>
+    <path d="M190 112c6 8 18 8 22 0" fill="#F7B32B" stroke-width="3.5"/>
   </g>
-  <circle cx="150" cy="158" r="24" fill="#F2452B"/>
-  <circle cx="150" cy="158" r="14" fill="#E2622C" stroke="none"/>
-  <path d="M142 154l6 2M154 162l5-3M147 165h6" stroke="#F7B32B" stroke-width="4"/>
-  <circle cx="104" cy="172" r="20" fill="#FFFDF7"/>
-  <path d="M96 170c4-6 12-6 16 0" fill="none" stroke="#4FD1A1" stroke-width="5"/>
-  <path d="M100 178h.01M108 176h.01M104 166h.01" stroke-width="5"/>
+  <circle cx="152" cy="160" r="24" fill="#F2452B"/>
+  <circle cx="152" cy="160" r="14" fill="#E2622C" stroke="none"/>
+  <path d="M144 156l6 2M156 164l5-3M149 167h6" stroke="#F7B32B" stroke-width="4"/>
+  <circle cx="102" cy="176" r="20" fill="#FFFDF7"/>
+  <path d="M94 174c4-6 12-6 16 0" fill="none" stroke="#4FD1A1" stroke-width="5"/>
+  <path d="M98 182h.01M106 180h.01M102 170h.01" stroke-width="5"/>
 {% elif kind == 'maggi' %}
   <path d="M118 104L150 36" stroke-width="9"/>
   <path d="M141 40c-4-10 0-20 8-24l4 8 6-6 4 8 6-4c2 10-4 20-14 24z" fill="#E8E2D6"/>

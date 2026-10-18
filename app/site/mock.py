@@ -32,12 +32,12 @@ def totals() -> tuple[Decimal, Decimal, Decimal]:
 
 
 def conversation() -> list[dict]:
-    """Every message of one order, in order. `from` is me (the student) or bot."""
+    """Every message of one order, in order. `from` is me (the student) or bot; `at` is the time it was sent."""
     _, total, fee = totals()
     asap = m.time_label(PICKUP)
     lines = [m.cart_line(q, n, None, q * p) for q, n, p in ITEMS]
     first_item = ITEMS[0]
-    return [
+    chat = [
         {"from": "me", "text": "hi", "stage": "start"},
         {"from": "bot", "text": m.main_menu(), "buttons": [b["title"] for b in m.main_menu_buttons(False)],
          "stage": "start"},
@@ -55,6 +55,11 @@ def conversation() -> list[dict]:
         {"from": "bot", "text": m.payment_confirmed(ORDER, asap), "stage": "paid"},
         {"from": "bot", "text": m.order_ready(ORDER, SHOP, m.time_label(PICKUP_BY), QR_LINK), "stage": "ready"},
     ]
+    # when each message arrived, as WhatsApp shows it under the bubble
+    sent = [time(13, 2)] * 4 + [time(13, 3)] * 6 + [time(13, 4), time(13, 14)]
+    for msg, at in zip(chat, sent):
+        msg["at"] = m.time_label(at)
+    return chat
 
 
 def steps() -> list[dict]:
