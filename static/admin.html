@@ -3,22 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F5F4F2" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#151413" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#FBF6EE" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14100D" media="(prefers-color-scheme: dark)">
   <meta name="robots" content="noindex">
   <title>Tap N Tray · Admin</title>
   <link rel="stylesheet" href="/dashboard/tokens.css">
   <link rel="stylesheet" href="/dashboard/app.css">
   <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/dashboard/brand.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script>
     // Theme before first paint, so dark mode never flashes light (same key as the vendor dashboard)
     try { const t = localStorage.getItem('tnt_theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
   <script type="module" src="/admin/app.js"></script>
+  <script type="module" src="/dashboard/theme.js"></script>
 </head>
 <body>
   <!-- One icon set: 24px grid, 1.5px stroke, round caps (Lucide geometry) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#FFFDF7" stroke="#1A1410" stroke-width="2"/><circle cx="24" cy="24" r="18.5" fill="#F2452B" stroke="#1A1410" stroke-width="2"/><path d="M10.5 31.5h27l-2.4 4.5H12.9z" fill="#F7B32B" stroke="#1A1410" stroke-width="2" stroke-linejoin="round"/><path d="M18 13.5h12l-1.7 17h-8.6z" fill="#FFFDF7" stroke="#1A1410" stroke-width="2" stroke-linejoin="round"/><path d="M18.9 19.5h10.2l-1.1 10h-8z" fill="#C46F2C"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
     <symbol id="i-tray" viewBox="0 0 24 24"><path d="M3 16h18M5 16a7 7 0 0 1 14 0M12 6v3M2 20h20"/></symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1Z"/></symbol>
     <symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9 4.5 4h15L21 9M4 9v11h16V9M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M9 20v-6h6v6"/></symbol>
@@ -59,7 +66,7 @@
 
   <div id="login" class="login" hidden>
     <div class="login-box">
-      <div class="login-mark"><svg class="ico" aria-hidden="true"><use href="#i-tray"/></svg>Tap N Tray admin</div>
+      <div class="login-mark"><svg class="brand-mark" aria-hidden="true"><use href="#i-logo"/></svg><span><span class="brand-word">Tap N Tray</span><small>Admin</small></span></div>
       <h1>Sign in</h1>
       <p class="sub">Super admin only. You need your password and the code from your authenticator app.</p>
       <form id="login-form" novalidate>
@@ -84,9 +91,10 @@
 
   <div id="app" class="adm" hidden>
     <nav class="side" aria-label="Sections">
-      <div class="side-brand"><svg class="ico" aria-hidden="true"><use href="#i-tray"/></svg><strong>Tap N Tray admin</strong></div>
+      <div class="side-brand"><svg class="brand-mark" aria-hidden="true"><use href="#i-logo"/></svg><span class="brand-word">Tap N Tray</span><span class="sr-only">admin</span></div>
       <div class="side-links" id="side-links"></div>
       <div class="side-foot">
+        <button class="theme-btn" type="button" data-theme-toggle data-mode="system" aria-label="Theme: System. Change theme"><svg class="ico t-system" aria-hidden="true"><use href="#i-monitor"/></svg><svg class="ico t-light" aria-hidden="true"><use href="#i-sun"/></svg><svg class="ico t-dark" aria-hidden="true"><use href="#i-moon"/></svg><span class="theme-label">Theme: System</span></button>
         <button class="btn btn-ghost btn-block side-out" type="button" data-signout><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg><span>Sign out</span></button>
       </div>
     </nav>
@@ -97,6 +105,7 @@
           <span class="mbar-brand">Tap N Tray admin</span>
           <h1 id="mbar-section">Overview</h1>
         </div>
+        <button class="theme-btn" type="button" data-theme-toggle data-mode="system" aria-label="Theme: System. Change theme"><svg class="ico t-system" aria-hidden="true"><use href="#i-monitor"/></svg><svg class="ico t-light" aria-hidden="true"><use href="#i-sun"/></svg><svg class="ico t-dark" aria-hidden="true"><use href="#i-moon"/></svg><span class="theme-label">Theme: System</span></button>
         <button class="btn btn-secondary btn-sm" type="button" id="mbar-menu" aria-haspopup="dialog"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-bars"/></svg><span>Sections</span></button>
       </header>
       <div id="paused-banner" class="banner banner-warn adm-banner" role="status" hidden>

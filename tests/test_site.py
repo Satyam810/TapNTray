@@ -34,7 +34,10 @@ async def lead_count(db) -> int:
 SCRIPT = re.compile(r"<script\b([^>]*)>(.*?)</script>", re.S)
 
 
-@pytest.mark.parametrize("path", ["/", *LEGAL])
+SITE_SCRIPT = re.compile(r'src="/site/js/[a-z]+\.js\?v=\d+"')
+
+
+@pytest.mark.parametrize("path", ["/", "/shops", "/for-shops", *LEGAL])
 async def test_pages_render_with_strict_csp_and_only_own_script_files(client, path):
     resp = await client.get(path)
 
@@ -44,18 +47,18 @@ async def test_pages_render_with_strict_csp_and_only_own_script_files(client, pa
     assert "script-src 'self';" in csp and "unsafe-inline" not in csp and "unsafe-eval" not in csp
     assert "frame-ancestors 'none'" in csp and "http" not in csp          # no third-party hosts
     scripts = SCRIPT.findall(resp.text)
-    for attrs, body in scripts:                       # only same-origin files, never inline code
-        assert re.search(r'src="/site/js/[a-z]+\.js\?v=\d+"', attrs) and not body.strip()
-    assert bool(scripts) == (path == "/")             # legal pages run no JavaScript at all
+    for attrs, body in scripts:                       # only files served by this site, never inline code
+        assert SITE_SCRIPT.search(attrs) and not body.strip(), attrs
+    assert bool(scripts) == (path not in LEGAL)       # legal pages run no JavaScript at all
     assert " style=" not in resp.text and " on" + "click=" not in resp.text
     assert '<meta name="description"' in resp.text and 'property="og:image"' in resp.text
-    for link in ("/terms", "/refunds", "/privacy", "/contact", "/contact#grievance"):
+    for link in ("/terms", "/refunds", "/privacy", "/contact", "/contact#grievance", "/shops", "/for-shops"):
         assert f'href="{link}"' in resp.text
 
 
 async def test_site_scripts_and_fonts_are_served(client):
-    for path in ("/site/js/boot.js", "/site/js/home.js", "/site/js/scroll.js", "/site/fonts/display-800.woff2",
-                 "/site/fonts/LICENSE.txt"):
+    for path in ("/site/js/boot.js", "/site/js/site.js", "/site/fonts/shrikhand.woff2", "/site/fonts/rubik-500.woff2",
+                 "/site/fonts/rubik-700.woff2", "/site/fonts/LICENSE.txt", "/favicon.svg", "/site/og.png"):
         assert (await client.get(path)).status_code == 200, path
 
 
@@ -102,55 +105,83 @@ async def test_home_shows_real_bot_messages_and_whatsapp_link(client):
     from app.services.payment import calculate_checkout_amount
     page = text_of((await client.get("/")).text)
 
-    total = messages.format_inr(calculate_checkout_amount(Decimal("135")))   # 2× Masala Dosa ₹60 + Chai ₹15
-    assert "No queue. Just your token." in page
+    total = messages.format_inr(calculate_checkout_amount(Decimal("140")))   # 2× Masala Dosa ₹70
+    assert "No line" in page and "Just lunch." in page
     assert messages.MAIN_MENU_BODY in page
     assert "⏰ Pick a time" in page and "⚡ ASAP · 1:15 PM" in page
     assert f"Pay {total} within 2 min" in page
     assert "Paid ✓ Order #12 confirmed for 1:15 PM." in page
-    assert f"Total {total}" in page                   # the token slip next to the phone
+    assert "Order #12 is ready at South City Cafe." in page
     resp = await client.get("/")
     assert 'href="https://wa.me/919999900002?text=hi"' in resp.text
     assert '<svg class="qr"' in resp.text
 
 
-async def test_faq_numbers_follow_settings(client, monkeypatch):
-    page = text_of((await client.get("/")).text)
-    assert "The fee is Razorpay's 2.36% cut." in page
-    assert f"in {settings.REFUND_DAYS_MIN}–{settings.REFUND_DAYS_MAX} working days" in page
-    assert "Not paid within 2 minutes" in page and "within 20 minutes after your slot ends" in page
-
-    monkeypatch.setattr(settings, "PLATFORM_FEE_FLAT", Decimal("2"))
-    monkeypatch.setattr(settings, "PICKUP_GRACE_MINUTES", 25)
-    changed = text_of((await client.get("/")).text)
-    assert "Razorpay's 2.36% cut plus ₹2 for Tap N Tray" in changed
-    assert "within 25 minutes after your slot ends" in changed
-
-
-def test_map_pins_follow_areas_and_open_shops():
-    from app.site.campus import PINS, SPARE, map_pins
+def test_open_summary_counts_open_shops():
+    from app.site.shops import open_summary
 
     areas = [
-        {"name": "CSE Block", "shops": [{"open": True, "opens": None}, {"open": False, "opens": "Opens 8:00 AM"}]},
-        {"name": "Girls Hostel ", "shops": [{"open": False, "opens": "Opens Mon 8:00 AM"}]},
-        {"name": "New Block", "shops": [{"open": False, "opens": None}]},
+        {"name": "CSE Block", "shops": [{"name": "A", "open": True, "opens": None},
+                                        {"name": "B", "open": False, "opens": "Opens 8:00 AM"}]},
+        {"name": "UniMall", "shops": [{"name": "C", "open": True, "opens": None}]},
     ]
-    pins = map_pins(areas)
 
-    assert [(p["x"], p["y"]) for p in pins] == [PINS["CSE Block"], PINS["Girls Hostel"], SPARE[0]]
-    assert (pins[0]["open"], pins[0]["total"]) == (1, 2)
-    assert pins[1]["opens"] == "Opens Mon 8:00 AM" and pins[2]["opens"] is None
+    assert open_summary(areas) == {"open": 2, "total": 3, "shops": [{"name": "A", "area": "CSE Block"},
+                                                                     {"name": "C", "area": "UniMall"}]}
+    assert open_summary([]) == {"open": 0, "total": 0, "shops": []}
 
 
-async def test_map_and_shop_list_escape_names(client, factory):
+async def test_home_live_count_and_map_pins_come_from_open_shops(client, monkeypatch):
+    from app.site import pages
+
+    async def two_open(db):
+        return [{"name": "CSE Block", "shops": [{"name": "South_City", "open": True, "opens": None},
+                                                {"name": "Chai Point", "open": True, "opens": None},
+                                                {"name": "Late Dhaba", "open": False, "opens": "Opens 8:00 AM"}]},
+                {"name": "Somewhere New", "shops": [{"name": "Far Cafe", "open": False, "opens": None}]}]
+    monkeypatch.setattr(pages, "shops_by_area", two_open)
+    page = text_of((await client.get("/")).text)
+    assert "2 shops open now" in page
+    assert "CSE Block 2 of 3 open" in page and "South City" in page and "Chai Point" in page
+    assert "Late Dhaba" not in page and "Somewhere New" not in page    # closed shops aren't "cooking"; unknown areas aren't drawn
+
+    async def none_open(db):
+        return [{"name": "CSE Block", "shops": [{"name": "Late Dhaba", "open": False, "opens": "Opens 8:00 AM"}]}]
+    monkeypatch.setattr(pages, "shops_by_area", none_open)
+    page = text_of((await client.get("/")).text)
+    assert "Shops are closed right now" in page and "No shop here is open right now." in page
+
+
+def test_map_pins_follow_areas():
+    from app.site.campus import NAMED, map_pins
+
+    shops = [{"name": f"S{i}", "open": i % 2 == 0, "opens": None} for i in range(12)]
+    pins = map_pins([{"name": "UniMall ", "shops": shops}, {"name": "Elsewhere", "shops": shops}])
+
+    assert len(pins) == 1 and pins[0]["place"] == "mall" and pins[0]["name"] == "UniMall"
+    assert (pins[0]["open"], pins[0]["total"]) == (6, 12)
+    assert pins[0]["names"] == ["S0", "S2", "S4", "S6"][:NAMED] and pins[0]["more"] == 2
+
+
+async def test_home_dishes_are_real_and_escaped(client):
+    from app.site.dishes import DISHES
+
+    page = text_of((await client.get("/")).text)
+
+    for d in DISHES[:5]:
+        assert d.name in page
+    assert "Masala Dosa, ₹70 at South City Cafe" in (await client.get("/")).text   # the sticker's label
+
+
+async def test_shop_names_are_escaped(client, factory):
     await factory.shop("<b>Evil</b> Cafe")
 
-    resp = await client.get("/")
+    resp = await client.get("/shops")
 
     assert "<b>Evil</b>" not in resp.text and "&lt;b&gt;Evil&lt;/b&gt; Cafe" in resp.text
 
 
-async def test_home_lists_onboarded_shops_with_hours_and_when_closed_ones_open(client, factory):
+async def test_shops_page_lists_onboarded_shops_with_hours_and_when_closed_ones_open(client, factory):
     from datetime import datetime
     from sqlalchemy import delete
     from app.models import ShopOpeningHours
@@ -168,7 +199,7 @@ async def test_home_lists_onboarded_shops_with_hours_and_when_closed_ones_open(c
     demo.status = "demo"
     await factory.session.commit()
 
-    page = text_of((await client.get("/")).text)
+    page = text_of((await client.get("/shops")).text)
 
     day = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[other_day]
     assert f"Later Dhaba Opens {day} 9:00 AM" in page
@@ -202,8 +233,9 @@ def test_next_opening_without_hours_is_none():
 BANNED = re.compile(r"\b\d{1,3}(,\d{3})+\+|testimonial|award|AI-powered|trusted by|★|⭐", re.I)
 
 
-async def test_home_has_no_fake_claims(client):
-    page = text_of((await client.get("/")).text)
+@pytest.mark.parametrize("path", ["/", "/shops", "/for-shops"])
+async def test_pages_have_no_fake_claims(client, path):
+    page = text_of((await client.get(path)).text)
 
     assert not BANNED.search(page)
 
@@ -217,11 +249,11 @@ def form(**overrides) -> dict:
 async def test_lead_is_stored_and_redirects(client, db_session):
     resp = await client.post("/vendors/lead", data=form())
 
-    assert resp.status_code == 303 and resp.headers["location"] == "/?lead=sent#vendors"
+    assert resp.status_code == 303 and resp.headers["location"] == "/for-shops?lead=sent#join"
     lead = (await db_session.execute(select(VendorLead))).scalar_one()
     assert (lead.name, lead.shop_name, lead.phone, lead.area, lead.status) == (
         "Asha", "Asha's Kitchen", "919876543210", "Block 34", "new")
-    thanks = await client.get("/?lead=sent")
+    thanks = await client.get("/for-shops?lead=sent")
     assert "Thanks, we got it." in thanks.text
 
 
@@ -276,7 +308,7 @@ async def test_robots_and_sitemap(client):
 
     assert "Disallow: /admin" in robots.text and "Sitemap: https://tapntray.test/sitemap.xml" in robots.text
     assert sitemap.headers["content-type"].startswith("application/xml")
-    for path in ["/", *LEGAL]:
+    for path in ["/", "/shops", "/for-shops", *LEGAL]:
         assert f"<loc>https://tapntray.test{path}</loc>" in sitemap.text
 
 
@@ -296,11 +328,36 @@ async def test_admin_and_dashboard_pages_still_served(client):
     assert (await client.get("/favicon.svg")).status_code == 200
 
 
-async def test_home_footer_hides_missing_entity_but_legal_pages_show_it(client, monkeypatch):
-    home = text_of((await client.get("/")).text)
-    terms = text_of((await client.get("/terms")).text)
-    assert "Run by" not in home                       # no "[to be added]" on the public home page
-    assert "Run by [to be added]" in terms            # legal pages still flag the missing detail
+async def test_footer_hides_run_by_until_the_entity_is_set(client, monkeypatch):
+    for path in ("/", "/terms", "/shops"):
+        assert "Run by" not in text_of((await client.get(path)).text)     # no "Run by [to be added]" anywhere
 
     monkeypatch.setattr(settings, "LEGAL_ENTITY_NAME", "Tap N Tray Foods LLP")
     assert "Run by Tap N Tray Foods LLP" in text_of((await client.get("/")).text)
+
+
+# ── dishes on the home page ──
+
+async def test_dishes_use_live_price_and_drop_items_not_on_sale(client, factory, db_session):
+    from decimal import Decimal as D
+    from sqlalchemy import update
+    from app.models import MenuItem
+    from app.site import dishes as site_dishes
+
+    shop = await factory.shop("South City Cafe")
+    await factory.menu_item(shop, name="Masala Dosa", price="85.00")
+    paper = await factory.menu_item(shop, name="Paper Dosa", price="60.00")
+    await db_session.execute(update(MenuItem).where(MenuItem.id == paper.id).values(is_active=False))
+    await db_session.commit()
+
+    dishes = await site_dishes.dishes(db_session)
+
+    masala = next(d for d in dishes if d.item == "Masala Dosa")
+    assert masala.live and masala.price == D("85.00") and masala.price_label == "₹85"
+    assert not any(d.item == "Paper Dosa" for d in dishes)                 # off the menu today: not shown
+    assert any(d.item == "Maggi Original" and not d.live for d in dishes)  # not in this database: menu data
+
+
+async def test_lab_pages_are_gone(client):
+    for path in ("/lab/a", "/lab/b", "/lab/c"):
+        assert (await client.get(path)).status_code == 404

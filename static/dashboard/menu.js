@@ -153,7 +153,7 @@ function renderList() {
     return;
   }
   const allSelected = items.every(i => state.selected.has(i.id));
-  const head = h('div', { class: 'items-head', role: 'row' },
+  const head = h('div', { class: 'items-head' },
     h('label', { class: 'check-hit' }, h('input', {
       class: 'check', type: 'checkbox', checked: allSelected, 'aria-label': 'Select all shown items',
       onchange: e => { items.forEach(i => e.target.checked ? state.selected.add(i.id) : state.selected.delete(i.id)); renderList(); },
@@ -176,7 +176,7 @@ function itemRow(i, selecting) {
     onfocus: e => e.target.select(),
     onchange: e => savePrice(i, e.target),
   });
-  return h('div', { class: 'item', role: 'row', dataset: { ...(sel ? { selected: '' } : {}), ...(!i.is_active ? { inactive: '' } : {}) } },
+  return h('div', { class: 'item', dataset: { ...(sel ? { selected: '' } : {}), ...(!i.is_active ? { inactive: '' } : {}) } },
     selecting ? h('label', { class: 'check-hit' }, h('input', {
       class: 'check', type: 'checkbox', checked: sel, 'aria-label': `Select ${shown(i)}`,
       onchange: e => {

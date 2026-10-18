@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% import "_stickers.html" as st %}
+{% block description %}For canteens and food shops at LPU: orders arrive paid, each with a pickup time, on a simple dashboard.{% endblock %}
+{% block head %}
+  <script src="/site/js/boot.js?v=4" defer></script>
+{% endblock %}
+{% block main %}
+<section class="page-head fs-hero">
+  <div class="wrap">
+    <p class="pill">For canteens and food shops at LPU</p>
+    <h1 class="page-title">Orders arrive paid, with a pickup time.</h1>
+    <p class="sub">Students order on WhatsApp and pay before you start. You see every order on a dashboard on your phone or laptop, in the order you need to cook them.</p>
+    <a class="btn btn-tomato btn-lg" href="#join">Put my shop on Tap N Tray</a>
+    <div class="fs-art" aria-hidden="true"><span class="fs-art-1">{{ st.art('clock') }}</span><span class="fs-art-2">{{ st.art('qr') }}</span></div>
+  </div>
+</section>
+
+<section class="fs-points" aria-labelledby="fs-why">
+  <div class="wrap">
+    <h2 id="fs-why" class="sr-only">What changes at your counter</h2>
+    <div class="fs-grid">
+      <article class="fs-card">
+        <span class="fs-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg></span>
+        <h3>Paid before you cook</h3>
+        <p>An order reaches you only after the student has paid on the Razorpay link, or after you accept it when you're busy. No cash to count for these orders.</p>
+      </article>
+      <article class="fs-card">
+        <span class="fs-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
+        <h3>Pickup slots you control</h3>
+        <p>Every order comes with a pickup time. You set your opening hours, breaks, how many orders each slot takes, and what's sold out today.</p>
+      </article>
+      <article class="fs-card">
+        <span class="fs-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/><path d="m15 16 2 2 4-4"/></svg></span>
+        <h3>No rush at the counter</h3>
+        <p>Students come when their food is ready and show a QR code. Scan it to hand over the right order. They use WhatsApp, so there's nothing for them to install.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="fs-band" aria-label="Payments and joining">
+  <div class="wrap fs-two">
+    <div>
+      <h2>How you get paid</h2>
+      <ul class="money">
+        <li><span>Students pay online (UPI, card or net banking) on a Razorpay payment link before the order reaches you.</span></li>
+        <li><span>You get your menu price for every item. The small payment fee is shown to the student and paid by them.</span></li>
+        <li><span>During your trial there's no commission. If a plan with a commission or a monthly fee follows, we agree it with you before the trial ends.</span></li>
+        <li><span>Your money is paid to your bank account through Razorpay. We set this up together when you join.</span></li>
+        <li><span>If a student cancels before you start cooking, they get a full refund from that order's payment.</span></li>
+      </ul>
+    </div>
+    <div>
+      <h2>How to join</h2>
+      <ol class="join-steps">
+        <li><span><b>Send your details below.</b> Name, shop, phone and where you are on campus.</span></li>
+        <li><span><b>We call you and set up your shop.</b> Your menu and prices, opening hours, breaks and how many orders you can take per slot.</span></li>
+        <li><span><b>You get your dashboard login.</b> Open it on your phone or laptop and start taking orders.</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="join" class="join" aria-labelledby="join-head">
+  <div class="wrap join-grid">
+    <div>
+      <h2 id="join-head" class="h2">Put your shop on Tap N Tray</h2>
+      <p class="sub">Leave your details and we'll call you to set up your shop.</p>
+    </div>
+    {% if sent %}
+    <div class="form-card sent" role="status">
+      <h3>Thanks, we got it.</h3>
+      <p>We'll call you on the number you gave to set up your shop.</p>
+    </div>
+    {% else %}
+    <form class="form-card lead" method="post" action="/vendors/lead#join" novalidate>
+      {% if errors.form %}<p class="form-error" role="alert">{{ errors.form }}</p>{% endif %}
+      {% for f in [("name", "Your name", "text", "name"), ("shop_name", "Shop name", "text", "organization"), ("phone", "Mobile number", "tel", "tel"), ("area", "Where on campus", "text", "off")] %}
+      <div class="field{{ ' has-error' if errors[f[0]] }}">
+        <label for="lead-{{ f[0] }}">{{ f[1] }}</label>
+        <input id="lead-{{ f[0] }}" name="{{ f[0] }}" type="{{ f[2] }}" autocomplete="{{ f[3] }}" value="{{ form[f[0]] or '' }}" required{% if f[0] == 'phone' %} inputmode="tel" placeholder="98765 43210"{% endif %}{% if f[0] == 'area' %} placeholder="e.g. Block 34, near the library"{% endif %}{% if errors[f[0]] %} aria-invalid="true" aria-describedby="lead-{{ f[0] }}-err"{% endif %}>
+        {% if errors[f[0]] %}<p class="field-error" id="lead-{{ f[0] }}-err">{{ errors[f[0]] }}</p>{% endif %}
+      </div>
+      {% endfor %}
+      <div class="field{{ ' has-error' if errors.message }}">
+        <label for="lead-message">Anything we should know <span class="opt">(optional)</span></label>
+        <textarea id="lead-message" name="message" rows="3" maxlength="1000">{{ form.message or '' }}</textarea>
+        {% if errors.message %}<p class="field-error">{{ errors.message }}</p>{% endif %}
+      </div>
+      <div class="hp" aria-hidden="true">
+        <label for="lead-website">Leave this empty</label>
+        <input id="lead-website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+      <button class="btn btn-tomato" type="submit">Send</button>
+      <p class="hint">We use these details only to contact you about joining. See the <a href="/privacy">privacy policy</a>.</p>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+  <script src="/site/js/site.js?v=4" defer></script>
+{% endblock %}

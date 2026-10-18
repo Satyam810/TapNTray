@@ -4,14 +4,13 @@ the WhatsApp link and QR code, and the numbers in the refund policy, so the poli
 from what the app really does.
 """
 from dataclasses import dataclass
-from decimal import Decimal
 from functools import lru_cache
 from urllib.parse import quote
 
 import qrcode
 import qrcode.image.svg
 
-from app.bot.messages import format_inr, refund_days
+from app.bot.messages import refund_days
 from app.core.config import settings
 
 MISSING = "[to be added]"
@@ -80,35 +79,3 @@ def page_context(**extra) -> dict:
         **extra,
     }
 
-
-def faq() -> list[dict]:
-    """The home page FAQ. Numbers come from settings and the refund rules, like the refund policy."""
-    rules = refund_rules()
-    _, total, fee = example_total()
-    percent = f"{settings.PAYMENT_GATEWAY_FEE_RATE * 100:.2f}".rstrip("0").rstrip(".")
-    flat = Decimal(str(settings.PLATFORM_FEE_FLAT))
-    fee_parts = f"Razorpay's {percent}% cut" + (f" plus {format_inr(flat)} for Tap N Tray" if flat else "")
-    return [
-        {"q": "What does it cost?",
-         "a": (f"The menu price plus a small fee, shown before you pay: \"Total {format_inr(total)} incl. "
-               f"{format_inr(fee)} fee\". The fee is {fee_parts}. The shop gets its full menu price.")},
-        {"q": "Can I cancel?",
-         "a": ("Yes, until the shop starts cooking: your pickup time minus the shop's preparation time. "
-               f"You get everything back, fee included, in {rules.refund_days} working days.")},
-        {"q": "What if I don't pay or don't turn up?",
-         "a": (f"Not paid within {rules.pay_minutes} minutes: the order is dropped and you're not charged. "
-               f"Not picked up within {rules.grace_minutes} minutes after your slot ends: no refund, "
-               "because the food was made for you.")},
-        {"q": "How do I pick up?",
-         "a": "When the shop marks your order ready, WhatsApp sends a QR link. Show it at the counter; the shop scans it and hands you your tray."},
-        {"q": "Which shops are on it?",
-         "a": "The ones on the map above, with their hours. More canteens are being added; shop owners can sign up below."},
-        {"q": "Do I need an app?",
-         "a": "No. Everything happens in WhatsApp, and you pay on a Razorpay page with UPI, a card or net banking."},
-    ]
-
-
-def example_total() -> tuple[Decimal, Decimal, Decimal]:
-    """Items, total and fee of the site's example order (app/site/mock.py)."""
-    from app.site import mock
-    return mock.totals()
