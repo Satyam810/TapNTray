@@ -1,5 +1,6 @@
 """
-Data for the /lab hero prototypes: real dishes from LPU campus shops.
+The dishes on the home page (hero stickers and the "What's cooking" board): real dishes from LPU
+campus shops.
 
 The list below is taken from the campus menu data that seeded the database (data/*.xlsx): shop,
 dish and price as the shop gave them. When the database has the same shop and dish, its current

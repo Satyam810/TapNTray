@@ -1,164 +1,187 @@
 {% extends "base.html" %}
+{% import "_stickers.html" as st %}
+{% import "_icons.html" as ic %}
 {% block title %}Tap N Tray · Order campus food on WhatsApp{% endblock %}
 {% block path %}/{% endblock %}
 {% block head %}
-  <script src="/site/js/boot.js?v=3" defer></script>
+  <script src="/site/js/boot.js?v=4" defer></script>
 {% endblock %}
-{% macro live_line(live) %}
-{% if live.open %}<span class="live-dot" aria-hidden="true"></span>{{ live.open }} {{ 'shop' if live.open == 1 else 'shops' }} open now{% else %}No shops are open right now{% endif %}
+{% macro sticker(kind) %}
+{% set d = dishes | selectattr('kind', 'equalto', kind) | first %}
+{% if d %}
+<li class="sticker s-{{ kind }}">
+  <button type="button" aria-expanded="false" aria-label="{{ d.name }}, {{ d.price_label }} at {{ d.shop_label }}">{{ st.art(kind) }}</button>
+  <span class="tag" aria-hidden="true"><b>{{ d.name }}</b><span class="tag-price">{{ d.price_label }}</span><small>{{ d.shop_label }} · {{ d.area }}</small></span>
+</li>
+{% endif %}
 {% endmacro %}
 {% block main %}
+{# 1 · Hero #}
 <section class="hero" aria-labelledby="hero-head">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="live mono"><a href="/shops">{{ live_line(live) }}</a></p>
-      <h1 id="hero-head" class="display"><span class="ln"><span>Skip the queue.</span></span> <span class="ln"><span>Not the food.</span></span></h1>
-      <p class="lead">Order from LPU campus canteens on WhatsApp. Pick a pickup time, pay by UPI, and walk up when it's ready.</p>
+      <a class="pill" href="/shops">{% if live.open %}<span class="pill-dot" aria-hidden="true"></span>{{ live.open }} {{ 'shop' if live.open == 1 else 'shops' }} open now{% else %}Shops are closed right now{% endif %}</a>
+      <h1 id="hero-head">
+        <span class="l1">No <span class="strike">line<svg viewBox="0 0 200 40" aria-hidden="true" focusable="false"><path d="M6 24C50 8 120 34 194 12"/></svg></span>.</span>
+        <span class="l2">Just <span class="block">lunch.</span></span>
+      </h1>
+      <p class="sub">Order from LPU canteens on WhatsApp, pick a pickup time and grab it hot. Tap a sticker to see what it costs.</p>
       {% if whatsapp_link %}
       <div class="cta-row">
-        <a class="btn btn-accent btn-lg" href="{{ whatsapp_link }}" rel="noopener">Order on WhatsApp</a>
-        <p class="hint">Opens a chat. Send "hi".</p>
+        <a class="btn btn-tomato btn-lg" href="{{ whatsapp_link }}" rel="noopener">Order on WhatsApp</a>
+        <span class="hint">Opens WhatsApp. Say "hi".</span>
       </div>
       {% else %}
       <p class="hint">The WhatsApp number goes here before launch.</p>
       {% endif %}
     </div>
-
-    <div class="card-stage">
-      <article class="order-card" data-state="ready" aria-label="Example order {{ card.order }} at {{ card.shop }}: ordered, paid, cooking, ready at {{ card.states[-1].at }}">
-        <header class="oc-head">
-          <span class="oc-no">Order #{{ card.order }}</span>
-          <span class="oc-shop">{{ card.shop }}</span>
-        </header>
-        <p class="oc-items">{{ card.lines }}</p>
-        <p class="oc-total">{{ card.total }} <span>paid by UPI</span></p>
-        <ol class="oc-track" aria-hidden="true">
-          {% for s in card.states %}
-          <li class="oc-step" data-s="{{ s.key }}"><span class="oc-dot"></span><span class="oc-label">{{ s.label }}</span><span class="oc-at mono">{{ s.at }}</span></li>
-          {% endfor %}
-        </ol>
-        <p class="oc-status mono" aria-hidden="true"><span class="oc-status-text">Ready · show QR at the counter</span></p>
-      </article>
-      <p class="card-note">Example order. Shop, items and times are made up.</p>
-    </div>
-  </div>
-</section>
-
-<section id="how" class="how" aria-labelledby="how-head">
-  <div class="how-pin">
-    <div class="wrap how-grid">
-      <div class="how-copy">
-        <h2 id="how-head" class="h2">From hi to ready</h2>
-        <ol class="how-steps">
-          {% for step in steps %}
-          <li class="how-step" data-step="{{ loop.index0 }}">
-            <span class="how-n mono" aria-hidden="true">{{ loop.index }}/{{ steps | length }}</span>
-            <h3>{{ step.title }}</h3>
-            <p>{{ step.text }}</p>
-          </li>
-          {% endfor %}
-        </ol>
-        <p class="note">The bot's real wording. Shop names, prices and times are examples.</p>
-      </div>
-      <div class="phone" role="img" aria-label="WhatsApp chat with Tap N Tray: {% for step in steps %}{% for b in step.chat %}{{ b.text | replace('\n', ' ') }} {% endfor %}{% endfor %}">
-        <div class="phone-head" aria-hidden="true">{% include "_mark.html" %}<span><b>Tap N Tray</b><small>WhatsApp</small></span></div>
-        <div class="chat" aria-hidden="true">
-          {% for step in steps %}{% set si = loop.index0 %}{% for b in step.chat %}
-          <div class="msg" data-step="{{ si }}">
-            <div class="bubble bubble-{{ b.from }}">
-              <p>{{ b.text }}</p>
-              {% if b.rows %}<ul class="chat-rows">{% for r in b.rows %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
-            </div>
-            {% if b.buttons %}<div class="chat-buttons">{% for t in b.buttons %}<span>{{ t }}</span>{% endfor %}</div>{% endif %}
-          </div>
-          {% endfor %}{% endfor %}
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="open-now" aria-labelledby="open-head">
-  <div class="wrap open-head">
-    <div>
-      <h2 id="open-head" class="h2">Open right now</h2>
-      <p class="live mono">{{ live_line(live) }} · updated every 5 minutes</p>
-    </div>
-    <a class="link-arrow" href="/shops">All shops</a>
-  </div>
-  {% if live.shops %}
-  <div class="marquee">
-    {% for copy in range(2) %}
-    <ul class="marquee-track"{% if copy %} aria-hidden="true"{% endif %}>
-      {% for s in live.shops %}
-      <li><a href="/shops#{{ s.area | trim | lower | replace(' ', '-') }}"{% if copy %} tabindex="-1"{% endif %}><span class="m-name">{{ s.name }}</span><span class="m-meta mono"><span class="live-dot" aria-hidden="true"></span>Open · {{ s.area }}</span></a></li>
-      {% endfor %}
+    <div class="hero-board" aria-hidden="true"></div>
+    <ul class="stickers hero-stickers" aria-label="Dishes from campus shops">
+      {{ sticker('dosa') }}{{ sticker('chai') }}{{ sticker('maggi') }}{{ sticker('momos') }}{{ sticker('samosa') }}
     </ul>
+  </div>
+</section>
+
+{# 2 · How it works #}
+<section id="how" class="how" aria-labelledby="how-head">
+  <div class="wrap how-grid">
+    <div class="how-copy">
+      <h2 id="how-head" class="h2">Three taps to lunch</h2>
+      <ol class="steps">
+        {% for step in steps %}
+        <li class="step step-{{ loop.index }}" data-step="{{ loop.index0 }}">
+          <span class="step-art">{{ st.art(['phone', 'clock', 'qr'][loop.index0]) }}</span>
+          <span class="step-n" aria-hidden="true">{{ loop.index }}</span>
+          <h3>{{ ['Say hi', 'Pick a time', 'Pay & pick up'][loop.index0] }}</h3>
+          <p>{{ step.text }}</p>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+    <figure class="chat-card">
+      <figcaption class="chat-head">{{ st.mark() }}<span><b>Tap N Tray</b><small>WhatsApp</small></span></figcaption>
+      <div class="chat" role="img" aria-label="WhatsApp chat with Tap N Tray: {% for step in steps %}{% for b in step.chat %}{{ b.text | replace('\n', ' ') }} {% endfor %}{% endfor %}">
+        {% for step in steps %}{% set si = loop.index0 %}{% for b in step.chat %}
+        <div class="msg msg-{{ b.from }}" data-step="{{ si }}" aria-hidden="true">
+          <div class="bubble"><p>{{ b.text }}</p>{% if b.rows %}<ul class="chat-rows">{% for r in b.rows %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}</div>
+          {% if b.buttons %}<div class="chat-buttons">{% for t in b.buttons %}<span>{{ t }}</span>{% endfor %}</div>{% endif %}
+        </div>
+        {% endfor %}{% endfor %}
+        <div class="typing" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
+      <p class="chat-note">The bot's real wording. The shop and dish are real; the order number and times are examples.</p>
+    </figure>
+  </div>
+</section>
+
+{# 3 · What's cooking #}
+<section class="cooking" aria-labelledby="cooking-head">
+  <div class="wrap cooking-head">
+    <h2 id="cooking-head" class="h2">What's cooking</h2>
+    <p class="sub">{{ dishes | length }} real dishes from {{ dishes | map(attribute='shop') | unique | list | length }} campus shops, with their menu prices. Hover or tap one to see where it's made.</p>
+  </div>
+  <div class="board">
+    {% for row in dishes | batch(8) %}
+    <div class="row r{{ loop.index }}">
+      <div class="track">
+        {% for copy in range(2) %}
+        <ul class="run"{% if copy %} aria-hidden="true"{% endif %}>
+          {% for d in row %}<li><button class="dish" type="button"{% if copy %} tabindex="-1"{% endif %} data-kind="{{ d.kind }}" data-name="{{ d.name }}" data-price="{{ d.price_label }}" data-shop="{{ d.shop_label }}" data-area="{{ d.area }}">{{ d.name }}<span class="sr-only">, {{ d.price_label }} at {{ d.shop_label }}, {{ d.area }}</span></button></li>{% endfor %}
+        </ul>
+        {% endfor %}
+      </div>
+    </div>
     {% endfor %}
   </div>
-  {% else %}
-  <p class="wrap empty">Every shop is closed right now. <a href="/shops">See when they open</a>.</p>
-  {% endif %}
+  <aside class="dish-card" hidden>
+    <span class="dish-badge">{% for k in ['chai', 'coffee', 'dosa', 'maggi', 'momos', 'samosa', 'burger', 'roll', 'biryani', 'thali', 'paratha', 'idli', 'pavbhaji', 'chole'] %}{{ ic.icon(k) }}{% endfor %}</span>
+    <span class="dish-text"><b class="dish-name"></b><span class="dish-price"></span><small class="dish-shop"></small></span>
+  </aside>
 </section>
 
-<section class="why" aria-labelledby="why-head">
-  <div class="wrap">
-    <h2 id="why-head" class="h2">Built for the gap between classes</h2>
-    <div class="bento">
-      <article class="tile tile-app">
-        <div class="tile-art" aria-hidden="true">
-          <div class="mini-chat"><span class="mc-me">hi</span><span class="mc-bot">What would you like to do?</span></div>
+{# 4 · Find your counter #}
+<section id="map" class="map-section" aria-labelledby="map-head">
+  <div class="wrap map-grid">
+    <div class="map-copy">
+      <h2 id="map-head" class="h2">Find your counter</h2>
+      <p class="sub">Every pin is a part of campus with food shops on Tap N Tray. The number is how many take orders right now. Tap a pin to see who's cooking.</p>
+      <a class="btn btn-ink" href="/shops">See all shops</a>
+      <p class="map-note">Campus sketch, not to scale. The moving orders are an illustration.</p>
+    </div>
+    <div class="map-card">
+      <div class="map-scroll" tabindex="0" aria-label="Campus map, scroll sideways to see all of it">
+        <div class="map-inner">
+          <svg class="map-svg" viewBox="0 0 1200 760" aria-hidden="true" focusable="false">
+            <rect class="m-ground" width="1200" height="760"/>
+            <g class="m-field"><rect x="320" y="190" width="200" height="130" rx="26"/><rect class="m-track" x="345" y="210" width="150" height="90" rx="45"/></g>
+            <g class="m-road"><path d="M600 770V110M100 400H1120M230 140H1010M230 140V400M900 140V400M560 300V400M760 400V470M1010 400V560M260 400V560"/></g>
+            <g class="m-road-line"><path d="M600 770V110M100 400H1120M230 140H1010M230 140V400M900 140V400M560 300V400M760 400V470M1010 400V560M260 400V560"/></g>
+            <g class="m-trees">{% for x, y in [(110, 90), (140, 300), (420, 500), (470, 640), (700, 230), (1100, 240), (1130, 520), (840, 660), (380, 720), (1080, 720), (60, 500)] %}<circle cx="{{ x }}" cy="{{ y }}" r="{{ 18 + (loop.index % 3) * 4 }}"/>{% endfor %}</g>
+            <g class="m-bldg">
+              <rect class="sh" x="166" y="178" width="140" height="96" rx="14"/><rect class="mint" x="160" y="170" width="140" height="96" rx="14"/>
+              <rect class="sh" x="836" y="178" width="140" height="96" rx="14"/><rect class="mustard" x="830" y="170" width="140" height="96" rx="14"/>
+              <rect class="sh" x="996" y="228" width="110" height="80" rx="14"/><rect class="paper" x="990" y="220" width="110" height="80" rx="14"/>
+              <rect class="sh" x="506" y="308" width="110" height="70" rx="14"/><rect class="tomato" x="500" y="300" width="110" height="70" rx="14"/>
+              <rect class="sh" x="686" y="478" width="160" height="90" rx="14"/><rect class="mint" x="680" y="470" width="160" height="90" rx="14"/>
+              <rect class="sh" x="956" y="568" width="120" height="110" rx="14"/><rect class="paper" x="950" y="560" width="120" height="110" rx="14"/>
+              <path class="cross" d="M1010 594v42M989 615h42"/>
+              <rect class="sh" x="196" y="568" width="140" height="96" rx="14"/><rect class="mustard" x="190" y="560" width="140" height="96" rx="14"/>
+              <rect class="sh" x="56" y="618" width="100" height="80" rx="14"/><rect class="paper" x="50" y="610" width="100" height="80" rx="14"/>
+            </g>
+            <g class="m-gate"><path d="M560 752v-44h80v44M548 708h104"/></g>
+            <g class="m-routes">
+              <path data-to="food" d="M600 760V400H560V300"/><path data-to="mall" d="M260 560V400H760V470"/><path data-to="cse" d="M230 170V140H900V170"/>
+              <path data-to="hosp" d="M900 170V400H1010V560"/><path data-to="bh" d="M1010 560V400H260V560"/><path data-to="gh" d="M760 470V400H230V170"/><path data-to="cse" d="M560 300V400H900V170"/>
+            </g>
+            <g class="m-tokens"></g>
+          </svg>
+          {% for pin in pins %}
+          <div class="pin pin-{{ pin.place }}{{ ' is-open' if pin.open }}" data-place="{{ pin.place }}">
+            <button class="pin-btn" type="button" aria-expanded="false" aria-controls="pin-{{ pin.place }}">
+              <span class="pin-head" aria-hidden="true"></span>
+              <span class="pin-tag"><b>{{ pin.name }}</b><span>{{ pin.open }} of {{ pin.total }} open</span></span>
+            </button>
+            <span class="pin-ready" aria-hidden="true">Ready!</span>
+            <div class="pin-pop" id="pin-{{ pin.place }}" hidden>
+              {% if pin.names %}<p>Cooking now:</p><ul>{% for n in pin.names %}<li>{{ n }}</li>{% endfor %}</ul>{% if pin.more %}<p>and {{ pin.more }} more</p>{% endif %}{% else %}<p>No shop here is open right now.</p>{% endif %}
+              <a href="/shops#{{ pin.name | lower | replace(' ', '-') }}">See {{ pin.name }}</a>
+            </div>
+          </div>
+          {% endfor %}
         </div>
-        <h3>No app needed</h3>
-        <p>It's a WhatsApp chat. Say hi to start.</p>
-      </article>
-      <article class="tile tile-slot">
-        <div class="tile-art" aria-hidden="true">
-          <ul class="slots">
-            <li class="slot-full"><span class="mono">1:00 PM</span><span>Full</span></li>
-            <li class="slot-pick"><span class="mono">1:15 PM</span><span class="slot-state"><span class="s-open">Open</span><span class="s-booked">Booked</span></span></li>
-            <li><span class="mono">1:30 PM</span><span>Few left</span></li>
-            <li><span class="mono">1:45 PM</span><span>Open</span></li>
-          </ul>
-        </div>
-        <h3>A pickup slot, not a queue</h3>
-        <p>Pick a time and the shop cooks for it. Full slots show as full.</p>
-      </article>
-      <article class="tile tile-upi">
-        <div class="tile-art" aria-hidden="true">
-          <div class="pay"><span class="pay-amt">{{ card.total }}</span><span class="pay-btn"><span class="pay-go">Pay by UPI</span><span class="pay-done">Paid ✓</span></span></div>
-        </div>
-        <h3>Pay by UPI</h3>
-        <p>One Razorpay link. Cards and net banking work too, and the fee is shown before you pay.</p>
-      </article>
-      <article class="tile tile-ready">
-        <div class="tile-art" aria-hidden="true">
-          <div class="notif"><span class="notif-dot"></span><span><b>Order #{{ card.order }} is ready</b><small>Show QR at counter</small></span></div>
-        </div>
-        <h3>A message when it's ready</h3>
-        <p>WhatsApp tells you the moment the shop marks it ready, with the QR to show at the counter.</p>
-      </article>
+      </div>
+      <p class="map-swipe" aria-hidden="true">Swipe the map to see the rest of campus.</p>
     </div>
   </div>
 </section>
 
+{# 5 · For shop owners #}
 <section class="owners" aria-labelledby="owners-head">
   <div class="wrap owners-row">
-    <h2 id="owners-head">Run a food shop on campus? Orders arrive paid, each with a pickup time.</h2>
-    <a class="btn btn-dark btn-lg" href="/for-shops">For shop owners</a>
+    <div>
+      <h2 id="owners-head">Run a food shop on campus?</h2>
+      <p>Orders arrive paid, each with a pickup time. No rush at your counter.</p>
+    </div>
+    <a class="btn btn-ink btn-lg" href="/for-shops">For shop owners</a>
   </div>
 </section>
 
+{# 6 · Last call #}
 <section class="final" aria-labelledby="final-head">
   <div class="wrap final-grid">
-    <div>
-      <h2 id="final-head" class="display display-sm">Send hi.<br>Pick up hot.</h2>
-      {% if whatsapp_link %}<a class="btn btn-accent btn-lg" href="{{ whatsapp_link }}" rel="noopener">Order on WhatsApp</a>{% endif %}
+    <div class="final-copy">
+      <h2 id="final-head">Send hi.<br>Grab it hot.</h2>
+      {% if whatsapp_link %}<a class="btn btn-tomato btn-lg" href="{{ whatsapp_link }}" rel="noopener">Order on WhatsApp</a>{% endif %}
     </div>
-    {% if qr %}<figure class="final-qr">{{ qr }}<figcaption>On a laptop? Scan to open the chat on your phone.</figcaption></figure>{% endif %}
+    {% if qr %}
+    <figure class="final-qr">
+      <span class="qr-frame">{{ qr }}</span>
+      <figcaption>On a laptop? Scan to open the chat on your phone.</figcaption>
+    </figure>
+    {% endif %}
   </div>
 </section>
 {% endblock %}
 {% block scripts %}
-  <script src="/site/js/site.js?v=3" defer></script>
+  <script src="/site/js/site.js?v=4" defer></script>
 {% endblock %}

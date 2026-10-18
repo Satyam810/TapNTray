@@ -1,0 +1,103 @@
+{# Hand-drawn stickers for the website. Food colours inside the drawings are the food's own; the
+   rest is the brand's cream, ink, tomato, mustard and mint. The white die-cut edge and the hard
+   shadow come from the #sticker filter, defined once per page by filter(). #}
+
+{% macro filter() %}
+<svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
+  <filter id="sticker" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
+    <feMorphology in="SourceAlpha" operator="dilate" radius="9" result="cut"/>
+    <feFlood flood-color="#FFFDF7"/><feComposite in2="cut" operator="in" result="paper"/>
+    <feMorphology in="SourceAlpha" operator="dilate" radius="11" result="edge"/>
+    <feFlood flood-color="#1A1410"/><feComposite in2="edge" operator="in" result="ink"/>
+    <feOffset in="ink" dx="7" dy="9" result="shadow"/>
+    <feMerge><feMergeNode in="shadow"/><feMergeNode in="ink"/><feMergeNode in="paper"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</svg>
+{% endmacro %}
+
+{# The mark: a chai glass on a tray, on a tomato sticker. Drawn without the filter so it stays crisp small. #}
+{% macro mark(cls="mark") %}
+<svg class="{{ cls }}" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="24" r="23" fill="#FFFDF7" stroke="#1A1410" stroke-width="2"/><circle cx="24" cy="24" r="18.5" fill="#F2452B" stroke="#1A1410" stroke-width="2"/><path d="M10.5 31.5h27l-2.4 4.5H12.9z" fill="#F7B32B" stroke="#1A1410" stroke-width="2" stroke-linejoin="round"/><path d="M18 13.5h12l-1.7 17h-8.6z" fill="#FFFDF7" stroke="#1A1410" stroke-width="2" stroke-linejoin="round"/><path d="M18.9 19.5h10.2l-1.1 10h-8z" fill="#C46F2C"/><path d="M19 19.5h10" stroke="#F0C894" stroke-width="1.6"/></svg>
+{% endmacro %}
+
+{% macro art(kind) %}
+<svg class="sticker-art" viewBox="-20 -20 240 240" aria-hidden="true" focusable="false"><g filter="url(#sticker)" stroke="#1A1410" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+{% if kind == 'chai' %}
+  <circle cx="100" cy="128" r="70" fill="#4FD1A1"/>
+  <path d="M60 58h80l-11 116H71z" fill="#FFF8EC"/>
+  <path d="M64 86h72l-8 85H72z" fill="#C46F2C" stroke="none"/>
+  <path d="M64 86h72" stroke="#F0C894" stroke-width="9"/>
+  <path d="M60 58h80l-11 116H71z" fill="none"/>
+  <path d="M84 94l3 72M100 94v72M116 94l-3 72" stroke="#FFF8EC" stroke-opacity=".45" stroke-width="4"/>
+{% elif kind == 'dosa' %}
+  {# a steel plate, a rolled masala dosa across it, sambar and coconut chutney #}
+  <circle cx="100" cy="106" r="90" fill="#E8E4DC"/>
+  <circle cx="100" cy="106" r="72" fill="#F4F1EA" stroke-width="3"/>
+  <g transform="rotate(-20 100 100)">
+    <path d="M34 66C88 70 152 82 192 98 152 114 88 126 34 134z" fill="#E9A23B"/>
+    <path d="M60 80c30 2 70 8 104 16M60 120c30-2 70-8 104-16" fill="none" stroke="#C47A1D" stroke-width="3.5"/>
+    <ellipse cx="96" cy="92" rx="7" ry="3.5" fill="#B8651E" stroke="none"/>
+    <ellipse cx="128" cy="106" rx="6" ry="3" fill="#B8651E" stroke="none"/>
+    <ellipse cx="76" cy="110" rx="5" ry="2.5" fill="#B8651E" stroke="none"/>
+    <ellipse cx="150" cy="96" rx="4" ry="2" fill="#B8651E" stroke="none"/>
+    <ellipse cx="34" cy="100" rx="16" ry="34" fill="#F3C063"/>
+    <path d="M30 86c10-4 12 18 2 22-6 2-8-10-2-12" fill="none" stroke-width="4"/>
+    <path d="M24 104c4 8 12 12 18 8" fill="#F7B32B" stroke-width="4"/>
+  </g>
+  <circle cx="150" cy="158" r="24" fill="#F2452B"/>
+  <circle cx="150" cy="158" r="14" fill="#E2622C" stroke="none"/>
+  <path d="M142 154l6 2M154 162l5-3M147 165h6" stroke="#F7B32B" stroke-width="4"/>
+  <circle cx="104" cy="172" r="20" fill="#FFFDF7"/>
+  <path d="M96 170c4-6 12-6 16 0" fill="none" stroke="#4FD1A1" stroke-width="5"/>
+  <path d="M100 178h.01M108 176h.01M104 166h.01" stroke-width="5"/>
+{% elif kind == 'maggi' %}
+  <path d="M118 104L150 36" stroke-width="9"/>
+  <path d="M141 40c-4-10 0-20 8-24l4 8 6-6 4 8 6-4c2 10-4 20-14 24z" fill="#E8E2D6"/>
+  <path d="M26 102h148c-2 50-32 74-74 74S28 152 26 102z" fill="#F2452B"/>
+  <path d="M40 132h120" stroke="#FFF8EC" stroke-width="8"/>
+  <path d="M30 104c0-14 34-30 70-30s70 16 70 30z" fill="#F7B32B"/>
+  <path d="M44 98c8-10 16 6 24-4s16 6 24-4 16 6 24-4 16 6 24-4M56 86c8-8 14 6 22-2s14 6 22-2 14 6 22-2" fill="none" stroke="#C98A00" stroke-width="4"/>
+  <circle cx="70" cy="92" r="5" fill="#4FD1A1" stroke-width="3"/>
+  <circle cx="132" cy="96" r="5" fill="#F2452B" stroke-width="3"/>
+  <circle cx="104" cy="84" r="4.5" fill="#4FD1A1" stroke-width="3"/>
+{% elif kind == 'momos' %}
+  <circle cx="100" cy="112" r="84" fill="#4FD1A1"/>
+  <circle cx="154" cy="156" r="22" fill="#F2452B"/>
+  <circle cx="154" cy="156" r="12" fill="#B9261A" stroke="none"/>
+  <g transform="translate(70 92)"><path d="M0 26C-38 26-42-6-20-18c8-12 32-12 40 0C42-6 38 26 0 26z" fill="#FFF8EC"/><path d="M0-22L-10-2M0-22v22M0-22L10-2" stroke-width="3.5"/></g>
+  <g transform="translate(132 86) rotate(8)"><path d="M0 26C-38 26-42-6-20-18c8-12 32-12 40 0C42-6 38 26 0 26z" fill="#FFF8EC"/><path d="M0-22L-10-2M0-22v22M0-22L10-2" stroke-width="3.5"/></g>
+  <g transform="translate(96 140) rotate(-6)"><path d="M0 26C-38 26-42-6-20-18c8-12 32-12 40 0C42-6 38 26 0 26z" fill="#FFF8EC"/><path d="M0-22L-10-2M0-22v22M0-22L10-2" stroke-width="3.5"/></g>
+{% elif kind == 'samosa' %}
+  <rect x="18" y="40" width="164" height="140" rx="26" fill="#F7B32B" transform="rotate(-6 100 110)"/>
+  <circle cx="152" cy="160" r="18" fill="#4FD1A1"/>
+  <circle cx="152" cy="160" r="9" fill="#2E9E76" stroke="none"/>
+  <g transform="translate(80 110) rotate(-10)"><path d="M0-50C12-44 48 22 50 34 32 44-32 44-50 34-48 22-12-44 0-50z" fill="#E39A3F"/><path d="M-40 30c14 6 66 6 80 0" fill="none" stroke="#B66A17" stroke-width="4"/><path d="M-32 36l4-6M-18 39l3-6M-4 40l2-6M10 40l-1-6M24 38l-3-6M36 35l-4-5" stroke="#B66A17" stroke-width="3"/><path d="M-10-30c-8 14-16 30-22 44" fill="none" stroke="#FFD08A" stroke-width="5"/></g>
+  <g transform="translate(134 116) rotate(14) scale(.82)"><path d="M0-50C12-44 48 22 50 34 32 44-32 44-50 34-48 22-12-44 0-50z" fill="#E39A3F"/><path d="M-40 30c14 6 66 6 80 0" fill="none" stroke="#B66A17" stroke-width="4"/><path d="M-10-30c-8 14-16 30-22 44" fill="none" stroke="#FFD08A" stroke-width="5"/></g>
+{% elif kind == 'phone' %}
+  <rect x="58" y="22" width="84" height="156" rx="18" fill="#1A1410"/>
+  <rect x="66" y="38" width="68" height="124" rx="8" fill="#FFF8EC" stroke-width="3"/>
+  <path d="M100 30h.01" stroke="#FFF8EC" stroke-width="5"/>
+  <path d="M112 54h22a8 8 0 0 1 0 16h-16l-6 6z" fill="#4FD1A1" stroke-width="4"/>
+  <path d="M74 82h30a8 8 0 0 1 0 16H80l-6 6z" fill="#FFFDF7" stroke-width="4"/>
+  <path d="M74 110h40a8 8 0 0 1 0 16H80l-6 6z" fill="#FFFDF7" stroke-width="4"/>
+{% elif kind == 'clock' %}
+  <circle cx="100" cy="104" r="78" fill="#F7B32B"/>
+  <circle cx="100" cy="104" r="58" fill="#FFF8EC"/>
+  <path d="M100 104V66M100 104l26 14" stroke-width="8"/>
+  <path d="M100 52v6M100 150v6M48 104h6M146 104h6" stroke-width="5"/>
+  <path d="M46 34l20 16M154 34l-20 16" stroke-width="10"/>
+{% elif kind == 'qr' %}
+  <rect x="34" y="30" width="132" height="132" rx="22" fill="#FFFDF7"/>
+  <path d="M54 50h30v30H54zM116 50h30v30h-30zM54 112h30v30H54z" fill="#1A1410" stroke="none"/>
+  <path d="M62 58h14v14H62zM124 58h14v14h-14zM62 120h14v14H62z" fill="#FFFDF7" stroke="none"/>
+  <path d="M96 52h8v8h-8zM96 70h8v8h-8zM104 92h8v8h-8zM118 96h8v8h-8zM96 112h8v8h-8zM132 112h8v8h-8zM110 126h8v8h-8zM124 136h8v8h-8zM96 136h8v8h-8z" fill="#1A1410" stroke="none"/>
+  <circle cx="160" cy="160" r="26" fill="#4FD1A1"/>
+  <path d="M148 160l9 9 16-18" fill="none" stroke-width="7"/>
+{% endif %}
+</g>
+{# steam stays plain ink, outside the die-cut, so it reads as air and not as part of the sticker #}
+{% if kind == 'chai' %}<path class="steam" d="M84 40c-9-11 9-17 0-28M104 36c-9-11 9-17 0-28M124 40c-9-11 9-17 0-28" fill="none" stroke="#1A1410" stroke-width="5" stroke-linecap="round"/>{% endif %}
+{% if kind == 'maggi' %}<path class="steam" d="M62 62c-8-10 8-16 0-26M88 56c-8-10 8-16 0-26" fill="none" stroke="#1A1410" stroke-width="5" stroke-linecap="round"/>{% endif %}
+</svg>
+{% endmacro %}
+

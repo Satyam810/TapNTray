@@ -34,7 +34,7 @@ async def lead_count(db) -> int:
 SCRIPT = re.compile(r"<script\b([^>]*)>(.*?)</script>", re.S)
 
 
-SITE_SCRIPT = re.compile(r'src="/site/(js/[a-z]+\.js\?v=\d+|vendor/(gsap|ScrollTrigger|lenis)-[\d.]+\.min\.js)"')
+SITE_SCRIPT = re.compile(r'src="/site/js/[a-z]+\.js\?v=\d+"')
 
 
 @pytest.mark.parametrize("path", ["/", "/shops", "/for-shops", *LEGAL])
@@ -57,10 +57,8 @@ async def test_pages_render_with_strict_csp_and_only_own_script_files(client, pa
 
 
 async def test_site_scripts_and_fonts_are_served(client):
-    for path in ("/site/js/boot.js", "/site/js/site.js", "/site/vendor/gsap-3.15.0.min.js",
-                 "/site/vendor/ScrollTrigger-3.15.0.min.js", "/site/vendor/lenis-1.3.27.min.js",
-                 "/site/vendor/LICENSES.txt", "/site/fonts/bricolage-800.woff2", "/site/fonts/inter-400.woff2",
-                 "/site/fonts/mono-400.woff2", "/site/fonts/LICENSE.txt"):
+    for path in ("/site/js/boot.js", "/site/js/site.js", "/site/fonts/shrikhand.woff2", "/site/fonts/rubik-500.woff2",
+                 "/site/fonts/rubik-700.woff2", "/site/fonts/LICENSE.txt", "/favicon.svg", "/site/og.png"):
         assert (await client.get(path)).status_code == 200, path
 
 
@@ -107,13 +105,13 @@ async def test_home_shows_real_bot_messages_and_whatsapp_link(client):
     from app.services.payment import calculate_checkout_amount
     page = text_of((await client.get("/")).text)
 
-    total = messages.format_inr(calculate_checkout_amount(Decimal("135")))   # 2× Masala Dosa ₹60 + Chai ₹15
-    assert "Skip the queue. Not the food." in page
+    total = messages.format_inr(calculate_checkout_amount(Decimal("140")))   # 2× Masala Dosa ₹70
+    assert "No line" in page and "Just lunch." in page
     assert messages.MAIN_MENU_BODY in page
     assert "⏰ Pick a time" in page and "⚡ ASAP · 1:15 PM" in page
     assert f"Pay {total} within 2 min" in page
     assert "Paid ✓ Order #12 confirmed for 1:15 PM." in page
-    assert f"{total} paid by UPI" in page             # the live order card
+    assert "Order #12 is ready at South City Cafe." in page
     resp = await client.get("/")
     assert 'href="https://wa.me/919999900002?text=hi"' in resp.text
     assert '<svg class="qr"' in resp.text
@@ -133,23 +131,46 @@ def test_open_summary_counts_open_shops():
     assert open_summary([]) == {"open": 0, "total": 0, "shops": []}
 
 
-async def test_home_live_line_and_marquee_come_from_open_shops(client, monkeypatch):
+async def test_home_live_count_and_map_pins_come_from_open_shops(client, monkeypatch):
     from app.site import pages
 
     async def two_open(db):
-        return [{"name": "CSE Block", "shops": [{"name": "Main Canteen", "open": True, "opens": None},
+        return [{"name": "CSE Block", "shops": [{"name": "South_City", "open": True, "opens": None},
                                                 {"name": "Chai Point", "open": True, "opens": None},
-                                                {"name": "Late Dhaba", "open": False, "opens": "Opens 8:00 AM"}]}]
+                                                {"name": "Late Dhaba", "open": False, "opens": "Opens 8:00 AM"}]},
+                {"name": "Somewhere New", "shops": [{"name": "Far Cafe", "open": False, "opens": None}]}]
     monkeypatch.setattr(pages, "shops_by_area", two_open)
     page = text_of((await client.get("/")).text)
     assert "2 shops open now" in page
-    assert "Main Canteen Open · CSE Block" in page and "Late Dhaba" not in page
+    assert "CSE Block 2 of 3 open" in page and "South City" in page and "Chai Point" in page
+    assert "Late Dhaba" not in page and "Somewhere New" not in page    # closed shops aren't "cooking"; unknown areas aren't drawn
 
     async def none_open(db):
-        return [{"name": "CSE Block", "shops": [{"name": "Night Mess", "open": False, "opens": "Opens 8:00 AM"}]}]
+        return [{"name": "CSE Block", "shops": [{"name": "Late Dhaba", "open": False, "opens": "Opens 8:00 AM"}]}]
     monkeypatch.setattr(pages, "shops_by_area", none_open)
     page = text_of((await client.get("/")).text)
-    assert "No shops are open right now" in page and "Every shop is closed right now." in page
+    assert "Shops are closed right now" in page and "No shop here is open right now." in page
+
+
+def test_map_pins_follow_areas():
+    from app.site.campus import NAMED, map_pins
+
+    shops = [{"name": f"S{i}", "open": i % 2 == 0, "opens": None} for i in range(12)]
+    pins = map_pins([{"name": "UniMall ", "shops": shops}, {"name": "Elsewhere", "shops": shops}])
+
+    assert len(pins) == 1 and pins[0]["place"] == "mall" and pins[0]["name"] == "UniMall"
+    assert (pins[0]["open"], pins[0]["total"]) == (6, 12)
+    assert pins[0]["names"] == ["S0", "S2", "S4", "S6"][:NAMED] and pins[0]["more"] == 2
+
+
+async def test_home_dishes_are_real_and_escaped(client):
+    from app.site.dishes import DISHES
+
+    page = text_of((await client.get("/")).text)
+
+    for d in DISHES[:5]:
+        assert d.name in page
+    assert "Masala Dosa, ₹70 at South City Cafe" in (await client.get("/")).text   # the sticker's label
 
 
 async def test_shop_names_are_escaped(client, factory):
@@ -317,45 +338,28 @@ async def test_home_footer_hides_missing_entity_but_legal_pages_show_it(client, 
     assert "Run by Tap N Tray Foods LLP" in text_of((await client.get("/")).text)
 
 
-# ── /lab hero prototypes ──
+# ── dishes on the home page ──
 
-@pytest.mark.parametrize("variant", ["a", "b", "c"])
-async def test_lab_prototypes_render_with_real_dishes_and_are_not_indexed(client, variant):
-    from app.site.lab import DISHES
-
-    resp = await client.get(f"/lab/{variant}")
-
-    assert resp.status_code == 200
-    assert '<meta name="robots" content="noindex, nofollow">' in resp.text
-    assert "script-src 'self';" in resp.headers["content-security-policy"]
-    for attrs, body in SCRIPT.findall(resp.text):     # only this site's files, never inline code
-        assert re.search(r'src="/(site|lab)/[a-z/]+\.js\?v=\d+"', attrs) and not body.strip(), attrs
-    assert " style=" not in resp.text
-    page = text_of(resp.text)
-    assert DISHES[1].name in page or DISHES[0].name in page
-    assert 'href="https://wa.me/919999900002?text=hi"' in resp.text
-
-
-async def test_lab_dishes_use_live_price_and_drop_items_not_on_sale(client, factory, db_session):
+async def test_dishes_use_live_price_and_drop_items_not_on_sale(client, factory, db_session):
     from decimal import Decimal as D
     from sqlalchemy import update
     from app.models import MenuItem
-    from app.site import lab
+    from app.site import dishes as site_dishes
 
     shop = await factory.shop("South City Cafe")
-    dosa = await factory.menu_item(shop, name="Masala Dosa", price="85.00")
+    await factory.menu_item(shop, name="Masala Dosa", price="85.00")
     paper = await factory.menu_item(shop, name="Paper Dosa", price="60.00")
     await db_session.execute(update(MenuItem).where(MenuItem.id == paper.id).values(is_active=False))
     await db_session.commit()
 
-    dishes = await lab.dishes(db_session)
+    dishes = await site_dishes.dishes(db_session)
 
     masala = next(d for d in dishes if d.item == "Masala Dosa")
     assert masala.live and masala.price == D("85.00") and masala.price_label == "₹85"
-    assert not any(d.item == "Paper Dosa" for d in dishes)          # off the menu today: not shown
-    assert any(d.item == "Maggi Original" and not d.live for d in dishes)   # not in this database: menu data
-    assert dosa.id
+    assert not any(d.item == "Paper Dosa" for d in dishes)                 # off the menu today: not shown
+    assert any(d.item == "Maggi Original" and not d.live for d in dishes)  # not in this database: menu data
 
 
-async def test_robots_keep_lab_out(client):
-    assert "Disallow: /lab/" in (await client.get("/robots.txt")).text
+async def test_lab_pages_are_gone(client):
+    for path in ("/lab/a", "/lab/b", "/lab/c"):
+        assert (await client.get(path)).status_code == 404

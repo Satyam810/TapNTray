@@ -1,7 +1,7 @@
 """
 The website's example order, built from the bot's real message functions (app/bot/messages.py) and the
-real checkout maths (app/services/payment.py), so the site shows exactly what students see. Names,
-prices and times are examples.
+real checkout maths (app/services/payment.py), so the site shows exactly what students see. The shop,
+dish and price are real (campus menu data); the order number and times are examples.
 
 - conversation(): the whole chat, hi to "ready", one entry per message; `stage` says how far the
   order is (start, cart, time, paid, ready).
@@ -14,10 +14,10 @@ from app.bot import messages as m
 from app.core.config import settings
 from app.services.payment import calculate_checkout_amount
 
-SHOP = "Main Canteen"
+SHOP = "South City Cafe"
 AREA = "CSE Block"
 ORDER = 12
-ITEMS = [(2, "Masala Dosa", Decimal("60")), (1, "Chai", Decimal("15"))]
+ITEMS = [(2, "Masala Dosa", Decimal("70"))]
 PICKUP = time(13, 15)
 PICKUP_END = time(13, 30)
 PICKUP_BY = time(13, 50)
@@ -42,8 +42,8 @@ def conversation() -> list[dict]:
         {"from": "bot", "text": m.main_menu(), "buttons": [b["title"] for b in m.main_menu_buttons(False)],
          "stage": "start"},
         {"from": "me", "text": "Browse", "stage": "start"},
-        {"from": "bot", "text": m.shop_list(AREA), "rows": [f"{SHOP} · Open", "Juice Corner · Open",
-                                                            "Night Mess · Closed"], "stage": "start"},
+        {"from": "bot", "text": m.shop_list(AREA), "rows": [f"{SHOP} · Open", "Chennai Express · Open",
+                                                            "Chaap Express · Closed"], "stage": "start"},
         {"from": "me", "text": SHOP, "stage": "start"},
         {"from": "bot", "text": m.added_to_cart(first_item[0], first_item[1], None, float(first_item[2]), 2),
          "buttons": [b["title"] for b in m.ADDED_BUTTONS], "stage": "cart"},
@@ -79,14 +79,3 @@ def steps() -> list[dict]:
         },
     ]
 
-
-def order_card() -> dict:
-    """The hero's live order card: the example order and when it reached each state."""
-    _, total, _ = totals()
-    return {
-        "order": ORDER, "shop": SHOP, "total": m.format_inr(total),
-        "lines": " · ".join(f"{q}× {n}" for q, n, _ in ITEMS),
-        "states": [{"key": key, "label": label, "at": m.time_label(at)} for key, label, at in (
-            ("ordered", "Ordered", time(13, 2)), ("paid", "Paid", time(13, 2)),
-            ("cooking", "Cooking", time(13, 5)), ("ready", "Ready", PICKUP))],
-    }
