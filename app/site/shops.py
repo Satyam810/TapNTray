@@ -64,3 +64,9 @@ async def shops_by_area(db: AsyncSession) -> list[dict]:
         areas[-1]["shops"].append({"name": shop.name, "open": is_open, "opens": opens})
     _cache.update(at=clock.monotonic(), areas=areas)
     return areas
+
+
+def open_summary(areas: list[dict]) -> dict:
+    """The live line and the "Open right now" strip: how many shops take orders now, and which."""
+    shops = [{"name": shop["name"], "area": area["name"]} for area in areas for shop in area["shops"] if shop["open"]]
+    return {"open": len(shops), "total": sum(len(area["shops"]) for area in areas), "shops": shops}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block description %}Every food shop on Tap N Tray at LPU, by area, with who is open right now.{% endblock %}
+{% block head %}
+  <script src="/site/js/boot.js?v=3" defer></script>
+{% endblock %}
+{% block main %}
+<section class="page-head">
+  <div class="wrap">
+    <p class="live mono">{% if live.open %}<span class="live-dot" aria-hidden="true"></span>{{ live.open }} of {{ live.total }} open now{% else %}None of {{ live.total }} open right now{% endif %} · updated every 5 minutes</p>
+    <h1 class="display display-md">Shops</h1>
+    <p class="lead">Open means you can order for a pickup time today. Closed shops show when they open next.</p>
+  </div>
+</section>
+
+<section class="shop-list" aria-label="Shops by area">
+  <div class="wrap">
+    {% if areas %}
+    <div class="shop-tools" hidden>
+      <label class="search">
+        <span class="sr-only">Search shops or areas</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <input type="search" placeholder="Search a shop or area" autocomplete="off">
+      </label>
+      <p class="search-count mono" aria-live="polite"></p>
+    </div>
+    <nav class="area-nav" aria-label="Areas">
+      {% for area in areas %}<a href="#{{ area.name | trim | lower | replace(' ', '-') }}">{{ area.name }}</a>{% endfor %}
+    </nav>
+    {% for area in areas %}
+    <section class="area" id="{{ area.name | trim | lower | replace(' ', '-') }}" aria-labelledby="area-{{ loop.index }}">
+      <h2 id="area-{{ loop.index }}" class="area-name">{{ area.name }} <span class="mono">{{ area.shops | selectattr('open') | list | length }}/{{ area.shops | length }} open</span></h2>
+      <ul>
+        {% for shop in area.shops %}
+        <li data-search="{{ (shop.name ~ ' ' ~ area.name) | lower }}"><span class="shop-name">{{ shop.name }}</span><span class="state {{ 'is-open' if shop.open else 'is-closed' }} mono">{{ 'Open' if shop.open else (shop.opens or 'Closed') }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+    <p class="empty search-empty" hidden>No shop or area matches that. Try another word.</p>
+    {% else %}
+    <p class="empty">No shops are listed yet. The first ones are being set up.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+  <script src="/site/js/site.js?v=3" defer></script>
+{% endblock %}

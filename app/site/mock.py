@@ -3,10 +3,9 @@ The website's example order, built from the bot's real message functions (app/bo
 real checkout maths (app/services/payment.py), so the site shows exactly what students see. Names,
 prices and times are examples.
 
-- conversation(): the hero chat, hi to "ready", one entry per message; `stage` tells the receipt
-  next to the phone what to print (cart, time, paid, ready).
+- conversation(): the whole chat, hi to "ready", one entry per message; `stage` says how far the
+  order is (start, cart, time, paid, ready).
 - steps(): the three "How it works" steps, each with its slice of the chat.
-- receipt(): the token slip the hero prints.
 """
 from datetime import time
 from decimal import Decimal
@@ -30,16 +29,6 @@ def totals() -> tuple[Decimal, Decimal, Decimal]:
     items = sum(qty * price for qty, _, price in ITEMS)
     total = calculate_checkout_amount(items)
     return items, total, total - items
-
-
-def receipt() -> dict:
-    items, total, fee = totals()
-    return {
-        "order": ORDER, "shop": SHOP,
-        "lines": [{"qty": q, "name": n, "amount": m.format_inr(q * p)} for q, n, p in ITEMS],
-        "fee": m.format_inr(fee), "total": m.format_inr(total),
-        "pickup": m.slot_range(PICKUP, PICKUP_END), "pickup_by": m.time_label(PICKUP_BY),
-    }
 
 
 def conversation() -> list[dict]:
@@ -69,26 +58,35 @@ def conversation() -> list[dict]:
 
 
 def steps() -> list[dict]:
-    """Three steps; each has a title, a sentence, the receipt stage and its part of the chat."""
+    """Three steps that together cover the whole chat, in order; each has a title, a sentence and its messages."""
     chat = conversation()
     return [
         {
-            "title": "Say hi and pick a shop",
+            "title": "Say hi, pick a shop",
             "text": "Message the Tap N Tray number on WhatsApp. Browse your block's shops or search for a dish.",
-            "stage": "start",
-            "chat": chat[0:4],
+            "chat": chat[0:6],
         },
         {
             "title": "Choose a pickup time",
-            "text": "Take the next free time, or pick a later one before class ends. Full times show as full.",
-            "stage": "time",
-            "chat": chat[7:9],
+            "text": "Take the next free time, or a later one before class ends. Full times show as full.",
+            "chat": chat[6:9],
         },
         {
-            "title": "Pay, then show the QR",
-            "text": (f"Pay on the Razorpay link within {m.minutes(settings.PAYMENT_WINDOW_MINUTES)}. "
-                     "When the shop marks it ready, show the QR at the counter."),
-            "stage": "ready",
+            "title": "Pay, then walk up",
+            "text": (f"Pay by UPI on the Razorpay link within {m.minutes(settings.PAYMENT_WINDOW_MINUTES)}. "
+                     "When it's ready, show the QR at the counter."),
             "chat": chat[9:12],
         },
     ]
+
+
+def order_card() -> dict:
+    """The hero's live order card: the example order and when it reached each state."""
+    _, total, _ = totals()
+    return {
+        "order": ORDER, "shop": SHOP, "total": m.format_inr(total),
+        "lines": " · ".join(f"{q}× {n}" for q, n, _ in ITEMS),
+        "states": [{"key": key, "label": label, "at": m.time_label(at)} for key, label, at in (
+            ("ordered", "Ordered", time(13, 2)), ("paid", "Paid", time(13, 2)),
+            ("cooking", "Cooking", time(13, 5)), ("ready", "Ready", PICKUP))],
+    }

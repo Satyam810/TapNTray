@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block description %}For canteens and food shops at LPU: orders arrive paid, each with a pickup time, on a live dashboard.{% endblock %}
+{% block head %}
+  <script src="/site/js/boot.js?v=3" defer></script>
+{% endblock %}
+{% block main %}
+<section class="page-head">
+  <div class="wrap owners-hero">
+    <div>
+      <p class="live mono">For canteens and food shops at LPU</p>
+      <h1 class="display display-md">Orders arrive paid, with a pickup time.</h1>
+      <p class="lead">Every order shows up on a dashboard on your phone or laptop, in the order you need to cook them. Students pay before you start.</p>
+      <a class="btn btn-accent btn-lg" href="#join">Put your shop on Tap N Tray</a>
+    </div>
+  </div>
+</section>
+
+<section class="board-wrap" aria-labelledby="board-head">
+  <div class="wrap">
+    <h2 id="board-head" class="h2">Your kitchen, live</h2>
+    <p class="sub">New orders land on the left. One tap moves them to Preparing, one more to Ready, and the student gets a WhatsApp message.</p>
+    <div class="board" aria-hidden="true">
+      {% for lane in ["New", "Preparing", "Ready"] %}<div class="lane"><p class="lane-name mono">{{ lane }}</p></div>{% endfor %}
+      {% for o in [("41", "4:10 PM", "2× Chai, 1× Samosa"), ("42", "4:15 PM", "1× Veg Thali"), ("43", "4:15 PM", "3× Maggi"), ("44", "4:20 PM", "1× Cold Coffee, 1× Sandwich")] %}
+      <div class="ocard ocard-{{ loop.index }}"><p><b>#{{ o[0] }}</b><span class="mono">{{ o[1] }}</span></p><p class="ocard-items">{{ o[2] }}</p><span class="ocard-btn"><span class="b-start">Start</span><span class="b-ready">Ready</span><span class="b-done">Picked up</span></span></div>
+      {% endfor %}
+    </div>
+    <p class="note">Example orders.</p>
+  </div>
+</section>
+
+<section class="perks" aria-labelledby="perks-head">
+  <div class="wrap perks-grid">
+    <h2 id="perks-head" class="h2">What you get</h2>
+    <ul class="perk-list">
+      <li><h3>Every order comes with a pickup time.</h3><p>You see them in the order you need to cook them.</p></li>
+      <li><h3>Students pay before you cook.</h3><p>An order reaches you only after it is paid, or after you accept it when you're busy.</p></li>
+      <li><h3>You set the limits.</h3><p>Opening hours, breaks, how many orders per time slot, and items that are sold out today.</p></li>
+      <li><h3>Pickup by QR code.</h3><p>Scan it at the counter to hand over the right order.</p></li>
+      <li><h3>Nothing to install for students.</h3><p>They use WhatsApp, which they already have.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section id="join" class="join" aria-labelledby="join-head">
+  <div class="wrap join-grid">
+    <div>
+      <h2 id="join-head" class="h2">Put your shop on Tap N Tray</h2>
+      <p class="sub">Leave your details and we'll call you to set up your shop.</p>
+    </div>
+    {% if sent %}
+    <div class="form-card sent" role="status">
+      <h3>Thanks, we got it.</h3>
+      <p>We'll call you on the number you gave to set up your shop.</p>
+    </div>
+    {% else %}
+    <form class="form-card lead" method="post" action="/vendors/lead#join" novalidate>
+      {% if errors.form %}<p class="form-error" role="alert">{{ errors.form }}</p>{% endif %}
+      {% for f in [("name", "Your name", "text", "name"), ("shop_name", "Shop name", "text", "organization"), ("phone", "Mobile number", "tel", "tel"), ("area", "Where on campus", "text", "off")] %}
+      <div class="field{{ ' has-error' if errors[f[0]] }}">
+        <label for="lead-{{ f[0] }}">{{ f[1] }}</label>
+        <input id="lead-{{ f[0] }}" name="{{ f[0] }}" type="{{ f[2] }}" autocomplete="{{ f[3] }}" value="{{ form[f[0]] or '' }}" required{% if f[0] == 'phone' %} inputmode="tel" placeholder="98765 43210"{% endif %}{% if f[0] == 'area' %} placeholder="e.g. Block 34, near the library"{% endif %}{% if errors[f[0]] %} aria-invalid="true" aria-describedby="lead-{{ f[0] }}-err"{% endif %}>
+        {% if errors[f[0]] %}<p class="field-error" id="lead-{{ f[0] }}-err">{{ errors[f[0]] }}</p>{% endif %}
+      </div>
+      {% endfor %}
+      <div class="field{{ ' has-error' if errors.message }}">
+        <label for="lead-message">Anything we should know <span class="opt">(optional)</span></label>
+        <textarea id="lead-message" name="message" rows="3" maxlength="1000">{{ form.message or '' }}</textarea>
+        {% if errors.message %}<p class="field-error">{{ errors.message }}</p>{% endif %}
+      </div>
+      <div class="hp" aria-hidden="true">
+        <label for="lead-website">Leave this empty</label>
+        <input id="lead-website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+      <button class="btn btn-accent" type="submit">Send</button>
+      <p class="hint">We use these details only to contact you about joining. See the <a href="/privacy">privacy policy</a>.</p>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+  <script src="/site/js/site.js?v=3" defer></script>
+{% endblock %}
