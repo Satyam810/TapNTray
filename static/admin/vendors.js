@@ -1,15 +1,18 @@
 // Vendor logins: one row per staff login. Create and reset both return a generated password that is
 // shown once. Reset needs the master PIN and an authenticator code. Disable blocks the login at once.
+// #/vendors?missing=1 (from the Overview) also lists the shops that have no login yet, each with
+// "Add login"; &shop=<id> narrows that list to one shop.
 import { api, post } from './api.js';
 import { h, icon, clear, plural, sheet, field, selectField, toggleSwitch, toast, toastError, busy, errorState, emptyState } from '/dashboard/ui.js';
 import { viewHead, dataTable, dot, searchBox, filterSelect, loadingRows, dateTime, secretBlock, showSecretSheet } from './util.js';
-import { shopOptions } from './store.js';
+import { shopOptions, getShops } from './store.js';
 
 const state = { staff: [], query: '', filter: 'all' };
 let table = null;
 let countEl = null;
+let missingHost = null;
 
-export async function render(host) {
+export async function render(host, params = {}) {
   const search = searchBox('Search logins', state.query, v => { state.query = v; applyFilter(); }, 'Search by username or shop');
   const filter = filterSelect('Show', [
     { value: 'all', label: 'All logins' },
@@ -38,7 +41,9 @@ export async function render(host) {
   });
 
   const body = h('div', { class: 'adm-stack' }, loadingRows());
-  clear(host, viewHead('Vendors', addBtn), h('div', { class: 'toolbar' }, search.el, filter.el, countEl), body);
+  const missing = params.missing ? h('div') : null;
+  clear(host, viewHead('Vendors', addBtn), missing, h('div', { class: 'toolbar' }, search.el, filter.el, countEl), body);
+  if (missing) showMissing(missing, params.shop || '');
   try {
     state.staff = await api('/staff');
   } catch (err) {
@@ -81,14 +86,14 @@ async function setActive(staff, on, input) {
   }
 }
 
-async function openCreate() {
+async function openCreate(presetShop = '') {
   let options;
   try { options = await shopOptions(); } catch (err) { toastError(err, "Couldn't load shops. Try again."); return; }
   if (!options.length) { toast('Add a shop first.', { kind: 'error' }); return; }
   const username = field('Username', { max: 40, autocomplete: 'off', hint: 'Lowercase letters, digits, dots or dashes. The shop owner signs in with it.' });
   username.input.autocapitalize = 'none';
   username.input.spellcheck = false;
-  const shop = selectField('Shop', [{ value: '', label: 'Pick a shop' }, ...options], '');
+  const shop = selectField('Shop', [{ value: '', label: 'Pick a shop' }, ...options], typeof presetShop === 'string' ? presetShop : '');
   const save = h('button', { type: 'submit', class: 'btn btn-primary', text: 'Create login' });
   const cancel = h('button', { type: 'button', class: 'btn btn-secondary', text: 'Cancel' });
   const form = h('form', { class: 'sheet-form', novalidate: true }, username.el, shop.el,
@@ -110,6 +115,7 @@ async function openCreate() {
         showSecretSheet('Login created', `Password for ${created.username || name}`, created.password,
           `Shop: ${shop.select.selectedOptions[0]?.textContent || ''}`);
         reload();
+        if (missingHost) showMissing(missingHost, '', true);
       } catch (err) {
         if (err.status === 409) username.setError(err.message || 'That username is taken.'); else toastError(err);
       }
@@ -152,4 +158,30 @@ function openReset(staff) {
       }
     });
   });
+}
+
+// ── Shops without a login (from the Overview's "Needs attention") ──
+
+/** Same rule as Shops → "No login": no staff login and not hidden. */
+async function showMissing(host, onlyShop, fresh = false) {
+  missingHost = host;
+  let shops;
+  try { shops = await getShops(fresh); } catch (err) { clear(host, errorState(err.message || "Couldn't load shops.", () => showMissing(host, onlyShop))); return; }
+  if (!host.isConnected) return;
+  const list = shops
+    .filter(s => Number(s.staff_count) === 0 && s.status !== 'hidden')
+    .filter(s => !onlyShop || String(s.id) === onlyShop)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  if (!list.length) {
+    clear(host, h('p', { class: 'banner', role: 'status', text: 'Every shop has a vendor login now.' }));
+    return;
+  }
+  clear(host, h('section', { class: 'adm-section', 'aria-labelledby': 'missing-head' },
+    h('div', { class: 'section-head' },
+      h('h3', { id: 'missing-head', text: `${plural(list.length, 'shop')} without a login` }),
+      h('a', { class: 'link-btn', href: '#/vendors', text: 'Hide' })),
+    h('ul', { class: 'needs' }, list.map(s => h('li', { class: 'need need-row' },
+      h('span', { class: 'grow' }, h('strong', { text: s.name }), h('span', { class: 'need-meta', text: [s.sub_area_name, s.area_name].filter(Boolean).join(' · ') || 'Nobody can accept its orders yet.' })),
+      h('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: () => openCreate(String(s.id)), 'aria-label': `Add a login for ${s.name}` },
+        icon('plus', 'ico-sm'), h('span', { text: 'Add login' })))))));
 }
