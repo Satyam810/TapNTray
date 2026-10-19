@@ -37,39 +37,71 @@
 </section>
 
 <section class="sec wrap live" aria-labelledby="live-h">
-  <div class="sec-head live-head">
+  <div class="sec-head">
     <div>
       <p class="eyebrow">One order, live</p>
-      <h2 class="h2" id="live-h">Watch 19 minutes of lunch<br> happen in 14 seconds.</h2>
+      <h2 class="h2" id="live-h">Your phone and the kitchen,<br> on the same clock.</h2>
     </div>
+    <p class="live-sub">19 minutes of lunch in 14 seconds. Watch both screens update the moment something happens.</p>
   </div>
-  <div class="campus-clock" aria-hidden="true">
-    <span class="cc-label">Campus time</span>
-    <span class="cc-t k1">12:46</span>
-    <span class="cc-t k2">12:48</span>
-    <span class="cc-t k3">12:55</span>
-    <span class="cc-t k4">1:03</span>
-    <span class="cc-t k5">1:05</span>
-  </div>
-  <div class="tl">
-    <p class="tl-lane tl-lane-you" aria-hidden="true">You</p>
-    <p class="tl-lane tl-lane-kitchen" aria-hidden="true">Kitchen</p>
-    <div class="tl-track" aria-hidden="true">
-      <span class="tl-bar"></span>
-      <span class="tl-fill"></span>
-      <span class="tl-head"><span class="tl-line"><span class="tl-knob"></span></span></span>
-      <span class="tl-tick tk1">12:46</span>
-      <span class="tl-tick tk2">12:55</span>
-      <span class="tl-tick tk3">1:03</span>
-      <span class="tl-tick tk4">1:05</span>
+  <div class="lv">
+    <div class="lv-stage" aria-hidden="true">
+      <div class="lv-side lv-side-phone">
+        <p class="lv-label">Your phone</p>
+        <div class="lv-phone">
+          <div class="lv-screen">
+            <div class="wa-head lv-head">{{ ui.mark("mark mark-round mark-sm") }}<b>Tap N Tray</b></div>
+            <div class="wa-chat">
+              <p class="bub me sa0">hi</p>
+              <p class="bub sa1">Paid {{ example.total_inr }} ✓ Order #12 · pickup <b>1:05 PM</b> at South City Cafe.</p>
+              <p class="bub bub-ready sa3">Order #12 is ready at South City Cafe. Show the QR at the counter.</p>
+              <p class="bub bub-done sa4"><span class="ok ok-xs">{{ ui.check() }}</span>Order #12 picked up. Enjoy your meal.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="lv-mid">
+        <span class="lv-wire lv-wire-a"><span class="sig sig-pay"></span><span class="sig sig-ready"></span></span>
+        <div class="lv-clock">
+          <svg viewBox="0 0 200 200" focusable="false">
+            <defs><linearGradient id="lvring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB020"/><stop offset=".7" stop-color="#FF5A1F"/><stop offset="1" stop-color="#16A34A"/></linearGradient></defs>
+            <circle cx="100" cy="100" r="86" class="lv-face"/>
+            <circle cx="100" cy="100" r="86" class="lv-track"/>
+            <circle cx="100" cy="100" r="86" class="lv-ring" stroke="url(#lvring)" transform="rotate(-90 100 100)"/>
+          </svg>
+          <span class="lv-k">Campus time</span>
+          <span class="lv-times"><span class="sw0">12:46</span><span class="sw1">12:48</span><span class="sw2 lv-amber">12:55</span><span class="sw3 lv-orange">1:03</span><span class="sw4 lv-green">1:05</span></span>
+          <span class="lv-state"><span class="sw0 lv-grey">Ordering</span><span class="sw1 lv-amber">Paid · slot 1:05</span><span class="sw2 lv-amber">Cooking</span><span class="sw3 lv-green">Ready</span><span class="sw4 lv-green">Collected on time</span></span>
+        </div>
+        <span class="lv-wire lv-wire-b"><span class="sig sig-pay"></span><span class="sig sig-ready"></span></span>
+      </div>
+      <div class="lv-side lv-side-kitchen">
+        <p class="lv-label">The kitchen screen</p>
+        <div class="lv-kitchen">
+          <div class="lv-ktop"><span class="lv-shop">{{ ui.mark("mark mark-sm") }}South City Cafe</span><span class="tg tg-green">Open</span></div>
+          <div class="lv-kbody">
+            <div class="lv-wait sw0">Waiting for orders…</div>
+            <div class="lv-order sa1">
+              <div class="lv-orow">
+                <b>{{ example.items }}</b>
+                <span class="lv-pills"><span class="lv-pill lv-pill-new sw1">New · paid</span><span class="lv-pill lv-pill-cook sw2">Cooking</span><span class="lv-pill lv-pill-ready sw3">Ready</span><span class="lv-pill lv-pill-done sw4">Picked up ✓</span></span>
+              </div>
+              <span class="lv-meta">Ready by <b>1:05 PM</b> · Order #12</span>
+              <span class="lv-bar"><span class="lv-cook"></span></span>
+            </div>
+            <div class="lv-next"><b>Paneer Roll</b><span>Ready by 1:20</span></div>
+            <div class="lv-next lv-next-2"><b>Veg Thali</b><span>Ready by 1:30</span></div>
+          </div>
+        </div>
+        <p class="lv-sort">Sorted by ready-by time</p>
+      </div>
     </div>
-    <ol class="tl-events">
-      <li class="ev ev-you ev-chat e1"><span class="bub me">hi</span><b><span class="sr-only">12:46, you: </span>Sent hi from class</b></li>
-      <li class="ev ev-you e2"><b><span class="sr-only">12:48, you: </span>Picked 1:05 · Paid {{ example.total_inr }}</b><span class="ev-tags"><span class="tg tg-ink">1:05 PM</span><span class="tg tg-green">UPI paid</span></span></li>
-      <li class="ev ev-kitchen ev-new e4"><small><span class="sr-only">12:48, kitchen: </span>New · paid</small><b>{{ example.items }} · 1:05</b></li>
-      <li class="ev ev-kitchen ev-cook e5"><small><span class="sr-only">12:55, kitchen: </span>Cooking</small><b>Started 10 min before slot</b></li>
-      <li class="ev ev-you ev-ping e3"><span class="ok ok-lime">{{ ui.check() }}</span><span><b><span class="sr-only">1:03, you: </span>Ping: your dosa is ready</b><small>Leave class, walk over</small></span></li>
-      <li class="ev ev-kitchen ev-done e6"><small><span class="sr-only">1:05, kitchen: </span>Ready <span aria-hidden="true">→</span><span class="sr-only">then</span> picked up</small><b>QR scanned at 1:05. Hot, no queue.</b></li>
+    <ol class="lv-caps">
+      <li class="cap0"><span>12:46</span>Say hi</li>
+      <li class="cap1"><span>12:48</span>Pick 1:05 · pay</li>
+      <li class="cap2"><span>12:55</span>Kitchen starts</li>
+      <li class="cap3"><span>1:03</span>Ready message</li>
+      <li class="cap4"><span>1:05</span>Walk up, collect</li>
     </ol>
   </div>
   <p class="note">Example times. Shops set their own preparation time.</p>
@@ -93,32 +125,33 @@
   </div>
 </section>
 
+{% set faqs = [
+  ("Is this a delivery service?", "No. You collect your order yourself from the shop's counter, so there's no delivery fee and no waiting for a rider."),
+  ("How much extra do I pay?", "Menu prices stay the same. A small online payment fee is added, and the full total is shown before you pay. On a " ~ example.food_inr ~ " order the fee is " ~ example.fee_inr ~ "."),
+  ("How do I pay?", "By UPI, card or net banking, through Razorpay. The payment link comes to you in the chat."),
+  ("What if the shop can't take my order?", "You're not charged. We suggest another time at that shop, or you can pick another shop. If a shop cancels an order you've already paid for, you get a full refund."),
+  ("Can I cancel my order?", "Yes, in the chat, until the shop starts preparing it (your pickup time minus the shop's preparation time). You get a full refund to the same UPI, card or bank account, usually in " ~ rules.refund_days ~ " working days."),
+  ("What if I'm late?", "Collect your order within " ~ rules.grace_minutes ~ " minutes after your pickup slot ends. The ready message usually shows this pick-up-by time. Orders that aren't picked up are not refunded, because they were cooked for you."),
+  ("Do I need an app?", "No. Everything happens in WhatsApp: choosing your food, paying and the ready message."),
+] %}
 <section class="sec wrap faq" aria-labelledby="faq-h">
-  <div class="faq-head">
+  <div class="faq-side">
     <p class="eyebrow">Questions</p>
     <h2 class="h2 h2-sm" id="faq-h">Good to know</h2>
+    <p class="faq-sub">The short answers to what students ask us most.</p>
+    <div class="ask">
+      <p class="ask-h">Still have a question?</p>
+      <p>Message us on WhatsApp and we'll help. Or see the <a href="/refunds">refund policy</a>.</p>
+      {{ ui.wa("Ask on WhatsApp", "foot-pill ask-btn", icon=True, link=help_link) }}
+    </div>
   </div>
-  <div class="faq-list">
-    <details class="qa" open>
-      <summary>Is this a delivery service?<span class="qa-sign" aria-hidden="true"></span></summary>
-      <p>No. You pre-order and collect it yourself from the canteen counter. That is why there is no delivery fee and no waiting for a rider.</p>
-    </details>
-    <details class="qa">
-      <summary>What if I am late for my slot?<span class="qa-sign" aria-hidden="true"></span></summary>
-      <p>Collect it within {{ rules.grace_minutes }} minutes after your pickup slot ends. After that it is marked as not collected and isn't refunded, because it was cooked for you.</p>
-    </details>
-    <details class="qa">
-      <summary>How much extra do I pay?<span class="qa-sign" aria-hidden="true"></span></summary>
-      <p>Menu prices stay the same. A small payment fee is shown before you pay, so there are no surprises. On a {{ example.food_inr }} order it is {{ example.fee_inr }}.</p>
-    </details>
-    <details class="qa">
-      <summary>Can I cancel an order?<span class="qa-sign" aria-hidden="true"></span></summary>
-      <p>Yes, in WhatsApp, until the kitchen starts cooking (your slot time minus the shop's preparation time). You get a full refund to the same UPI, card or bank, usually in {{ rules.refund_days }} working days. <a href="/refunds">Refund policy</a></p>
-    </details>
-    <details class="qa">
-      <summary>Do I need to install an app?<span class="qa-sign" aria-hidden="true"></span></summary>
-      <p>No. Everything happens inside WhatsApp: browsing, paying, and the ready message.</p>
-    </details>
+  <div class="faq-list" data-faq>
+    {% for q, a in faqs %}
+    <div class="qa{% if loop.first %} is-open{% endif %}">
+      <h3 class="qa-q"><button type="button" class="qa-btn" id="qa-{{ loop.index }}-q" aria-expanded="{{ 'true' if loop.first else 'false' }}" aria-controls="qa-{{ loop.index }}">{{ q }}<span class="qa-sign" aria-hidden="true"></span></button></h3>
+      <div class="qa-a" id="qa-{{ loop.index }}" role="region" aria-labelledby="qa-{{ loop.index }}-q"><p>{{ a }}</p></div>
+    </div>
+    {% endfor %}
   </div>
 </section>
 

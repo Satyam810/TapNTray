@@ -3,7 +3,7 @@
 <html lang="en-IN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}{{ title }} · Tap N Tray{% endblock %}</title>
   <meta name="description" content="{% block description %}Pre-order from your LPU campus canteen on WhatsApp, pick a pickup time and pay by UPI. No delivery, no waiting.{% endblock %}">
   <link rel="canonical" href="{{ site_url }}{% block path %}/{{ page }}{% endblock %}">
@@ -19,7 +19,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/site/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/site/site.css?v=5">
+  <link rel="stylesheet" href="/site/site.css?v=6">
 {% block head %}{% endblock %}
 </head>
 <body class="page-{{ page }}">
@@ -36,7 +36,7 @@
         {{ ui.wa("Order on WhatsApp", "pill pill-ink") }}
       </nav>
       {{ ui.wa("Order", "pill pill-ink nav-order") }}
-      <details class="menu">
+      <details class="menu" data-menu>
         <summary class="menu-btn"><span class="sr-only">Menu</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path class="menu-open" d="M4 7h16M4 12h16M4 17h16"/><path class="menu-close" d="M6 6l12 12M18 6L6 18"/></svg></summary>
         <nav class="menu-sheet" aria-label="Main">
           <a href="/"{% if page == 'home' %} aria-current="page"{% endif %}>Home</a>
@@ -54,39 +54,57 @@
 {% block main %}{% endblock %}
   </main>
 {% block footer %}
+{% if page in ("home", "how-it-works") and whatsapp_link %}
+  <div class="sticky-wa" data-sticky-wa>
+    {{ ui.wa("Order on WhatsApp", "btn btn-ink btn-block", icon=True) }}
+  </div>
+{% endif %}
   <footer class="foot">
+    <div class="foot-line" aria-hidden="true"></div>
     <div class="wrap">
       <div class="foot-top">
         <div class="foot-brand">
           <a class="brand brand-light" href="/">{{ ui.mark() }}<span class="brand-word">Tap N Tray</span><span class="sr-only">, home</span></a>
-          <p>Pre-order campus food on WhatsApp. Made for LPU.</p>
-          {% if support_email != missing %}<p><a href="mailto:{{ support_email }}">{{ support_email }}</a></p>{% endif %}
+          <p>Pre-order campus food on WhatsApp. Pick a pickup time, pay by UPI, walk up and collect.</p>
+          {% if whatsapp_link %}
+          <p class="foot-wa">{{ ui.wa("Order on WhatsApp", "foot-pill", icon=True) }}<span>{{ whatsapp_number }}</span></p>
+          {% endif %}
         </div>
         <div class="foot-cols">
-          <nav class="foot-col" aria-label="Product">
-            <p class="foot-head">Product</p>
+          <nav class="foot-col" aria-labelledby="foot-product">
+            <p class="foot-head" id="foot-product">Product</p>
             <a href="/how-it-works">How it works</a>
             <a href="/shops">Shops</a>
+            {{ ui.wa("Order on WhatsApp", "") }}
+          </nav>
+          <nav class="foot-col" aria-labelledby="foot-shops">
+            <p class="foot-head" id="foot-shops">For shops</p>
             <a href="/for-shops">For shop owners</a>
+            <a href="/for-shops#join">List your shop</a>
             <a href="/shop-login">Shop login</a>
           </nav>
-          <nav class="foot-col" aria-label="Legal">
-            <p class="foot-head">Legal</p>
+          <nav class="foot-col" aria-labelledby="foot-legal">
+            <p class="foot-head" id="foot-legal">Legal</p>
             <a href="/terms">Terms</a>
             <a href="/refunds">Refunds</a>
             <a href="/privacy">Privacy</a>
-            <a href="/contact">Contact</a>
             <a href="/contact#grievance">Grievance</a>
+          </nav>
+          <nav class="foot-col" aria-labelledby="foot-support">
+            <p class="foot-head" id="foot-support">Support</p>
+            <a href="/contact">Contact us</a>
+            {{ ui.wa("Help on WhatsApp", "", link=help_link) }}
+            {% if support_email != missing %}<a href="mailto:{{ support_email }}">{{ support_email }}</a>{% endif %}
           </nav>
         </div>
       </div>
       <div class="foot-base">
-        <span>© 2026 Tap N Tray</span>
-        {% if entity != missing %}<span>Run by {{ entity }}</span>{% endif %}
+        <span>© 2026 Tap N Tray · Made at LPU, for LPU{% if entity != missing %} · Run by {{ entity }}{% endif %}</span>
+        <span class="foot-tag"><span class="foot-dot" aria-hidden="true"></span>Pre-order &amp; pickup · not delivery</span>
       </div>
     </div>
   </footer>
 {% endblock %}
-<script src="/site/js/site.js?v=5" defer></script>
+<script src="/site/js/site.js?v=6" defer></script>
 </body>
 </html>

@@ -98,6 +98,8 @@ def page_context(**extra) -> dict:
     return {
         "site_url": settings.SITE_URL.rstrip("/"),
         "whatsapp_link": whatsapp_link(),
+        "help_link": whatsapp_link("help"),
+        "reset_link": whatsapp_link("Forgot shop password"),
         "whatsapp_number": whatsapp_number(),
         "example": ExampleOrder(),
         "legal_draft": settings.LEGAL_DRAFT,

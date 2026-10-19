@@ -1,5 +1,7 @@
 // Tap N Tray website v5: the few things CSS can't do. No motion here (that is CSS keyframes).
-// - the mobile menu closes with Escape
+// - the mobile menu closes with Escape or a tap outside, and the page behind it doesn't scroll
+// - phones: the "Order on WhatsApp" bar shows once the hero is gone and hides near the footer
+// - /how-it-works: the FAQ opens one answer at a time
 // - /shops: search, area and "Open now only" filters over the cards the server rendered
 // - /for-shops: the lead form posts with fetch and shows the thank-you state in place
 // - /shop-login: posts to the existing staff login and opens the dashboard
@@ -7,12 +9,52 @@
   "use strict";
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var root = document.documentElement;
+  root.classList.add("js");
 
   // ── Menu ──
-  var menu = $(".menu");
+  var menu = $("[data-menu]");
   if (menu) {
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && menu.open) { menu.open = false; $("summary", menu).focus(); }
+    });
+    document.addEventListener("click", function (e) {
+      if (menu.open && !menu.contains(e.target)) menu.open = false;
+    });
+    menu.addEventListener("toggle", function () { root.classList.toggle("menu-lock", menu.open); });
+  }
+
+  // ── Sticky WhatsApp bar (phones) ──
+  var bar = $("[data-sticky-wa]");
+  var hero = $(".hero");
+  var foot = $(".foot");
+  if (bar && hero && foot && "IntersectionObserver" in window) {
+    var past = false, nearFoot = false;
+    var update = function () { bar.classList.toggle("is-on", past && !nearFoot); };
+    new IntersectionObserver(function (entries) {
+      var e = entries[0];
+      past = !e.isIntersecting && e.boundingClientRect.top < 0;
+      update();
+    }).observe(hero);
+    new IntersectionObserver(function (entries) {
+      nearFoot = entries[0].isIntersecting;
+      update();
+    }, { rootMargin: "0px 0px 120px 0px" }).observe(foot);
+  }
+
+  // ── FAQ: one answer open at a time ──
+  var faq = $("[data-faq]");
+  if (faq) {
+    var items = $$(".qa", faq);
+    var setOpen = function (item, open) {
+      item.classList.toggle("is-open", open);
+      $(".qa-btn", item).setAttribute("aria-expanded", String(open));
+    };
+    items.forEach(function (item) {
+      $(".qa-btn", item).addEventListener("click", function () {
+        var open = !item.classList.contains("is-open");
+        items.forEach(function (other) { setOpen(other, other === item ? open : false); });
+      });
     });
   }
 
@@ -139,6 +181,12 @@
       btn.disabled = false;
       (field || login.elements.username).focus();
     };
+    // phones: keep the Log in button above the on-screen keyboard
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", function () {
+        if (login.contains(document.activeElement)) btn.scrollIntoView({ block: "nearest" });
+      });
+    }
     show.addEventListener("click", function () {
       var visible = pass.type === "password";
       pass.type = visible ? "text" : "password";
