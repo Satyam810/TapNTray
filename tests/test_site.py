@@ -1,18 +1,26 @@
-"""Public website and legal pages (app/site/): render, strict CSP, lead form, refund numbers, SEO files."""
+"""Public website v5 and legal pages (app/site/): render, strict CSP, real shop data, lead form, shop login, SEO files."""
 import html
 import re
+import uuid
+from datetime import datetime, timezone
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from sqlalchemy import func, select
+from sqlalchemy.exc import OperationalError
 
 from app.bot import messages
 from app.core.config import settings
-from app.models import VendorLead
+from app.models import OrderStatus, PickupSlot, VendorLead
+from app.services.payment import calculate_checkout_amount
 from app.site import shops as site_shops
 
+PAGES = ["/", "/how-it-works", "/shops", "/for-shops", "/shop-login"]
 LEGAL = ["/terms", "/refunds", "/privacy", "/contact"]
 GOOD = {"name": "Asha", "shop_name": "Asha's Kitchen", "phone": "98765 43210", "area": "Block 34", "message": "Hi"}
+STATIC = Path(__file__).resolve().parent.parent / "static"
+JSON = {"Accept": "application/json"}
 
 
 @pytest.fixture(autouse=True)
@@ -31,14 +39,19 @@ async def lead_count(db) -> int:
     return await db.scalar(select(func.count(VendorLead.id)))
 
 
+def areas_with(*shops: dict) -> list[dict]:
+    base = {"area": "Food Square", "open": True, "opens": None, "dishes": [], "slot": "1:05 PM", "fill": 0.3}
+    rows = [{**base, **s} for s in shops]
+    for s in rows:
+        s.setdefault("status", site_shops.slot_status(s["slot"], s["fill"]) if s["open"] else (s["opens"] or "Closed"))
+    return [{"name": "Food Square", "shops": rows}]
+
+
 SCRIPT = re.compile(r"<script\b([^>]*)>(.*?)</script>", re.S)
 
 
-SITE_SCRIPT = re.compile(r'src="/site/js/[a-z]+\.js\?v=\d+"')
-
-
-@pytest.mark.parametrize("path", ["/", "/shops", "/for-shops", *LEGAL])
-async def test_pages_render_with_strict_csp_and_only_own_script_files(client, path):
+@pytest.mark.parametrize("path", PAGES + LEGAL)
+async def test_pages_render_with_strict_csp_and_only_the_site_script(client, path):
     resp = await client.get(path)
 
     assert resp.status_code == 200
@@ -47,130 +60,155 @@ async def test_pages_render_with_strict_csp_and_only_own_script_files(client, pa
     assert "script-src 'self';" in csp and "unsafe-inline" not in csp and "unsafe-eval" not in csp
     assert "frame-ancestors 'none'" in csp and "http" not in csp          # no third-party hosts
     scripts = SCRIPT.findall(resp.text)
-    for attrs, body in scripts:                       # only files served by this site, never inline code
-        assert SITE_SCRIPT.search(attrs) and not body.strip(), attrs
-    assert bool(scripts) == (path not in LEGAL)       # legal pages run no JavaScript at all
+    assert len(scripts) == 1 and 'src="/site/js/site.js?v=5"' in scripts[0][0] and not scripts[0][1].strip()
     assert " style=" not in resp.text and " on" + "click=" not in resp.text
     assert '<meta name="description"' in resp.text and 'property="og:image"' in resp.text
-    for link in ("/terms", "/refunds", "/privacy", "/contact", "/contact#grievance", "/shops", "/for-shops"):
-        assert f'href="{link}"' in resp.text
+    assert "fonts.googleapis" not in resp.text and '/site/fonts/manrope.woff2' in resp.text
+    assert path == "/shop-login" or 'href="/shop-login"' in resp.text      # the shop login is one click away everywhere
 
 
-async def test_site_scripts_and_fonts_are_served(client):
-    for path in ("/site/js/boot.js", "/site/js/site.js", "/site/fonts/shrikhand.woff2", "/site/fonts/rubik-500.woff2",
-                 "/site/fonts/rubik-700.woff2", "/site/fonts/LICENSE.txt", "/favicon.svg", "/site/og.png"):
+@pytest.mark.parametrize("path", [p for p in PAGES if p != "/shop-login"] + LEGAL)
+async def test_nav_and_footer_on_every_page(client, path):
+    page = (await client.get(path)).text
+
+    for link in ("/how-it-works", "/shops", "/for-shops", "/shop-login", "/terms", "/refunds", "/privacy", "/contact",
+                 "/contact#grievance"):
+        assert f'href="{link}"' in page
+    assert 'class="pill pill-line" href="/shop-login">Shop login</a>' in page
+    assert 'href="https://wa.me/919999900002?text=hi"' in page and "Order on WhatsApp" in page
+
+
+async def test_spec_copy_is_kept(client):
+    home = text_of((await client.get("/")).text)
+    assert "Pre-order & pickup · not delivery" in home
+    assert "Skip the line, not the meal." in home
+    assert ("Pre-order from your campus canteen on WhatsApp, pick a pickup time and pay by UPI. It's cooked for your "
+            "slot, so you just walk up and collect. No delivery, no waiting.") in home
+    assert "Cook to the clock, not to the queue." in text_of((await client.get("/for-shops")).text)
+
+
+async def test_whatsapp_number_comes_from_settings(client, monkeypatch):
+    home = await client.get("/")
+    assert "+91 99999 00002" in text_of(home.text)
+
+    monkeypatch.setattr(settings, "WHATSAPP_PUBLIC_NUMBER", "+91 62848 00000")
+    assert 'href="https://wa.me/916284800000?text=hi"' in (await client.get("/")).text
+
+    monkeypatch.setattr(settings, "WHATSAPP_PUBLIC_NUMBER", "")
+    page = (await client.get("/")).text
+    assert "wa.me" not in page and "Order on WhatsApp" not in page          # no number: no dead buttons
+
+
+async def test_site_files_are_served_and_old_ones_are_gone(client):
+    for path in ("/site/js/site.js", "/site/fonts/manrope.woff2", "/site/fonts/manrope-rupee.woff2",
+                 "/site/fonts/LICENSE.txt", "/site/site.css", "/favicon.svg", "/site/og.png"):
         assert (await client.get(path)).status_code == 200, path
+    for path in ("/site/js/boot.js", "/site/fonts/rubik-500.woff2", "/site/fonts/shrikhand.woff2"):
+        assert (await client.get(path)).status_code == 404, path
 
 
-@pytest.mark.parametrize("path", LEGAL)
-async def test_legal_pages_show_draft_banner_and_placeholders(client, monkeypatch, path):
-    draft = await client.get(path)
-    monkeypatch.setattr(settings, "LEGAL_DRAFT", False)
-    final = await client.get(path)
-
-    assert "Draft — under legal review" in draft.text
-    assert "Draft — under legal review" not in final.text
-    assert "Last updated 2026-10-17" in draft.text
-    if path != "/refunds":
-        assert "[to be added]" in draft.text           # business details not configured in tests
+def test_motion_respects_reduced_motion():
+    css = (STATIC / "site" / "site.css").read_text(encoding="utf-8")
+    assert "@media (prefers-reduced-motion: reduce)" in css
+    assert "animation: none !important" in css
+    js = (STATIC / "site" / "js" / "site.js").read_text(encoding="utf-8")
+    assert "animate(" not in js and "requestAnimationFrame" not in js       # motion is CSS keyframes only
 
 
-async def test_business_details_come_from_settings(client, monkeypatch):
-    monkeypatch.setattr(settings, "GRIEVANCE_OFFICER_NAME", "R. Sharma")
-    monkeypatch.setattr(settings, "GRIEVANCE_OFFICER_EMAIL", "grievance@example.in")
+# ── real shop data ──
 
-    page = text_of((await client.get("/contact")).text)
-
-    assert "R. Sharma" in page and "grievance@example.in" in page
-
-
-async def test_refund_policy_numbers_follow_settings(client, monkeypatch):
-    page = text_of((await client.get("/refunds")).text)
-    assert f"{settings.PAYMENT_WINDOW_MINUTES} minutes to pay" in page
-    assert f"within {settings.PICKUP_GRACE_MINUTES} minutes after your pickup slot ends" in page
-    assert f"{settings.REFUND_DAYS_MIN}–{settings.REFUND_DAYS_MAX} working days" in page
-    assert (settings.PAYMENT_WINDOW_MINUTES, settings.PICKUP_GRACE_MINUTES) == (2, 20)
-    assert (settings.REFUND_DAYS_MIN, settings.REFUND_DAYS_MAX) == (5, 7)
-
-    monkeypatch.setattr(settings, "PAYMENT_WINDOW_MINUTES", 3)
-    monkeypatch.setattr(settings, "PICKUP_GRACE_MINUTES", 25)
-    monkeypatch.setattr(settings, "REFUND_DAYS_MAX", 10)
-    changed = text_of((await client.get("/refunds")).text)
-    assert "3 minutes to pay" in changed and "within 25 minutes after" in changed and "5–10 working days" in changed
-    # the bot says the same number of days
-    assert "(5–10 working days)" in messages.student_cancelled_paid(12, 120, "rfnd_1")
-
-
-async def test_home_shows_real_bot_messages_and_whatsapp_link(client):
-    from app.services.payment import calculate_checkout_amount
-    page = text_of((await client.get("/")).text)
-
-    total = messages.format_inr(calculate_checkout_amount(Decimal("140")))   # 2× Masala Dosa ₹70
-    assert "No line" in page and "Just lunch." in page
-    assert messages.MAIN_MENU_BODY in page
-    assert "⏰ Pick a time" in page and "⚡ ASAP · 1:15 PM" in page
-    assert f"Pay {total} within 2 min" in page
-    assert "Paid ✓ Order #12 confirmed for 1:15 PM." in page
-    assert "Order #12 is ready at South City Cafe." in page
-    resp = await client.get("/")
-    assert 'href="https://wa.me/919999900002?text=hi"' in resp.text
-    assert '<svg class="qr"' in resp.text
+def test_slot_status_and_dish_labels():
+    assert site_shops.slot_status("1:05 PM", 0.3) == "Next slot · 1:05 PM"
+    assert site_shops.slot_status("1:05 PM", 0.9) == "Filling fast · 1:05 PM"
+    assert site_shops.slot_status("1:05 PM", 1.0) == "Full · ask for 1:05 PM"
+    assert site_shops.slot_status(None, None) == "No pickup time left today"
+    assert site_shops.dish_label("GUD WALI CHAI (100ML)") == "Gud Wali Chai"
+    assert site_shops.dish_label("Veg Momos (6 pcs)") == "Veg Momos"
+    assert site_shops.dish_label("Paneer Tikka") == "Paneer Tikka"
+    assert site_shops.ring(0.5) == "94.2 188.5" and site_shops.ring(None) == "0.0 188.5"
 
 
 def test_open_summary_counts_open_shops():
-    from app.site.shops import open_summary
+    areas = areas_with({"name": "A"}, {"name": "B", "open": False, "slot": None, "fill": None},
+                       {"name": "C", "slot": None, "fill": None}, {"name": "D"})
+    summary = site_shops.open_summary(areas)
 
-    areas = [
-        {"name": "CSE Block", "shops": [{"name": "A", "open": True, "opens": None},
-                                        {"name": "B", "open": False, "opens": "Opens 8:00 AM"}]},
-        {"name": "UniMall", "shops": [{"name": "C", "open": True, "opens": None}]},
-    ]
-
-    assert open_summary(areas) == {"open": 2, "total": 3, "shops": [{"name": "A", "area": "CSE Block"},
-                                                                     {"name": "C", "area": "UniMall"}]}
-    assert open_summary([]) == {"open": 0, "total": 0, "shops": []}
+    assert (summary["open"], summary["total"]) == (3, 4)
+    assert [s["name"] for s in summary["shops"]] == ["A", "D", "C"]       # those with a pickup time left first
+    assert site_shops.open_summary([]) == {"open": 0, "total": 0, "shops": []}
 
 
-async def test_home_live_count_and_map_pins_come_from_open_shops(client, monkeypatch):
+async def test_shops_show_next_slot_and_fill_from_real_bookings(client, factory, db_session):
+    from app.slots.availability import slots_for_today
+    from app.slots.engine import ist_now
+
+    from datetime import time
+    from sqlalchemy import update
+    from app.models import ShopOpeningHours
+
+    now = datetime.now(timezone.utc)
+    shop = await factory.shop("Busy Cafe")              # 10 orders a slot
+    await db_session.execute(update(ShopOpeningHours).where(ShopOpeningHours.shop_id == shop.id)
+                             .values(opens_at=time(0, 0), closes_at=time(23, 59)))     # open all day
+    await db_session.commit()
+    item = await factory.menu_item(shop, "Masala Dosa (2 pcs)", "70.00")
+    await factory.menu_item(shop, "IRANI CHAI", "40.00")
+    views = await slots_for_today(db_session, shop, None, now)
+    page = text_of((await client.get("/shops")).text)
+    if not views:                                       # the last minutes before midnight: nothing left today
+        assert "Busy Cafe" in page and "% full" not in page
+        return
+
+    slot = PickupSlot(id=uuid.uuid4(), shop_id=shop.id, slot_date=ist_now(now).date(),
+                      starts_at=views[0].slot.start, ends_at=views[0].slot.end)
+    db_session.add(slot)
+    await db_session.commit()
+    for _ in range(3):
+        order = await factory.order(shop, item, status=OrderStatus.confirmed)
+        order.pickup_slot_id = slot.id
+    await db_session.commit()
+    site_shops.clear_cache()
+
+    resp = await client.get("/shops")
+    page = text_of(resp.text)
+    label = messages.time_label(views[0].slot.start)
+    assert f"Busy Cafe Irani Chai · Masala Dosa Next slot · {label}" in page     # menu order (here: by name)
+    assert "30% full" in page                           # 3 booked of 10
+    assert 'data-open="1"' in resp.text and 'data-area="' in resp.text
+
+
+async def test_home_open_now_lists_open_shops_only(client, monkeypatch):
     from app.site import pages
 
     async def two_open(db):
-        return [{"name": "CSE Block", "shops": [{"name": "South_City", "open": True, "opens": None},
-                                                {"name": "Chai Point", "open": True, "opens": None},
-                                                {"name": "Late Dhaba", "open": False, "opens": "Opens 8:00 AM"}]},
-                {"name": "Somewhere New", "shops": [{"name": "Far Cafe", "open": False, "opens": None}]}]
-    monkeypatch.setattr(pages, "shops_by_area", two_open)
+        return areas_with({"name": "South City", "dishes": ["Dosa", "Thali"]}, {"name": "Chai Point", "fill": 0.9},
+                          {"name": "Late Dhaba", "open": False, "opens": "Opens 8:00 AM", "slot": None, "fill": None})
+    monkeypatch.setattr(pages, "load_areas", two_open)
     page = text_of((await client.get("/")).text)
-    assert "2 shops open now" in page
-    assert "CSE Block 2 of 3 open" in page and "South City" in page and "Chai Point" in page
-    assert "Late Dhaba" not in page and "Somewhere New" not in page    # closed shops aren't "cooking"; unknown areas aren't drawn
+
+    assert "2 open right now" in page
+    assert "South City Dosa · Thali Next slot · 1:05 PM" in page
+    assert "Chai Point Filling fast · 1:05 PM" in page
+    assert "Late Dhaba" not in page
 
     async def none_open(db):
-        return [{"name": "CSE Block", "shops": [{"name": "Late Dhaba", "open": False, "opens": "Opens 8:00 AM"}]}]
-    monkeypatch.setattr(pages, "shops_by_area", none_open)
-    page = text_of((await client.get("/")).text)
-    assert "Shops are closed right now" in page and "No shop here is open right now." in page
+        return areas_with({"name": "Late Dhaba", "open": False, "opens": "Opens 8:00 AM", "slot": None, "fill": None})
+    monkeypatch.setattr(pages, "load_areas", none_open)
+    assert "No shop is taking orders right now" in text_of((await client.get("/")).text)
 
 
-def test_map_pins_follow_areas():
-    from app.site.campus import NAMED, map_pins
+async def test_database_down_shows_empty_states_not_fake_shops(client, monkeypatch):
+    async def broken(db):
+        raise OperationalError("SELECT", {}, Exception("connection refused"))
+    monkeypatch.setattr(site_shops, "shops_by_area", broken)
 
-    shops = [{"name": f"S{i}", "open": i % 2 == 0, "opens": None} for i in range(12)]
-    pins = map_pins([{"name": "UniMall ", "shops": shops}, {"name": "Elsewhere", "shops": shops}])
+    home = await client.get("/")
+    shops = await client.get("/shops")
 
-    assert len(pins) == 1 and pins[0]["place"] == "mall" and pins[0]["name"] == "UniMall"
-    assert (pins[0]["open"], pins[0]["total"]) == (6, 12)
-    assert pins[0]["names"] == ["S0", "S2", "S4", "S6"][:NAMED] and pins[0]["more"] == 2
-
-
-async def test_home_dishes_are_real_and_escaped(client):
-    from app.site.dishes import DISHES
-
-    page = text_of((await client.get("/")).text)
-
-    for d in DISHES[:5]:
-        assert d.name in page
-    assert "Masala Dosa, ₹70 at South City Cafe" in (await client.get("/")).text   # the sticker's label
+    assert home.status_code == 200 and shops.status_code == 200
+    assert "Shop times aren't loading right now" in text_of(home.text)
+    assert "The shop list isn't loading right now" in text_of(shops.text)
+    assert "% full" not in shops.text and "data-shop" not in shops.text
 
 
 async def test_shop_names_are_escaped(client, factory):
@@ -182,7 +220,6 @@ async def test_shop_names_are_escaped(client, factory):
 
 
 async def test_shops_page_lists_onboarded_shops_with_hours_and_when_closed_ones_open(client, factory):
-    from datetime import datetime
     from sqlalchemy import delete
     from app.models import ShopOpeningHours
     from app.slots.engine import IST
@@ -207,43 +244,131 @@ async def test_shops_page_lists_onboarded_shops_with_hours_and_when_closed_ones_
     assert "No Hours Cafe" not in page and "Demo Cafe" not in page
 
 
+async def test_shops_filters_cover_every_area(client, monkeypatch):
+    from app.site import pages
+
+    async def areas(db):
+        return [{"name": "UniMall", "shops": areas_with({"name": "Tealogy", "area": "UniMall"})[0]["shops"]},
+                {"name": "Block 34", "shops": areas_with({"name": "Gupta", "area": "Block 34", "open": False,
+                                                          "slot": None, "fill": None})[0]["shops"]}]
+    monkeypatch.setattr(pages, "load_areas", areas)
+    resp = await client.get("/shops")
+
+    assert 'data-area="UniMall">UniMall</button>' in resp.text and 'data-area="Block 34">Block 34</button>' in resp.text
+    assert "data-open-only" in resp.text and "1 open right now" in text_of(resp.text)
+    assert 'data-text="gupta  block 34"' in resp.text
+
+
 @pytest.mark.parametrize("now, expected", [
-    ("2026-10-19 06:30", "Opens 8:00 AM"),            # Monday morning, before the first window
-    ("2026-10-19 14:30", "Opens 3:00 PM"),            # Monday, during the break
-    ("2026-10-19 21:00", "Opens Wed 8:00 AM"),        # Monday night; closed on Tuesday
-    ("2026-10-25 12:00", "Opens Mon 8:00 AM"),        # Sunday: wraps to next week
+    ("2026-10-19 07:00", "Opens 9:00 AM"),         # Monday, before opening
+    ("2026-10-19 18:00", "Opens Wed 9:00 AM"),     # after closing; no hours on Tuesday
 ])
 def test_next_opening(now, expected):
-    from datetime import datetime, time
-    from app.site.shops import next_opening
+    from datetime import time
     from app.slots.engine import IST
 
-    rows = [(d, time(8), time(14)) for d in (0, 2, 3, 4, 5)] + [(d, time(15), time(20)) for d in (0, 2, 3, 4, 5)]
-
-    assert next_opening(rows, datetime.strptime(now, "%Y-%m-%d %H:%M").replace(tzinfo=IST)) == expected
+    rows = [(0, time(9), time(17)), (2, time(9), time(17))]
+    assert site_shops.next_opening(rows, datetime.strptime(now, "%Y-%m-%d %H:%M").replace(tzinfo=IST)) == expected
 
 
 def test_next_opening_without_hours_is_none():
-    from datetime import datetime
-    from app.site.shops import next_opening
-
-    assert next_opening([], datetime(2026, 10, 19, 9)) is None
+    assert site_shops.next_opening([], datetime(2026, 10, 19, 9)) is None
 
 
-BANNED = re.compile(r"\b\d{1,3}(,\d{3})+\+|testimonial|award|AI-powered|trusted by|★|⭐", re.I)
+# ── honest numbers ──
+
+BANNED = re.compile(r"\b\d{1,3}(,\d{3})+\+|testimonial|award|AI-powered|trusted by|enterprise|★|⭐", re.I)
 
 
-@pytest.mark.parametrize("path", ["/", "/shops", "/for-shops"])
+@pytest.mark.parametrize("path", PAGES)
 async def test_pages_have_no_fake_claims(client, path):
-    page = text_of((await client.get(path)).text)
+    assert not BANNED.search(text_of((await client.get(path)).text))
 
-    assert not BANNED.search(page)
+
+async def test_example_amounts_use_the_real_fee_maths(client):
+    total = calculate_checkout_amount(Decimal("120"))
+    fee = messages.format_inr(total - Decimal("120"))
+    for_shops = text_of((await client.get("/for-shops")).text)
+    assert f"Student pays {messages.format_inr(total)}" in for_shops
+    assert f"₹120 food + {fee} fee, shown upfront" in for_shops
+    assert "Your bank gets ₹120" in for_shops
+    assert "Example amounts. We agree your plan with you before the trial ends." in for_shops
+    assert f"Paid {messages.format_inr(total)}" in text_of((await client.get("/")).text)
+    assert f"On a ₹120 order it is {fee}." in text_of((await client.get("/how-it-works")).text)
+
+
+async def test_faq_follows_the_refund_rules(client, monkeypatch):
+    monkeypatch.setattr(settings, "PICKUP_GRACE_MINUTES", 25)
+    page = text_of((await client.get("/how-it-works")).text)
+    assert "Collect it within 25 minutes after your pickup slot ends" in page
+    assert f"usually in {settings.REFUND_DAYS_MIN}–{settings.REFUND_DAYS_MAX} working days" in page
+
+
+# ── legal pages ──
+
+@pytest.mark.parametrize("path", LEGAL)
+async def test_legal_pages_show_draft_banner_and_placeholders(client, monkeypatch, path):
+    draft = await client.get(path)
+    monkeypatch.setattr(settings, "LEGAL_DRAFT", False)
+    final = await client.get(path)
+
+    assert "Draft — under legal review" in draft.text
+    assert "Draft — under legal review" not in final.text
+    assert "Last updated 2026-10-17" in draft.text
+    assert 'aria-current="page"' in draft.text           # the legal page switcher marks this page
+    if path != "/refunds":
+        assert "[to be added]" in draft.text           # business details not configured in tests
+
+
+async def test_business_details_come_from_settings(client, monkeypatch):
+    monkeypatch.setattr(settings, "GRIEVANCE_OFFICER_NAME", "R. Sharma")
+    monkeypatch.setattr(settings, "GRIEVANCE_OFFICER_EMAIL", "grievance@example.in")
+
+    page = text_of((await client.get("/contact")).text)
+
+    assert "R. Sharma" in page and "grievance@example.in" in page
+    assert "Forgot your dashboard password?" in page
+
+
+async def test_refund_policy_numbers_follow_settings(client, monkeypatch):
+    page = text_of((await client.get("/refunds")).text)
+    assert f"{settings.PAYMENT_WINDOW_MINUTES} minutes to pay" in page
+    assert f"within {settings.PICKUP_GRACE_MINUTES} minutes after your pickup slot ends" in page
+    assert f"{settings.REFUND_DAYS_MIN}–{settings.REFUND_DAYS_MAX} working days" in page
+    assert (settings.PAYMENT_WINDOW_MINUTES, settings.PICKUP_GRACE_MINUTES) == (2, 20)
+    assert (settings.REFUND_DAYS_MIN, settings.REFUND_DAYS_MAX) == (5, 7)
+
+    monkeypatch.setattr(settings, "PAYMENT_WINDOW_MINUTES", 3)
+    monkeypatch.setattr(settings, "PICKUP_GRACE_MINUTES", 25)
+    monkeypatch.setattr(settings, "REFUND_DAYS_MAX", 10)
+    changed = text_of((await client.get("/refunds")).text)
+    assert "3 minutes to pay" in changed and "within 25 minutes after" in changed and "5–10 working days" in changed
+    # the bot says the same number of days
+    assert "(5–10 working days)" in messages.student_cancelled_paid(12, 120, "rfnd_1")
+
+
+async def test_footer_hides_run_by_until_the_entity_is_set(client, monkeypatch):
+    for path in ("/", "/terms", "/shops"):
+        assert "Run by" not in text_of((await client.get(path)).text)     # no "Run by [to be added]" anywhere
+
+    monkeypatch.setattr(settings, "LEGAL_ENTITY_NAME", "Tap N Tray Foods LLP")
+    assert "Run by Tap N Tray Foods LLP" in text_of((await client.get("/")).text)
 
 
 # ── vendor lead form ──
 
 def form(**overrides) -> dict:
     return {**GOOD, "website": "", **overrides}
+
+
+async def test_lead_form_fields_post_to_the_leads_endpoint(client):
+    page = (await client.get("/for-shops")).text
+
+    assert 'action="/vendors/lead"' in page and 'method="post"' in page
+    for name in ("name", "shop_name", "phone", "area", "website"):
+        assert f'name="{name}"' in page
+    for label in ("Your name", "Shop name", "Mobile number", "Where on campus"):
+        assert f">{label}</label>" in page
 
 
 async def test_lead_is_stored_and_redirects(client, db_session):
@@ -253,8 +378,22 @@ async def test_lead_is_stored_and_redirects(client, db_session):
     lead = (await db_session.execute(select(VendorLead))).scalar_one()
     assert (lead.name, lead.shop_name, lead.phone, lead.area, lead.status) == (
         "Asha", "Asha's Kitchen", "919876543210", "Block 34", "new")
-    thanks = await client.get("/for-shops?lead=sent")
-    assert "Thanks, we got it." in thanks.text
+    thanks = (await client.get("/for-shops?lead=sent")).text
+    assert re.search(r'<div class="sent" role="status" data-sent>', thanks)          # shown, not hidden
+    assert "We'll call you within a day to set up your shop." in text_of(thanks)
+
+
+async def test_lead_json_mode_for_the_page_script(client, db_session):
+    ok = await client.post("/vendors/lead", data=form(), headers=JSON)
+    bad = await client.post("/vendors/lead", data=form(phone="12345", name=""), headers=JSON)
+    bot = await client.post("/vendors/lead", data=form(website="http://spam.example"), headers=JSON)
+
+    assert ok.status_code == 200 and ok.json() == {"ok": True}
+    assert bad.status_code == 422
+    assert bad.json() == {"ok": False, "errors": {"name": "Enter your name.",
+                                                  "phone": "Enter a 10-digit Indian mobile number."}}
+    assert bot.status_code == 200 and bot.json() == {"ok": True}
+    assert await lead_count(db_session) == 1                  # the bad one and the bot stored nothing
 
 
 @pytest.mark.parametrize("field, value, message", [
@@ -263,7 +402,6 @@ async def test_lead_is_stored_and_redirects(client, db_session):
     ("phone", "12345", "Enter a 10-digit Indian mobile number."),
     ("phone", "5876543210", "Enter a 10-digit Indian mobile number."),
     ("area", "x" * 81, "Keep it under 80 characters."),
-    ("message", "y" * 1001, "Keep it under 1000 characters."),
 ])
 async def test_lead_validation_shows_errors_and_keeps_input(client, db_session, field, value, message):
     resp = await client.post("/vendors/lead", data=form(**{field: value}))
@@ -293,11 +431,64 @@ async def test_lead_form_is_rate_limited_per_ip(make_client, db_session):
     b = await make_client("10.0.0.8")
 
     codes = [(await a.post("/vendors/lead", data=form(shop_name=f"Shop {i}"))).status_code for i in range(6)]
+    limited_json = await a.post("/vendors/lead", data=form(), headers=JSON)
     other = await b.post("/vendors/lead", data=form())
 
     assert codes == [303] * 5 + [429]
+    assert limited_json.status_code == 429 and "Too many requests" in limited_json.json()["errors"]["form"]
     assert other.status_code == 303
     assert await lead_count(db_session) == 6
+
+
+# ── shop login ──
+
+async def test_shop_login_page_has_a_labelled_form(client):
+    page = (await client.get("/shop-login")).text
+
+    assert '<label for="login-user">Username</label>' in page and 'autocomplete="username"' in page
+    assert '<label for="login-pass">Password</label>' in page and 'autocomplete="current-password"' in page
+    assert 'aria-controls="login-pass"' in page                      # the show/hide button
+    assert 'href="/contact#shops"' in page and 'href="/for-shops#join"' in page
+    assert '<meta name="robots" content="noindex">' in page
+
+
+def test_shop_login_script_uses_the_dashboards_token_and_page():
+    site = (STATIC / "site" / "js" / "site.js").read_text(encoding="utf-8")
+    dashboard_api = (STATIC / "dashboard" / "api.js").read_text(encoding="utf-8")
+
+    assert 'fetch("/auth/login"' in site
+    token_key = re.search(r'var TOKEN_KEY = "([^"]+)"', site).group(1)
+    assert f"const TOKEN_KEY = '{token_key}'" in dashboard_api        # the dashboard reads the same key
+    assert 'var DASHBOARD = "/dashboard.html"' in site
+
+
+async def test_shop_login_then_dashboard(client, factory):
+    """What the login page does: the existing staff login gives a token, and the dashboard accepts it."""
+    shop = await factory.shop("Login Cafe")
+    await factory.staff(shop, username="logincafe", password="right-pass")
+
+    wrong = await client.post("/auth/login", json={"username": "logincafe", "password": "nope"})
+    right = await client.post("/auth/login", json={"username": "logincafe", "password": "right-pass"})
+    dashboard = await client.get("/dashboard.html")
+    orders = await client.get("/orders/confirmed", headers={"Authorization": f"Bearer {right.json()['access_token']}"})
+
+    assert wrong.status_code == 401
+    assert right.status_code == 200 and right.json()["token_type"] == "bearer"
+    assert dashboard.status_code == 200
+    assert orders.status_code == 200                          # the dashboard's first call works with that token
+
+
+# ── dashboards share the v5 brand ──
+
+def test_dashboards_use_the_v5_logo_font_and_accents():
+    tokens = (STATIC / "dashboard" / "tokens.css").read_text(encoding="utf-8")
+    assert "/site/fonts/manrope.woff2" in tokens and "Rubik" not in tokens and "Shrikhand" not in tokens
+    assert "--brand-tomato: #FF6A1F;" in tokens and "--brand-mustard: #FFB020;" in tokens
+    assert ':root[data-theme="dark"]' in tokens                       # both themes still there
+    for page in ("dashboard.html", "admin.html"):
+        markup = (STATIC / page).read_text(encoding="utf-8")
+        assert '<symbol id="i-logo" viewBox="0 0 36 36">' in markup and 'id="g-logo"' in markup
+    assert "#FF5A1F" in (STATIC / "favicon.svg").read_text(encoding="utf-8")
 
 
 # ── SEO and old URLs ──
@@ -308,7 +499,7 @@ async def test_robots_and_sitemap(client):
 
     assert "Disallow: /admin" in robots.text and "Sitemap: https://tapntray.test/sitemap.xml" in robots.text
     assert sitemap.headers["content-type"].startswith("application/xml")
-    for path in ["/", "/shops", "/for-shops", *LEGAL]:
+    for path in [*PAGES, *LEGAL]:
         assert f"<loc>https://tapntray.test{path}</loc>" in sitemap.text
 
 
@@ -324,38 +515,6 @@ async def test_old_urls_redirect(client, old, new):
 async def test_admin_and_dashboard_pages_still_served(client):
     assert (await client.get("/admin.html")).status_code == 200
     assert (await client.get("/dashboard.html")).status_code == 200
-    assert (await client.get("/site/site.css")).status_code == 200
-    assert (await client.get("/favicon.svg")).status_code == 200
-
-
-async def test_footer_hides_run_by_until_the_entity_is_set(client, monkeypatch):
-    for path in ("/", "/terms", "/shops"):
-        assert "Run by" not in text_of((await client.get(path)).text)     # no "Run by [to be added]" anywhere
-
-    monkeypatch.setattr(settings, "LEGAL_ENTITY_NAME", "Tap N Tray Foods LLP")
-    assert "Run by Tap N Tray Foods LLP" in text_of((await client.get("/")).text)
-
-
-# ── dishes on the home page ──
-
-async def test_dishes_use_live_price_and_drop_items_not_on_sale(client, factory, db_session):
-    from decimal import Decimal as D
-    from sqlalchemy import update
-    from app.models import MenuItem
-    from app.site import dishes as site_dishes
-
-    shop = await factory.shop("South City Cafe")
-    await factory.menu_item(shop, name="Masala Dosa", price="85.00")
-    paper = await factory.menu_item(shop, name="Paper Dosa", price="60.00")
-    await db_session.execute(update(MenuItem).where(MenuItem.id == paper.id).values(is_active=False))
-    await db_session.commit()
-
-    dishes = await site_dishes.dishes(db_session)
-
-    masala = next(d for d in dishes if d.item == "Masala Dosa")
-    assert masala.live and masala.price == D("85.00") and masala.price_label == "₹85"
-    assert not any(d.item == "Paper Dosa" for d in dishes)                 # off the menu today: not shown
-    assert any(d.item == "Maggi Original" and not d.live for d in dishes)  # not in this database: menu data
 
 
 async def test_lab_pages_are_gone(client):

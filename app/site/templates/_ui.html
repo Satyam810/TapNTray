@@ -1,0 +1,39 @@
+{# Shared pieces of the v5 site: the logo mark, WhatsApp buttons, small icons. #}
+
+{# The gradient tray mark (also the WhatsApp profile photo in the phone mocks). #}
+{% macro mark(cls="mark") %}<span class="{{ cls }}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" focusable="false"><path d="M3 15h18"/><path d="M5 15a7 7 0 0 1 14 0"/><path d="M12 6v2"/><path d="M4 19h16"/></svg></span>{% endmacro %}
+
+{% macro brand(tag=None) %}<a class="brand" href="/">{{ mark() }}<span class="brand-word">Tap N Tray</span>{% if tag %}<span class="brand-tag">{{ tag }}</span>{% endif %}<span class="sr-only">, home</span></a>{% endmacro %}
+
+{# A WhatsApp call to action; nothing when the number isn't configured. #}
+{% macro wa(label, cls="btn btn-ink") %}{% if whatsapp_link %}<a class="{{ cls }}" href="{{ whatsapp_link }}" rel="noopener">{{ label }}</a>{% endif %}{% endmacro %}
+
+{% macro check(cls="ico") %}<svg class="{{ cls }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12l5 5L20 7"/></svg>{% endmacro %}
+
+{% macro cross(cls="ico") %}<svg class="{{ cls }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>{% endmacro %}
+
+{% macro arrow() %}<svg class="ico-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>{% endmacro %}
+
+{# Clock face ticks, every 30 degrees; long ticks at 12, 3, 6 and 9. #}
+{% macro ticks(c, r_out, long, short) %}<g class="dial-ticks">{% for i in range(12) %}<line x1="{{ c }}" y1="{{ c - r_out }}" x2="{{ c }}" y2="{{ c - r_out + (long if i % 3 == 0 else short) }}"{% if i %} transform="rotate({{ i * 30 }} {{ c }} {{ c }})"{% endif %}/>{% endfor %}</g>{% endmacro %}
+
+{# The slot-fill ring on a shop card. #}
+{% macro slot_ring(shop) %}
+<span class="ring{% if not shop.open %} ring-closed{% elif shop.fill is not none and shop.fill >= 0.85 %} ring-busy{% endif %}" aria-hidden="true">
+  <svg viewBox="0 0 72 72" focusable="false"><circle class="ring-track" cx="36" cy="36" r="30"/>{% if shop.open and shop.fill %}<circle class="ring-fill" cx="36" cy="36" r="30" stroke-dasharray="{{ ring(shop.fill) }}" transform="rotate(-90 36 36)"/>{% endif %}</svg>
+  <span class="ring-text">{% if shop.open and shop.slot %}{{ shop.slot | replace(" AM", "") | replace(" PM", "") }}<small>{{ (shop.fill * 100) | round | int }}% full</small>{% elif shop.open %}Today<small>full</small>{% else %}Closed{% endif %}</span>
+</span>
+{% endmacro %}
+
+{# One shop card: /shops and "Open right now" on the home page. #}
+{% macro shop_card(shop, with_ring=True, level=3) %}
+<article class="shop-card{% if not shop.open %} is-closed{% endif %}">
+  <div class="shop-body">
+    <p class="shop-area">{{ shop.area }}</p>
+    <h{{ level }} class="shop-name">{{ shop.name }}</h{{ level }}>
+    {% if shop.dishes %}<p class="shop-dishes">{{ shop.dishes | join(" · ") }}</p>{% endif %}
+    <p class="shop-status{% if not shop.open %} is-closed{% elif shop.fill is not none and shop.fill >= 0.85 %} is-busy{% endif %}">{{ shop.status }}</p>
+  </div>
+  {% if with_ring %}{{ slot_ring(shop) }}{% endif %}
+</article>
+{% endmacro %}

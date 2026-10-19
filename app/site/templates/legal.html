@@ -1,14 +1,26 @@
 {% extends "base.html" %}
 {% block description %}{{ title }} for Tap N Tray, campus food pre-ordering on WhatsApp.{% endblock %}
 {% block main %}
-<article class="wrap legal">
-  <div class="legal-card">
+<section class="hero hero-legal">
+  <div class="rib rib-legal" aria-hidden="true"></div>
+  <div class="wrap legal-head">
+    <p class="eyebrow">Legal</p>
+    <h1 class="h-legal">{{ title }}</h1>
+    <p class="muted">Last updated {{ last_updated }}</p>
+  </div>
+</section>
+<div class="wrap legal-wrap">
+  <article class="legal">
   {% if legal_draft %}
   <p class="draft" role="note"><strong>Draft — under legal review.</strong> This page may change before it is final.</p>
   {% endif %}
-  <h1>{{ title }}</h1>
-  <p class="updated">Last updated {{ last_updated }}</p>
 {% block legal %}{% endblock %}
-  </div>
-</article>
+  </article>
+  <nav class="legal-nav" aria-label="Legal pages">
+    <a href="/terms"{% if page == 'terms' %} aria-current="page"{% endif %}>Terms</a>
+    <a href="/refunds"{% if page == 'refunds' %} aria-current="page"{% endif %}>Refunds</a>
+    <a href="/privacy"{% if page == 'privacy' %} aria-current="page"{% endif %}>Privacy</a>
+    <a href="/contact"{% if page == 'contact' %} aria-current="page"{% endif %}>Contact</a>
+  </nav>
+</div>
 {% endblock %}
