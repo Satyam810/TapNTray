@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block description %}Log in to your Tap N Tray shop dashboard to see today's orders and slots.{% endblock %}
+{% block head %}  <meta name="robots" content="noindex">
+{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block main %}
+<div class="login">
+  <section class="login-brand" aria-label="Tap N Tray for shops">
+    <div class="rib rib-login" aria-hidden="true"></div>
+    <a class="brand brand-on-rib" href="/">{{ ui.mark("mark mark-ink") }}<span class="brand-word">Tap N Tray</span><span class="brand-tag">For shops</span><span class="sr-only">, home</span></a>
+    <div class="login-pitch">
+      <p class="h-login">Your kitchen,<br> sorted by the clock.</p>
+      <div class="login-tickets" aria-hidden="true">
+        <div class="lt lt-new arr-login"><span><b>{{ example.items }}</b><small>Paid · ready by 1:05</small></span><span class="lt-btn">Start</span></div>
+        <div class="lt lt-cook"><span><b>Veg Thali</b><small>Cooking · ready by 12:55</small></span></div>
+        <div class="lt lt-ready"><span><b>Idli Vada</b><small>Ready · waiting for QR scan</small></span></div>
+      </div>
+    </div>
+    <p class="login-note">Works on any phone or laptop. No app to install.</p>
+  </section>
+
+  <section class="login-main">
+    <p class="login-new">New to Tap N Tray? <a class="link-u" href="/for-shops#join">List your shop</a></p>
+    <div class="login-center">
+      <form class="login-form" data-login novalidate>
+        <h1 class="h-form">Shop login</h1>
+        <p class="muted">Log in to see today's orders and slots.</p>
+        <noscript><p class="form-error">Turn on JavaScript to log in. The dashboard needs it.</p></noscript>
+        <div class="field">
+          <label for="login-user">Username</label>
+          <input class="input" id="login-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="The username we gave you">
+        </div>
+        <div class="field">
+          <label for="login-pass">Password</label>
+          <span class="input-row">
+            <input class="input" id="login-pass" name="password" type="password" autocomplete="current-password" required placeholder="Your password">
+            <button type="button" class="show-btn" aria-controls="login-pass" aria-pressed="false" data-show>Show</button>
+          </span>
+        </div>
+        <p class="form-error" role="alert" data-login-error hidden></p>
+        <button class="btn btn-ink btn-block" type="submit" data-login-submit>Log in</button>
+        <p class="login-help"><a href="/contact#shops">Forgot password?</a><span>We reset it for you.</span></p>
+      </form>
+      <div class="login-wait" role="status" data-login-wait hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <p class="h-wait">Opening your kitchen…</p>
+      </div>
+    </div>
+    <p class="login-foot">Admins use the separate admin panel. <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>
+  </section>
+</div>
+{% endblock %}
+

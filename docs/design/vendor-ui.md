@@ -4,7 +4,7 @@
 
 A kitchen ticket rail, not a SaaS dashboard. Each order is a ticket: the order number and the pickup
 time are set big, in tabular figures, so a cook can read them from arm's length; everything else is quiet.
-The Tap N Tray brand from the website (cream, ink, tomato, mustard, mint; the sticker logo) kept calm:
+The Tap N Tray brand from the website (cream and ink with the v5 orange and amber accents; the gradient tray logo) kept calm:
 it is a tool, so no stickers beyond the logo and a small one on empty screens.
 
 The vendor dashboard and the admin panel share `static/dashboard/tokens.css` and `static/dashboard/brand.css`.
@@ -41,8 +41,8 @@ carries a thick stripe in its state's colour, so the kitchen can tell New, Prepa
 
 ## Type
 
-Rubik (the website's body face, self-hosted from `/site/fonts/`) for everything; Shrikhand only in the
-wordmark. `font-variant-numeric: tabular-nums` on every price, time, count and order number.
+Manrope (the website's face, self-hosted from `/site/fonts/`) for everything, the wordmark included
+(800). `font-variant-numeric: tabular-nums` on every price, time, count and order number.
 
 | Token | Size / line | Weight | Use |
 |---|---|---|---|

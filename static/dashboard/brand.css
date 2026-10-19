@@ -1,6 +1,6 @@
 /* Tap N Tray brand on the vendor dashboard and the admin panel. Loaded after app.css (and
-   admin.css): the website's logo, type and colours, kept calm. It is a tool: no stickers except
-   the logo and a small one on empty screens. Every colour comes from tokens.css. */
+   admin.css): the website's logo, type and colours, kept calm. It is a tool: the logo, and a small one
+   on empty screens. Every colour comes from tokens.css. */
 
 body { font-feature-settings: "tnum" 0; }
 .num, .ticket-no, .req-no, .ticket-time, .ticket-total, .tbl { font-variant-numeric: tabular-nums; }
@@ -8,17 +8,17 @@ body { font-feature-settings: "tnum" 0; }
 
 /* ── Logo ── */
 .brand-mark { width: 36px; height: 36px; flex: none; }
-.brand-word { font: 400 22px/1 var(--display); letter-spacing: .005em; display: inline-block; transform: rotate(-2deg); }
+.brand-word { font: 800 20px/1 var(--font); letter-spacing: -0.02em; display: inline-block; }
 .login-mark { gap: var(--s3); margin-bottom: var(--s6); }
 .login-mark .brand-mark { width: 48px; height: 48px; }
-.login-mark .brand-word { font-size: 28px; }
+.login-mark .brand-word { font-size: 26px; }
 .login-mark small { display: block; margin-top: 6px; font: var(--t-small); color: var(--text-2); transform: none; }
 .side-brand { gap: var(--s3); padding: var(--s1) var(--s2); }
-.side-brand .brand-word { font-size: 20px; }
+.side-brand .brand-word { font-size: 19px; }
 .nav-logo { display: none; }
 @media (min-width: 1024px) {
   .nav-logo { display: flex; align-items: center; gap: var(--s3); padding: var(--s1) var(--s3) 0; }
-  .nav-logo .brand-word { font-size: 20px; }
+  .nav-logo .brand-word { font-size: 19px; }
 }
 
 /* ── Login: one calm card ── */
@@ -79,7 +79,7 @@ body { font-feature-settings: "tnum" 0; }
 .col { border-radius: var(--r-lg); }
 .col-head .status { font-weight: 700; font-size: 14px; }
 
-/* A new order lands with a short bounce and a mustard glow (sound stays as it was) */
+/* A new order lands with a short bounce and an amber glow (sound stays as it was) */
 @media (prefers-reduced-motion: no-preference) {
   .ticket[data-entering] { animation: arrive .7s cubic-bezier(.34, 1.56, .64, 1); }
 }
@@ -104,7 +104,7 @@ body { font-feature-settings: "tnum" 0; }
 .empty { border-radius: var(--r-lg); padding: var(--s5); }
 .empty::before {
   content: ""; width: 44px; height: 44px; background: center / contain no-repeat
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='23' fill='%23FFFDF7' stroke='%231A1410' stroke-width='2'/%3E%3Ccircle cx='24' cy='24' r='18.5' fill='%23F2452B' stroke='%231A1410' stroke-width='2'/%3E%3Cpath d='M10.5 31.5h27l-2.4 4.5H12.9z' fill='%23F7B32B' stroke='%231A1410' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M18 13.5h12l-1.7 17h-8.6z' fill='%23FFFDF7' stroke='%231A1410' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M18.9 19.5h10.2l-1.1 10h-8z' fill='%23C46F2C'/%3E%3C/svg%3E");
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23FFB020'/%3E%3Cstop offset='1' stop-color='%23FF5A1F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='36' height='36' rx='10' fill='url(%23g)'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' transform='translate(8 8) scale(.8333)'%3E%3Cpath d='M3 15h18'/%3E%3Cpath d='M5 15a7 7 0 0 1 14 0'/%3E%3Cpath d='M12 6v2'/%3E%3Cpath d='M4 19h16'/%3E%3C/g%3E%3C/svg%3E");
 }
 .col .empty::before, .empty.no-art::before { display: none; }
 .banner { border-radius: var(--r); }

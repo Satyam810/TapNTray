@@ -1,17 +1,15 @@
 """
 What the public pages say that comes from settings: business details (empty -> "[to be added]"),
-the WhatsApp link and QR code, and the numbers in the refund policy, so the policy can't drift
-from what the app really does.
+the WhatsApp link and number, the numbers in the refund policy and the example order's amounts
+(the real checkout maths), so the pages can't drift from what the app really does.
 """
 from dataclasses import dataclass
-from functools import lru_cache
+from decimal import Decimal
 from urllib.parse import quote
 
-import qrcode
-import qrcode.image.svg
-
-from app.bot.messages import refund_days
+from app.bot.messages import format_inr, refund_days
 from app.core.config import settings
+from app.services.payment import calculate_checkout_amount
 
 MISSING = "[to be added]"
 BUSINESS_FIELDS = {
@@ -32,17 +30,50 @@ def missing_details() -> list[str]:
     return [label for name, label in BUSINESS_FIELDS.items() if not (getattr(settings, name) or "").strip()]
 
 
-def whatsapp_link() -> str | None:
-    digits = "".join(ch for ch in settings.WHATSAPP_PUBLIC_NUMBER if ch.isdigit())
-    return f"https://wa.me/{digits}?text={quote('hi')}" if digits else None
+def _digits() -> str:
+    return "".join(ch for ch in settings.WHATSAPP_PUBLIC_NUMBER if ch.isdigit())
 
 
-@lru_cache(maxsize=4)
-def qr_svg(url: str) -> str:
-    """The QR code as inline SVG markup (no image request, works with the strict CSP)."""
-    img = qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=10, border=1)
-    svg = img.to_string(encoding="unicode")
-    return svg.replace("<svg ", '<svg class="qr" role="img" aria-label="QR code that opens the WhatsApp chat" ', 1)
+def whatsapp_link(text: str = "hi") -> str | None:
+    digits = _digits()
+    return f"https://wa.me/{digits}?text={quote(text)}" if digits else None
+
+
+def whatsapp_number() -> str | None:
+    """The bot's number as people write it: "+91 62848 93478" (other countries: "+<digits>")."""
+    digits = _digits()
+    if not digits:
+        return None
+    if len(digits) == 12 and digits.startswith("91"):
+        return f"+91 {digits[2:7]} {digits[7:]}"
+    return f"+{digits}"
+
+
+@dataclass(frozen=True)
+class ExampleOrder:
+    """2 × Masala Dosa at ₹60: what the student pays and what the shop gets, by the real fee maths."""
+    items: str = "2 × Masala Dosa"
+    food: Decimal = Decimal("120")
+
+    @property
+    def total(self) -> Decimal:
+        return calculate_checkout_amount(self.food)
+
+    @property
+    def fee(self) -> Decimal:
+        return self.total - self.food
+
+    @property
+    def food_inr(self) -> str:
+        return format_inr(self.food)
+
+    @property
+    def total_inr(self) -> str:
+        return format_inr(self.total)
+
+    @property
+    def fee_inr(self) -> str:
+        return format_inr(self.fee)
 
 
 @dataclass(frozen=True)
@@ -67,6 +98,8 @@ def page_context(**extra) -> dict:
     return {
         "site_url": settings.SITE_URL.rstrip("/"),
         "whatsapp_link": whatsapp_link(),
+        "whatsapp_number": whatsapp_number(),
+        "example": ExampleOrder(),
         "legal_draft": settings.LEGAL_DRAFT,
         "last_updated": settings.LEGAL_LAST_UPDATED,
         "entity": detail("LEGAL_ENTITY_NAME"),

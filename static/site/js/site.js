@@ -1,217 +1,180 @@
-// The public website's behaviour, no libraries. Every page is complete without this file; with
-// prefers-reduced-motion it only wires up taps, search and cards, nothing moves.
+// Tap N Tray website v5: the few things CSS can't do. No motion here (that is CSS keyframes).
+// - the mobile menu closes with Escape
+// - /shops: search, area and "Open now only" filters over the cards the server rendered
+// - /for-shops: the lead form posts with fetch and shows the thank-you state in place
+// - /shop-login: posts to the existing staff login and opens the dashboard
 (function () {
   "use strict";
-  var root = document.documentElement;
-  var motion = root.classList.contains("motion");
-  var finePointer = window.matchMedia("(pointer: fine) and (hover: hover)").matches;
-  var narrow = window.matchMedia("(max-width: 699px)");
-  var NS = "http://www.w3.org/2000/svg";
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
-  function onEscape(fn) { document.addEventListener("keydown", function (e) { if (e.key === "Escape") fn(); }); }
-
-  /* ── Hero stickers: tap to see the dish; on desktop they drift away from the cursor ── */
-  var stickers = Array.prototype.slice.call(document.querySelectorAll(".sticker"));
-  function closeStickers(except) {
-    stickers.forEach(function (s) {
-      if (s === except) return;
-      s.classList.remove("open");
-      s.querySelector("button").setAttribute("aria-expanded", "false");
+  // ── Menu ──
+  var menu = $(".menu");
+  if (menu) {
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && menu.open) { menu.open = false; $("summary", menu).focus(); }
     });
   }
-  stickers.forEach(function (s) {
-    var btn = s.querySelector("button");
-    btn.addEventListener("click", function () {
-      var open = !s.classList.contains("open");
-      closeStickers(s);
-      s.classList.toggle("open", open);
-      btn.setAttribute("aria-expanded", String(open));
-    });
-  });
-  document.addEventListener("click", function (e) { if (!e.target.closest(".sticker")) closeStickers(null); });
-  onEscape(function () { closeStickers(null); });
-  var pile = document.querySelector(".hero-stickers");
-  if (pile && motion && finePointer) {
-    var raf = 0;
-    window.addEventListener("pointermove", function (e) {
-      if (raf) return;
-      raf = requestAnimationFrame(function () {
-        raf = 0;
-        pile.style.setProperty("--mx", ((e.clientX / window.innerWidth - 0.5) * -2).toFixed(3));
-        pile.style.setProperty("--my", ((e.clientY / window.innerHeight - 0.5) * -2).toFixed(3));
+
+  // ── Shop filters ──
+  var filters = $("[data-filters]");
+  if (filters) {
+    var cards = $$("[data-shop]");
+    var q = $("[data-q]", filters);
+    var areaBtns = $$("[data-area]", filters);
+    var openBtn = $("[data-open-only]", filters);
+    var count = $("[data-count]");
+    var none = $("[data-none]");
+    var state = { q: "", area: "", openOnly: false };
+    var apply = function () {
+      var words = state.q.trim().toLowerCase();
+      var shown = 0;
+      cards.forEach(function (li) {
+        var ok = (!state.area || li.getAttribute("data-area") === state.area) &&
+          (!state.openOnly || li.getAttribute("data-open") === "1") &&
+          (!words || li.getAttribute("data-text").indexOf(words) !== -1);
+        li.hidden = !ok;
+        if (ok) shown += 1;
       });
-    }, { passive: true });
-  }
-
-  /* ── How it works: the chat types itself in the first time it comes into view ── */
-  var chat = document.querySelector(".chat");
-  if (chat && motion) {
-    var msgs = Array.prototype.slice.call(chat.querySelectorAll(".msg"));
-    var typing = chat.querySelector(".typing");
-    var steps = Array.prototype.slice.call(document.querySelectorAll(".step"));
-    chat.classList.add("play");
-    var play = function () {
-      var i = 0;
-      var next = function () {
-        if (i >= msgs.length) { typing.classList.remove("on"); return; }
-        var m = msgs[i];
-        var bot = m.classList.contains("msg-bot");
-        typing.classList.toggle("on", bot);
-        chat.appendChild(typing);                       // the dots always sit under the last message
-        setTimeout(function () {
-          typing.classList.remove("on");
-          m.classList.add("on");
-          steps.forEach(function (s) { s.classList.toggle("is-on", s.dataset.step === m.dataset.step); });
-          i++;
-          setTimeout(next, bot ? 650 : 350);
-        }, bot ? 700 : 450);
-      };
-      next();
+      count.textContent = shown + (shown === 1 ? " shop" : " shops");
+      none.hidden = shown !== 0;
     };
-    var seen = new IntersectionObserver(function (entries) {
-      if (!entries[0].isIntersecting) return;
-      seen.disconnect();
-      play();
-    }, { threshold: 0.35 });
-    seen.observe(chat);
-  }
-
-  /* ── What's cooking: hover (desktop) or tap (phones) a dish to see price, shop and a sticker ── */
-  var card = document.querySelector(".dish-card");
-  if (card) {
-    var icons = card.querySelectorAll(".ico");
-    var current = null;
-    var open = function (btn) {
-      if (current && current !== btn) close();
-      current = btn;
-      btn.classList.add("on");
-      btn.closest(".row").classList.add("paused");
-      card.querySelector(".dish-name").textContent = btn.dataset.name;
-      card.querySelector(".dish-price").textContent = btn.dataset.price;
-      card.querySelector(".dish-shop").textContent = btn.dataset.shop + " · " + btn.dataset.area;
-      icons.forEach(function (ic) { ic.classList.toggle("on", ic.classList.contains("ico-" + btn.dataset.kind)); });
-      card.hidden = false;
-      if (!narrow.matches) {
-        var r = btn.getBoundingClientRect();
-        var host = card.offsetParent.getBoundingClientRect();
-        var left = Math.min(Math.max(12, r.left), window.innerWidth - card.offsetWidth - 12);
-        card.style.left = left - host.left + "px";
-        card.style.top = r.bottom - host.top + 10 + "px";
-      }
-    };
-    var close = function () {
-      if (!current) return;
-      current.classList.remove("on");
-      current.closest(".row").classList.remove("paused");
-      current = null;
-      card.hidden = true;
-    };
-    document.querySelectorAll(".dish").forEach(function (btn) {
-      btn.addEventListener("mouseenter", function () { if (!narrow.matches) open(btn); });
-      btn.addEventListener("mouseleave", function () { if (!narrow.matches) close(); });
-      // keyboard on wide screens; on phones a tap toggles the card (focus would fire on the same tap)
-      btn.addEventListener("focus", function () { if (!narrow.matches) open(btn); });
-      btn.addEventListener("blur", function () { if (!narrow.matches) close(); });
-      btn.addEventListener("click", function () { if (current === btn && narrow.matches) close(); else open(btn); });
-    });
-    document.addEventListener("click", function (e) { if (!e.target.closest(".dish, .dish-card")) close(); });
-    onEscape(close);
-  }
-
-  /* ── Find your counter: pins open on tap; order tokens run the roads and pins pop "Ready!" ── */
-  var map = document.querySelector(".map-inner");
-  if (map) {
-    var pins = Array.prototype.slice.call(map.querySelectorAll(".pin"));
-    var closePins = function (except) {
-      pins.forEach(function (p) {
-        if (p === except) return;
-        p.classList.remove("open");
-        p.querySelector(".pin-btn").setAttribute("aria-expanded", "false");
-        p.querySelector(".pin-pop").hidden = true;
-      });
-    };
-    pins.forEach(function (p) {
-      var btn = p.querySelector(".pin-btn");
+    q.addEventListener("input", function () { state.q = q.value; apply(); });
+    areaBtns.forEach(function (btn) {
       btn.addEventListener("click", function () {
-        var open = !p.classList.contains("open");
-        closePins(p);
-        p.classList.toggle("open", open);
-        btn.setAttribute("aria-expanded", String(open));
-        p.querySelector(".pin-pop").hidden = !open;
+        state.area = btn.getAttribute("data-area");
+        areaBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
+        apply();
       });
     });
-    document.addEventListener("click", function (e) { if (!e.target.closest(".pin")) closePins(null); });
-    onEscape(function () { closePins(null); });
-
-    // phones see part of the map: start it on the middle of campus
-    var scroller = document.querySelector(".map-scroll");
-    if (scroller.scrollWidth > scroller.clientWidth) scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) * 0.55;
-
-    if (motion) {
-      var routes = Array.prototype.slice.call(map.querySelectorAll(".m-routes path"));
-      var layer = map.querySelector(".m-tokens");
-      var lengths = routes.map(function (r) { return r.getTotalLength(); });
-      var byPlace = {};
-      pins.forEach(function (p) { byPlace[p.dataset.place] = p; });
-      var live = [];
-      var onScreen = false;
-      new IntersectionObserver(function (e) { onScreen = e[0].isIntersecting; }).observe(map);
-      var spawn = function (i) {
-        var dot = document.createElementNS(NS, "circle");
-        dot.setAttribute("r", "11");
-        layer.appendChild(dot);
-        live.push({ dot: dot, route: i, start: performance.now(), dur: lengths[i] * 5 + 900 });
-      };
-      var arrive = function (i) {
-        var pin = byPlace[routes[i].dataset.to];
-        if (!pin) return;
-        pin.classList.add("ready");
-        clearTimeout(pin.t);
-        pin.t = setTimeout(function () { pin.classList.remove("ready"); }, 1800);
-      };
-      routes.forEach(function (r, i) {
-        var next = function () { if (onScreen && !document.hidden) spawn(i); setTimeout(next, 3200 + Math.random() * 3600); };
-        setTimeout(next, 400 + i * 700);
-      });
-      var frame = function (now) {
-        for (var k = live.length - 1; k >= 0; k--) {
-          var t = live[k];
-          var p = Math.min(1, (now - t.start) / t.dur);
-          var e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-          var pt = routes[t.route].getPointAtLength(lengths[t.route] * e);
-          t.dot.setAttribute("cx", pt.x.toFixed(1));
-          t.dot.setAttribute("cy", pt.y.toFixed(1));
-          if (p >= 1) { arrive(t.route); t.dot.remove(); live.splice(k, 1); }
-        }
-        requestAnimationFrame(frame);
-      };
-      requestAnimationFrame(frame);
-    }
+    openBtn.addEventListener("click", function () {
+      state.openOnly = !state.openOnly;
+      openBtn.setAttribute("aria-pressed", String(state.openOnly));
+      apply();
+    });
+    filters.classList.add("is-ready");
   }
 
-  /* ── /shops: filter by shop or area as you type ── */
-  var tools = document.querySelector(".shop-tools");
-  if (tools) {
-    tools.hidden = false;
-    var input = tools.querySelector("input");
-    var countEl = tools.querySelector(".search-count");
-    var areas = Array.prototype.slice.call(document.querySelectorAll(".shop-list .area"));
-    var none = document.querySelector(".search-empty");
-    input.addEventListener("input", function () {
-      var q = input.value.trim().toLowerCase();
-      var total = 0;
-      areas.forEach(function (area) {
-        var n = 0;
-        area.querySelectorAll("li").forEach(function (li) {
-          var hit = !q || li.dataset.search.indexOf(q) !== -1;
-          li.hidden = !hit;
-          if (hit) n++;
-        });
-        area.hidden = n === 0;
-        total += n;
+  // ── Lead form ──
+  var lead = $("[data-lead]");
+  if (lead && window.fetch) {
+    var sent = $("[data-sent]");
+    var formError = $("[data-form-error]", lead);
+    var submit = $("[data-submit]", lead);
+    var PHONE = /^(?:\+?91)?[6-9]\d{9}$/;
+    var LABELS = { name: "your name", shop_name: "the shop's name", area: "where the shop is" };
+    var showErrors = function (errors) {
+      ["name", "shop_name", "phone", "area"].forEach(function (key) {
+        var input = lead.elements[key];
+        var msg = errors[key] || "";
+        $('[data-error="' + key + '"]', lead).textContent = msg;
+        if (msg) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
       });
-      none.hidden = total !== 0;
-      countEl.textContent = q ? total + (total === 1 ? " shop" : " shops") : "";
+      formError.textContent = errors.form || "";
+      formError.hidden = !errors.form;
+      var first = ["name", "shop_name", "phone", "area"].filter(function (k) { return errors[k]; })[0];
+      if (first) lead.elements[first].focus();
+    };
+    var check = function () {
+      var errors = {};
+      Object.keys(LABELS).forEach(function (k) { if (!lead.elements[k].value.trim()) errors[k] = "Enter " + LABELS[k] + "."; });
+      if (!PHONE.test(lead.elements.phone.value.replace(/[\s-]/g, ""))) errors.phone = "Enter a 10-digit Indian mobile number.";
+      return errors;
+    };
+    lead.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var errors = check();
+      if (Object.keys(errors).length) { showErrors(errors); return; }
+      showErrors({});
+      submit.disabled = true;
+      var name = lead.elements.name.value.trim();
+      var shop = lead.elements.shop_name.value.trim();
+      var phone = lead.elements.phone.value.trim();
+      fetch(lead.action, {
+        method: "POST",
+        headers: { "Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams(new FormData(lead)).toString(),
+        credentials: "same-origin"
+      }).then(function (resp) {
+        return resp.json().then(function (data) { return { status: resp.status, data: data }; });
+      }).then(function (res) {
+        if (res.data && res.data.ok) {
+          $("[data-sent-title]", sent).textContent = "Thanks, " + (name.split(/\s+/)[0] || "there") + "!";
+          $("[data-sent-text]", sent).textContent = "We'll call " + phone + " within a day to set up " + shop + ".";
+          lead.reset();
+          lead.hidden = true;
+          sent.hidden = false;
+          $("[data-sent-title]", sent).focus();
+        } else {
+          showErrors((res.data && res.data.errors) || { form: "Something went wrong. Try again." });
+        }
+      }).catch(function () {
+        showErrors({ form: "Couldn't send. Check your connection and try again." });
+      }).then(function () { submit.disabled = false; });
+    });
+    var again = $("[data-again]");
+    if (again) again.addEventListener("click", function (e) {
+      e.preventDefault();
+      sent.hidden = true;
+      lead.hidden = false;
+      lead.elements.name.focus();
+    });
+  }
+
+  // ── Shop login ──
+  var login = $("[data-login]");
+  if (login) {
+    var TOKEN_KEY = "tapntray_token";     // where the dashboard reads it (static/dashboard/api.js)
+    var DASHBOARD = "/dashboard.html";
+    var err = $("[data-login-error]", login);
+    var wait = $("[data-login-wait]");
+    var btn = $("[data-login-submit]", login);
+    var pass = login.elements.password;
+    var show = $("[data-show]", login);
+    var fail = function (msg, field) {
+      err.textContent = msg;
+      err.hidden = false;
+      login.hidden = false;
+      wait.hidden = true;
+      btn.disabled = false;
+      (field || login.elements.username).focus();
+    };
+    show.addEventListener("click", function () {
+      var visible = pass.type === "password";
+      pass.type = visible ? "text" : "password";
+      show.textContent = visible ? "Hide" : "Show";
+      show.setAttribute("aria-pressed", String(visible));
+    });
+    login.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var user = login.elements.username.value.trim();
+      if (!user || !pass.value) {
+        fail("Enter your username and password.", user ? pass : null);
+        return;
+      }
+      err.hidden = true;
+      btn.disabled = true;
+      fetch("/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ username: user, password: pass.value }),
+        credentials: "same-origin"
+      }).then(function (resp) {
+        if (resp.ok) return resp.json();
+        if (resp.status === 401) throw new Error("That username and password don't match.");
+        if (resp.status === 429) throw new Error("Too many tries. Wait 15 minutes and try again.");
+        throw new Error("Couldn't log in right now. Try again in a minute.");
+      }).then(function (data) {
+        try { localStorage.setItem(TOKEN_KEY, data.access_token); } catch (x) {
+          throw new Error("This browser blocks saving the login. Turn off private mode and try again.");
+        }
+        login.hidden = true;
+        wait.hidden = false;
+        window.location.assign(DASHBOARD);
+      }).catch(function (x) {
+        pass.value = "";
+        fail(x && x.message && x.name === "Error" ? x.message : "Couldn't reach Tap N Tray. Check your connection.", pass);
+      });
     });
   }
 })();
