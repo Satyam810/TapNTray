@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block description %}How Tap N Tray works: order ahead on WhatsApp, choose when you'll collect, and the canteen cooks for that exact time.{% endblock %}
+{% block main %}
+<section class="hero hero-how">
+  <div class="rib rib-how" aria-hidden="true"></div>
+  <div class="wrap hero-grid hero-grid-how">
+    <div class="hero-copy">
+      <p class="eyebrow">How it works</p>
+      <h1 class="h-hero h-hero-how">You pick the time.<br> We hit it.</h1>
+      <p class="lede">Tap N Tray isn't delivery. You order ahead on WhatsApp, choose when you'll collect, and the canteen cooks for that exact time. You walk up, show your QR, and go.</p>
+      <div class="actions">
+        {{ ui.wa("Try it on WhatsApp", "btn btn-ink") }}
+        <a class="btn btn-light" href="/shops">See shops</a>
+      </div>
+    </div>
+    <div class="how-art" aria-hidden="true">
+      <span class="glow breathe"></span>
+      <div class="dial dial-how">
+        <svg viewBox="0 0 560 560" focusable="false">
+          <defs><linearGradient id="wclk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB020"/><stop offset="1" stop-color="#FF4D2E"/></linearGradient></defs>
+          <circle class="dial-face dial-face-white" cx="280" cy="280" r="250"/>
+          <circle class="dial-track" cx="280" cy="280" r="230"/>
+          <circle class="dial-arc arc-how" cx="280" cy="280" r="230" stroke="url(#wclk)" transform="rotate(-110 280 280)"/>
+          {{ ui.ticks(280, 220, 18, 12) }}
+          <circle cx="280" cy="280" r="10" class="dial-hub"/>
+        </svg>
+        <span class="dial-hand"></span>
+        <span class="dial-read"><span class="dial-label"><span class="t-cook">Cooking for</span><span class="t-ready">Ready at</span></span><b>1:05 PM</b></span>
+      </div>
+      <ol class="float-chips">
+        <li class="fchip fc1 c1"><small>12:48 PM</small>Ordered on WhatsApp</li>
+        <li class="fchip fc2 c2"><small class="warm">12:55 PM</small>Kitchen starts</li>
+        <li class="fchip fchip-ink fc3 c3"><span class="ok ok-lime">{{ ui.check() }}</span><span><small>1:05 PM</small>Ready. Walk up.</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="sec wrap live" aria-labelledby="live-h">
+  <div class="sec-head live-head">
+    <div>
+      <p class="eyebrow">One order, live</p>
+      <h2 class="h2" id="live-h">Watch 19 minutes of lunch<br> happen in 14 seconds.</h2>
+    </div>
+  </div>
+  <div class="campus-clock" aria-hidden="true">
+    <span class="cc-label">Campus time</span>
+    <span class="cc-t k1">12:46</span>
+    <span class="cc-t k2">12:48</span>
+    <span class="cc-t k3">12:55</span>
+    <span class="cc-t k4">1:03</span>
+    <span class="cc-t k5">1:05</span>
+  </div>
+  <div class="tl">
+    <p class="tl-lane tl-lane-you" aria-hidden="true">You</p>
+    <p class="tl-lane tl-lane-kitchen" aria-hidden="true">Kitchen</p>
+    <div class="tl-track" aria-hidden="true">
+      <span class="tl-bar"></span>
+      <span class="tl-fill"></span>
+      <span class="tl-head"><span class="tl-line"><span class="tl-knob"></span></span></span>
+      <span class="tl-tick tk1">12:46</span>
+      <span class="tl-tick tk2">12:55</span>
+      <span class="tl-tick tk3">1:03</span>
+      <span class="tl-tick tk4">1:05</span>
+    </div>
+    <ol class="tl-events">
+      <li class="ev ev-you ev-chat e1"><span class="bub me">hi</span><b><span class="sr-only">12:46, you: </span>Sent hi from class</b></li>
+      <li class="ev ev-you e2"><b><span class="sr-only">12:48, you: </span>Picked 1:05 · Paid {{ example.total_inr }}</b><span class="ev-tags"><span class="tg tg-ink">1:05 PM</span><span class="tg tg-green">UPI paid</span></span></li>
+      <li class="ev ev-kitchen ev-new e4"><small><span class="sr-only">12:48, kitchen: </span>New · paid</small><b>{{ example.items }} · 1:05</b></li>
+      <li class="ev ev-kitchen ev-cook e5"><small><span class="sr-only">12:55, kitchen: </span>Cooking</small><b>Started 10 min before slot</b></li>
+      <li class="ev ev-you ev-ping e3"><span class="ok ok-lime">{{ ui.check() }}</span><span><b><span class="sr-only">1:03, you: </span>Ping: your dosa is ready</b><small>Leave class, walk over</small></span></li>
+      <li class="ev ev-kitchen ev-done e6"><small><span class="sr-only">1:05, kitchen: </span>Ready <span aria-hidden="true">→</span><span class="sr-only">then</span> picked up</small><b>QR scanned at 1:05. Hot, no queue.</b></li>
+    </ol>
+  </div>
+  <p class="note">Example times. Shops set their own preparation time.</p>
+</section>
+
+<section class="sec wrap" aria-labelledby="vs-h">
+  <div class="panel">
+    <p class="eyebrow">Not a delivery app</p>
+    <h2 class="h2 h2-sm" id="vs-h">Why pickup beats delivery on campus</h2>
+    <div class="vs-wrap">
+      <table class="vs">
+        <thead><tr><td></td><th scope="col">Delivery apps</th><th scope="col" class="vs-us">Tap N Tray</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Where food comes from</th><td>Outside restaurants</td><td class="vs-us">Your own campus canteens</td></tr>
+          <tr><th scope="row">When it's ready</th><td>Whenever the rider arrives</td><td class="vs-us">The exact time you pick</td></tr>
+          <tr><th scope="row">Extra cost</th><td>Delivery + platform fees</td><td class="vs-us">Only a small fee, shown upfront</td></tr>
+          <tr><th scope="row">App to install</th><td>Yes</td><td class="vs-us">No, it's WhatsApp</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="sec wrap faq" aria-labelledby="faq-h">
+  <div class="faq-head">
+    <p class="eyebrow">Questions</p>
+    <h2 class="h2 h2-sm" id="faq-h">Good to know</h2>
+  </div>
+  <div class="faq-list">
+    <details class="qa" open>
+      <summary>Is this a delivery service?<span class="qa-sign" aria-hidden="true"></span></summary>
+      <p>No. You pre-order and collect it yourself from the canteen counter. That is why there is no delivery fee and no waiting for a rider.</p>
+    </details>
+    <details class="qa">
+      <summary>What if I am late for my slot?<span class="qa-sign" aria-hidden="true"></span></summary>
+      <p>Collect it within {{ rules.grace_minutes }} minutes after your pickup slot ends. After that it is marked as not collected and isn't refunded, because it was cooked for you.</p>
+    </details>
+    <details class="qa">
+      <summary>How much extra do I pay?<span class="qa-sign" aria-hidden="true"></span></summary>
+      <p>Menu prices stay the same. A small payment fee is shown before you pay, so there are no surprises. On a {{ example.food_inr }} order it is {{ example.fee_inr }}.</p>
+    </details>
+    <details class="qa">
+      <summary>Can I cancel an order?<span class="qa-sign" aria-hidden="true"></span></summary>
+      <p>Yes, in WhatsApp, until the kitchen starts cooking (your slot time minus the shop's preparation time). You get a full refund to the same UPI, card or bank, usually in {{ rules.refund_days }} working days. <a href="/refunds">Refund policy</a></p>
+    </details>
+    <details class="qa">
+      <summary>Do I need to install an app?<span class="qa-sign" aria-hidden="true"></span></summary>
+      <p>No. Everything happens inside WhatsApp: browsing, paying, and the ready message.</p>
+    </details>
+  </div>
+</section>
+
+<section class="band band-how" aria-labelledby="band-h">
+  <div class="rib rib-band" aria-hidden="true"></div>
+  <div class="wrap band-row">
+    <h2 class="h2" id="band-h">Your next slot is open.<br> Say hi.</h2>
+    {{ ui.wa("Order on WhatsApp", "btn btn-ink") }}
+  </div>
+</section>
+{% endblock %}

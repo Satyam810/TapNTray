@@ -1,48 +1,53 @@
 {% extends "base.html" %}
-{% block description %}Every food shop on Tap N Tray at LPU, by area, with who is open right now.{% endblock %}
-{% block head %}
-  <script src="/site/js/boot.js?v=4" defer></script>
-{% endblock %}
+{% block description %}Every Tap N Tray counter on the LPU campus: who's open now, the next pickup slot and how full it is.{% endblock %}
 {% block main %}
-<section class="page-head">
-  <div class="wrap">
-    <p class="pill">{% if live.open %}<span class="pill-dot" aria-hidden="true"></span>{{ live.open }} of {{ live.total }} open now{% else %}None of {{ live.total }} open right now{% endif %}</p>
-    <h1 class="page-title">Every counter on campus</h1>
-    <p class="sub">Open means you can order for a pickup time today. Closed shops show when they open next. Updated every 5 minutes.</p>
+<section class="hero hero-shops">
+  <div class="rib rib-shops" aria-hidden="true"></div>
+  <div class="wrap hero-shops-copy">
+    <p class="eyebrow eyebrow-live"><span class="dot" aria-hidden="true"></span>{% if live is none %}Shop list{% else %}{{ live.open }} open right now{% endif %}</p>
+    <h1 class="h-hero h-hero-shops">Every counter on campus.</h1>
+    <p class="body-lg">Find a shop, check its next pickup slot, then order it on WhatsApp.</p>
   </div>
 </section>
 
-<section class="shop-list" aria-label="Shops by area">
-  <div class="wrap">
-    {% if areas %}
-    <div class="shop-tools" hidden>
-      <label class="search">
-        <span class="sr-only">Search shops or areas</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-        <input type="search" placeholder="Search a shop or area" autocomplete="off">
-      </label>
-      <p class="search-count" aria-live="polite"></p>
-    </div>
-    <nav class="area-nav" aria-label="Areas">
-      {% for area in areas %}<a class="area-tag" href="#{{ area.name | trim | lower | replace(' ', '-') }}">{{ area.name }}</a>{% endfor %}
-    </nav>
-    {% for area in areas %}
-    <section class="area" id="{{ area.name | trim | lower | replace(' ', '-') }}" aria-labelledby="area-{{ loop.index }}">
-      <h2 id="area-{{ loop.index }}" class="area-name">{{ area.name }} <span class="area-count">{{ area.shops | selectattr('open') | list | length }} of {{ area.shops | length }} open</span></h2>
-      <ul>
-        {% for shop in area.shops %}
-        <li data-search="{{ (shop.name ~ ' ' ~ area.name) | lower }}"><span class="shop-name">{{ shop.name | replace('_', ' ') }}</span><span class="state {{ 'is-open' if shop.open else 'is-closed' }}">{{ 'Open' if shop.open else (shop.opens or 'Closed') }}</span></li>
-        {% endfor %}
-      </ul>
-    </section>
-    {% endfor %}
-    <p class="empty search-empty" hidden>No shop or area matches that. Try another word.</p>
+{% if areas %}
+<section class="wrap filters" aria-label="Filter shops" data-filters>
+  <label class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <span class="sr-only">Search shops or dishes</span>
+    <input type="search" name="q" placeholder="Search a shop or dish, e.g. momos" autocomplete="off" data-q>
+  </label>
+  <div class="pills" role="group" aria-label="Area">
+    <button type="button" class="fpill" aria-pressed="true" data-area="">All</button>
+    {% for area in areas %}<button type="button" class="fpill" aria-pressed="false" data-area="{{ area.name }}">{{ area.name }}</button>{% endfor %}
+  </div>
+  <button type="button" class="fpill" aria-pressed="false" data-open-only>Open now only</button>
+</section>
+
+<section class="wrap shop-list" aria-label="Shops">
+  <p class="count" aria-live="polite" data-count>{{ live.total }} {{ "shop" if live.total == 1 else "shops" }}</p>
+  <ul class="shop-grid">
+    {% for area in areas %}{% for shop in area.shops %}
+    <li data-shop data-area="{{ area.name }}" data-open="{{ '1' if shop.open else '0' }}" data-text="{{ (shop.name ~ ' ' ~ shop.dishes | join(' ') ~ ' ' ~ area.name) | lower }}">{{ ui.shop_card(shop, level=2) }}</li>
+    {% endfor %}{% endfor %}
+  </ul>
+  <div class="empty" data-none hidden>
+    <p class="empty-title">No shops match that</p>
+    <p>Try another dish or area, or turn off “Open now only”.</p>
+  </div>
+</section>
+{% else %}
+<section class="wrap shop-list">
+  <div class="empty">
+    {% if areas is none %}
+    <p class="empty-title">The shop list isn't loading right now</p>
+    <p>Try again in a minute{% if whatsapp_link %}, or <a href="{{ whatsapp_link }}" rel="noopener">say hi on WhatsApp</a> to see who's open{% endif %}.</p>
     {% else %}
-    <p class="empty">No shops are listed yet. The first ones are being set up.</p>
+    <p class="empty-title">No shops listed yet</p>
+    <p>Shops show here once they're set up. <a href="/for-shops">Run a food shop?</a></p>
     {% endif %}
   </div>
 </section>
+{% endif %}
 {% endblock %}
-{% block scripts %}
-  <script src="/site/js/site.js?v=4" defer></script>
-{% endblock %}
+

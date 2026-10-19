@@ -1,103 +1,158 @@
 {% extends "base.html" %}
-{% import "_stickers.html" as st %}
-{% block description %}For canteens and food shops at LPU: orders arrive paid, each with a pickup time, on a simple dashboard.{% endblock %}
-{% block head %}
-  <script src="/site/js/boot.js?v=4" defer></script>
-{% endblock %}
+{% block description %}Put your LPU food shop on Tap N Tray: students pre-order on WhatsApp and pay first, and you see each order with the time it must be ready.{% endblock %}
+{% set fields = [
+  ("name", "Your name", "text", "name", "e.g. Ramesh Kumar"),
+  ("shop_name", "Shop name", "text", "organization", "e.g. South City Cafe"),
+  ("phone", "Mobile number", "tel", "tel", "10-digit mobile number"),
+  ("area", "Where on campus", "text", "off", "e.g. Food Square, Block 34"),
+] %}
 {% block main %}
-<section class="page-head fs-hero">
-  <div class="wrap">
-    <p class="pill">For canteens and food shops at LPU</p>
-    <h1 class="page-title">Orders arrive paid, with a pickup time.</h1>
-    <p class="sub">Students order on WhatsApp and pay before you start. You see every order on a dashboard on your phone or laptop, in the order you need to cook them.</p>
-    <a class="btn btn-tomato btn-lg" href="#join">Put my shop on Tap N Tray</a>
-    <div class="fs-art" aria-hidden="true"><span class="fs-art-1">{{ st.art('clock') }}</span><span class="fs-art-2">{{ st.art('qr') }}</span></div>
-  </div>
-</section>
-
-<section class="fs-points" aria-labelledby="fs-why">
-  <div class="wrap">
-    <h2 id="fs-why" class="sr-only">What changes at your counter</h2>
-    <div class="fs-grid">
-      <article class="fs-card">
-        <span class="fs-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg></span>
-        <h3>Paid before you cook</h3>
-        <p>An order reaches you only after the student has paid on the Razorpay link, or after you accept it when you're busy. No cash to count for these orders.</p>
-      </article>
-      <article class="fs-card">
-        <span class="fs-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
-        <h3>Pickup slots you control</h3>
-        <p>Every order comes with a pickup time. You set your opening hours, breaks, how many orders each slot takes, and what's sold out today.</p>
-      </article>
-      <article class="fs-card">
-        <span class="fs-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/><path d="m15 16 2 2 4-4"/></svg></span>
-        <h3>No rush at the counter</h3>
-        <p>Students come when their food is ready and show a QR code. Scan it to hand over the right order. They use WhatsApp, so there's nothing for them to install.</p>
-      </article>
+<section class="hero hero-for">
+  <div class="rib rib-for" aria-hidden="true"></div>
+  <div class="wrap hero-grid hero-grid-for">
+    <div class="hero-copy">
+      <p class="eyebrow">For canteens &amp; food shops at LPU</p>
+      <h1 class="h-hero h-hero-for">Cook to the clock,<br> not to the queue.</h1>
+      <p class="body-lg">Students pre-order on WhatsApp and pay first. Your screen shows each paid order with the time it must be ready, so lunch rush becomes a calm list you work through.</p>
+      <div class="actions">
+        <a class="btn btn-ink" href="#join">List my shop, free trial</a>
+        <a class="link-u" href="/shop-login">Already a partner? Log in</a>
+      </div>
     </div>
-  </div>
-</section>
-
-<section class="fs-band" aria-label="Payments and joining">
-  <div class="wrap fs-two">
-    <div>
-      <h2>How you get paid</h2>
-      <ul class="money">
-        <li><span>Students pay online (UPI, card or net banking) on a Razorpay payment link before the order reaches you.</span></li>
-        <li><span>You get your menu price for every item. The small payment fee is shown to the student and paid by them.</span></li>
-        <li><span>During your trial there's no commission. If a plan with a commission or a monthly fee follows, we agree it with you before the trial ends.</span></li>
-        <li><span>Your money is paid to your bank account through Razorpay. We set this up together when you join.</span></li>
-        <li><span>If a student cancels before you start cooking, they get a full refund from that order's payment.</span></li>
-      </ul>
-    </div>
-    <div>
-      <h2>How to join</h2>
-      <ol class="join-steps">
-        <li><span><b>Send your details below.</b> Name, shop, phone and where you are on campus.</span></li>
-        <li><span><b>We call you and set up your shop.</b> Your menu and prices, opening hours, breaks and how many orders you can take per slot.</span></li>
-        <li><span><b>You get your dashboard login.</b> Open it on your phone or laptop and start taking orders.</span></li>
+    <div class="for-art">
+      <div class="dash" role="img" aria-label="The shop dashboard: new paid orders, orders cooking and orders ready, each with its ready-by time, and today's slots filling up.">
+        <div class="dash-top">
+          <span class="dash-shop">{{ ui.mark("mark mark-sm") }}South City Cafe · Orders</span>
+          <span class="tg tg-green">Open · taking orders</span>
+        </div>
+        <div class="dash-cols">
+          <div class="dash-col">
+            <p class="dash-h dash-h-new">New · 2</p>
+            <div class="tk tk-new arr"><span class="tk-row"><b>{{ example.items }}</b><span class="tg tg-green tg-xs">Paid</span></span><small>Ready by 1:05</small><span class="tk-btn">Start</span></div>
+            <div class="tk tk-new"><b>Paneer Roll</b><small>Ready by 1:20</small></div>
+          </div>
+          <div class="dash-col">
+            <p class="dash-h dash-h-cook">Cooking · 2</p>
+            <div class="tk tk-cook"><b>Veg Thali</b><small>Ready by 12:55</small></div>
+            <div class="tk tk-cook"><b>Cold Coffee</b><small>Ready by 1:00</small></div>
+          </div>
+          <div class="dash-col">
+            <p class="dash-h dash-h-ready">Ready · 1</p>
+            <div class="tk tk-ready"><b>Idli Vada</b><small>Waiting · scan QR</small></div>
+          </div>
+        </div>
+        <div class="dash-foot">
+          <span>Today's slots</span>
+          <span class="dash-slots"><span class="s1"></span><span class="s2"></span><span class="s3"></span><span></span><span></span><span></span></span>
+          <span>1:05 full</span>
+        </div>
+      </div>
+      <ol class="callouts">
+        <li><span class="pin">1</span>Only paid orders reach you</li>
+        <li><span class="pin">2</span>Sorted by ready-by time</li>
+        <li><span class="pin">3</span>Slots close when full</li>
       </ol>
     </div>
   </div>
 </section>
 
-<section id="join" class="join" aria-labelledby="join-head">
-  <div class="wrap join-grid">
-    <div>
-      <h2 id="join-head" class="h2">Put your shop on Tap N Tray</h2>
-      <p class="sub">Leave your details and we'll call you to set up your shop.</p>
+<section class="sec wrap" aria-labelledby="rush-h">
+  <p class="eyebrow">Your lunch rush</p>
+  <h2 class="h2" id="rush-h">Same kitchen. Different 1 PM.</h2>
+  <div class="ba">
+    <div class="ba-card ba-before">
+      <h3 class="ba-h">Today, without it</h3>
+      <ul class="ba-list">
+        <li>{{ ui.cross() }}A crowd at the counter, everyone ordering at once</li>
+        <li>{{ ui.cross() }}Counting cash and change while food burns</li>
+        <li>{{ ui.cross() }}Orders shouted, some forgotten</li>
+        <li>{{ ui.cross() }}Students leave when the line is too long</li>
+      </ul>
     </div>
-    {% if sent %}
-    <div class="form-card sent" role="status">
-      <h3>Thanks, we got it.</h3>
-      <p>We'll call you on the number you gave to set up your shop.</p>
+    <div class="ba-card ba-after">
+      <h3 class="ba-h">With Tap N Tray</h3>
+      <ul class="ba-list">
+        <li>{{ ui.check() }}Orders arrive spread across pickup slots</li>
+        <li>{{ ui.check() }}Every order is already paid online</li>
+        <li>{{ ui.check() }}One screen, in the order you need to cook</li>
+        <li>{{ ui.check() }}Students come when it's ready and scan a QR</li>
+      </ul>
     </div>
-    {% else %}
-    <form class="form-card lead" method="post" action="/vendors/lead#join" novalidate>
-      {% if errors.form %}<p class="form-error" role="alert">{{ errors.form }}</p>{% endif %}
-      {% for f in [("name", "Your name", "text", "name"), ("shop_name", "Shop name", "text", "organization"), ("phone", "Mobile number", "tel", "tel"), ("area", "Where on campus", "text", "off")] %}
-      <div class="field{{ ' has-error' if errors[f[0]] }}">
-        <label for="lead-{{ f[0] }}">{{ f[1] }}</label>
-        <input id="lead-{{ f[0] }}" name="{{ f[0] }}" type="{{ f[2] }}" autocomplete="{{ f[3] }}" value="{{ form[f[0]] or '' }}" required{% if f[0] == 'phone' %} inputmode="tel" placeholder="98765 43210"{% endif %}{% if f[0] == 'area' %} placeholder="e.g. Block 34, near the library"{% endif %}{% if errors[f[0]] %} aria-invalid="true" aria-describedby="lead-{{ f[0] }}-err"{% endif %}>
-        {% if errors[f[0]] %}<p class="field-error" id="lead-{{ f[0] }}-err">{{ errors[f[0]] }}</p>{% endif %}
+  </div>
+</section>
+
+<section class="sec wrap" id="pricing" aria-labelledby="money-h">
+  <p class="eyebrow">Where the money goes</p>
+  <h2 class="h2" id="money-h">You keep your full menu price.</h2>
+  <div class="flow">
+    <div class="flow-end">
+      <p class="flow-k">Student pays</p>
+      <p class="flow-v">{{ example.total_inr }}</p>
+      <p class="flow-s">{{ example.food_inr }} food + {{ example.fee_inr }} fee, shown upfront</p>
+    </div>
+    <div class="flow-mid">
+      <span class="flow-line" aria-hidden="true"><span class="coin"></span></span>
+      <p class="flow-gw"><b>Razorpay</b><small>UPI · card · net banking</small></p>
+    </div>
+    <div class="flow-end flow-end-r">
+      <p class="flow-k flow-k-green">Your bank gets</p>
+      <p class="flow-v">{{ example.food_inr }}</p>
+      <p class="flow-s">Your full menu price</p>
+    </div>
+  </div>
+  <div class="plans">
+    <div class="plan plan-hot">
+      <p class="plan-k">Start here</p>
+      <h3 class="plan-h">Free trial</h3>
+      <p>No commission at all while you try it with real students.</p>
+    </div>
+    <div class="plan">
+      <p class="plan-k">Then, option A</p>
+      <h3 class="plan-h">Per-order</h3>
+      <p>A small commission only on orders you get. Quiet day, small bill.</p>
+    </div>
+    <div class="plan">
+      <p class="plan-k">Or, option B</p>
+      <h3 class="plan-h">Monthly plan</h3>
+      <p>One fixed amount a month, however many orders come in.</p>
+    </div>
+  </div>
+  <p class="note">Example amounts. We agree your plan with you before the trial ends.</p>
+</section>
+
+<section class="sec wrap join" id="join" aria-labelledby="join-h">
+  <div class="join-copy">
+    <h2 class="h2 h2-join" id="join-h">Live by tomorrow's<br> lunch rush.</h2>
+    <ol class="vsteps">
+      <li><span class="vs-no">1</span><b>Send your details</b><span>Takes 30 seconds.</span></li>
+      <li><span class="vs-no">2</span><b>We set up your menu and hours</b><span>On a call or at your counter, with payouts to your bank.</span></li>
+      <li><span class="vs-no vs-no-hot">3</span><b>You get your shop login</b><span>Open the dashboard on any phone and start taking orders.</span></li>
+    </ol>
+  </div>
+  <div class="form-card">
+    <div class="sent" role="status" data-sent{% if not sent %} hidden{% endif %}>
+      <span class="sent-ok">{{ ui.check() }}</span>
+      <p class="sent-h" tabindex="-1" data-sent-title>Thanks!</p>
+      <p data-sent-text>We'll call you within a day to set up your shop.</p>
+      <a class="link-btn" href="/for-shops#join" data-again>Send another</a>
+    </div>
+    <form class="lead" method="post" action="/vendors/lead" novalidate data-lead{% if sent %} hidden{% endif %}>
+      <p class="form-error" role="alert" data-form-error{% if not errors.form %} hidden{% endif %}>{{ errors.form }}</p>
+      {% for key, label, type, auto, hint in fields %}
+      <div class="field{{ ' has-error' if errors[key] }}">
+        <label for="lead-{{ key }}">{{ label }}</label>
+        <input id="lead-{{ key }}" name="{{ key }}" type="{{ type }}" autocomplete="{{ auto }}" placeholder="{{ hint }}" value="{{ form[key] or '' }}" required{% if type == 'tel' %} inputmode="tel"{% endif %} aria-describedby="lead-{{ key }}-err"{% if errors[key] %} aria-invalid="true"{% endif %}>
+        <p class="field-error" id="lead-{{ key }}-err" data-error="{{ key }}">{{ errors[key] }}</p>
       </div>
       {% endfor %}
-      <div class="field{{ ' has-error' if errors.message }}">
-        <label for="lead-message">Anything we should know <span class="opt">(optional)</span></label>
-        <textarea id="lead-message" name="message" rows="3" maxlength="1000">{{ form.message or '' }}</textarea>
-        {% if errors.message %}<p class="field-error">{{ errors.message }}</p>{% endif %}
-      </div>
       <div class="hp" aria-hidden="true">
         <label for="lead-website">Leave this empty</label>
         <input id="lead-website" name="website" type="text" tabindex="-1" autocomplete="off">
       </div>
-      <button class="btn btn-tomato" type="submit">Send</button>
-      <p class="hint">We use these details only to contact you about joining. See the <a href="/privacy">privacy policy</a>.</p>
+      <button class="btn btn-ink btn-block" type="submit" data-submit>Send details</button>
+      <p class="fine">We only use these details to contact you about joining.</p>
     </form>
-    {% endif %}
   </div>
 </section>
 {% endblock %}
-{% block scripts %}
-  <script src="/site/js/site.js?v=4" defer></script>
-{% endblock %}
+

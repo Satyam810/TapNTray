@@ -1,13 +1,13 @@
-{% import "_stickers.html" as st %}
+{% import "_ui.html" as ui with context %}
 <!doctype html>
-<html lang="en-IN" class="no-js">
+<html lang="en-IN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ title }} · Tap N Tray{% endblock %}</title>
-  <meta name="description" content="{% block description %}Order from LPU campus food shops on WhatsApp, pick a pickup time and skip the queue.{% endblock %}">
+  <meta name="description" content="{% block description %}Pre-order from your LPU campus canteen on WhatsApp, pick a pickup time and pay by UPI. No delivery, no waiting.{% endblock %}">
   <link rel="canonical" href="{{ site_url }}{% block path %}/{{ page }}{% endblock %}">
-  <meta name="theme-color" content="#FFF1DC">
+  <meta name="theme-color" content="#FAFAF7">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Tap N Tray">
   <meta property="og:title" content="{{ self.title() }}">
@@ -18,51 +18,75 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="/site/fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/site/fonts/rubik-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/site/fonts/rubik-700.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/site/site.css?v=4">
+  <link rel="preload" href="/site/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/site/site.css?v=5">
 {% block head %}{% endblock %}
 </head>
 <body class="page-{{ page }}">
   <a class="skip" href="#main">Skip to content</a>
-  {{ st.filter() }}
-  <header class="top">
-    <div class="wrap top-row">
-      <a class="brand" href="/" aria-label="Tap N Tray home">{{ st.mark() }}<span class="brand-word">Tap N Tray</span></a>
-      <nav class="top-nav" aria-label="Main">
+{% block header %}
+  <header class="nav">
+    <div class="wrap nav-row">
+      {{ ui.brand("For shops" if page == "for-shops" else None) }}
+      <nav class="nav-links" aria-label="Main">
+        <a href="/how-it-works"{% if page == 'how-it-works' %} aria-current="page"{% endif %}>How it works</a>
         <a href="/shops"{% if page == 'shops' %} aria-current="page"{% endif %}>Shops</a>
         <a href="/for-shops"{% if page == 'for-shops' %} aria-current="page"{% endif %}>For shop owners</a>
+        <a class="pill pill-line" href="/shop-login">Shop login</a>
+        {{ ui.wa("Order on WhatsApp", "pill pill-ink") }}
       </nav>
-      {% if whatsapp_link %}<a class="btn btn-ink btn-sm top-cta" href="{{ whatsapp_link }}" rel="noopener">Order on WhatsApp</a>{% endif %}
+      {{ ui.wa("Order", "pill pill-ink nav-order") }}
+      <details class="menu">
+        <summary class="menu-btn"><span class="sr-only">Menu</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path class="menu-open" d="M4 7h16M4 12h16M4 17h16"/><path class="menu-close" d="M6 6l12 12M18 6L6 18"/></svg></summary>
+        <nav class="menu-sheet" aria-label="Main">
+          <a href="/"{% if page == 'home' %} aria-current="page"{% endif %}>Home</a>
+          <a href="/how-it-works"{% if page == 'how-it-works' %} aria-current="page"{% endif %}>How it works</a>
+          <a href="/shops"{% if page == 'shops' %} aria-current="page"{% endif %}>Shops</a>
+          <a href="/for-shops"{% if page == 'for-shops' %} aria-current="page"{% endif %}>For shop owners</a>
+          <a class="pill pill-line" href="/shop-login">Shop login</a>
+          {{ ui.wa("Order on WhatsApp", "pill pill-ink") }}
+        </nav>
+      </details>
     </div>
   </header>
+{% endblock %}
   <main id="main">
 {% block main %}{% endblock %}
   </main>
+{% block footer %}
   <footer class="foot">
-    <div class="wrap foot-grid">
-      <div class="foot-brand">
-        <a class="brand" href="/" aria-label="Tap N Tray home">{{ st.mark() }}<span class="brand-word">Tap N Tray</span></a>
-        <p>Campus food, ordered on WhatsApp. Made for LPU.</p>
-        {% if support_email != missing %}<p><a href="mailto:{{ support_email }}">{{ support_email }}</a></p>{% else %}<p><a href="/contact">Contact us</a></p>{% endif %}
+    <div class="wrap">
+      <div class="foot-top">
+        <div class="foot-brand">
+          <a class="brand brand-light" href="/">{{ ui.mark() }}<span class="brand-word">Tap N Tray</span><span class="sr-only">, home</span></a>
+          <p>Pre-order campus food on WhatsApp. Made for LPU.</p>
+          {% if support_email != missing %}<p><a href="mailto:{{ support_email }}">{{ support_email }}</a></p>{% endif %}
+        </div>
+        <div class="foot-cols">
+          <nav class="foot-col" aria-label="Product">
+            <p class="foot-head">Product</p>
+            <a href="/how-it-works">How it works</a>
+            <a href="/shops">Shops</a>
+            <a href="/for-shops">For shop owners</a>
+            <a href="/shop-login">Shop login</a>
+          </nav>
+          <nav class="foot-col" aria-label="Legal">
+            <p class="foot-head">Legal</p>
+            <a href="/terms">Terms</a>
+            <a href="/refunds">Refunds</a>
+            <a href="/privacy">Privacy</a>
+            <a href="/contact">Contact</a>
+            <a href="/contact#grievance">Grievance</a>
+          </nav>
+        </div>
       </div>
-      <nav class="foot-nav" aria-label="Site">
-        <p class="foot-head">Tap N Tray</p>
-        <a href="/shops">Shops</a>
-        <a href="/for-shops">For shop owners</a>
-        <a href="/contact">Contact</a>
-      </nav>
-      <nav class="foot-nav" aria-label="Legal">
-        <p class="foot-head">Legal</p>
-        <a href="/terms">Terms</a>
-        <a href="/refunds">Refunds</a>
-        <a href="/privacy">Privacy</a>
-        <a href="/contact#grievance">Grievance</a>
-      </nav>
-      {% if entity != missing %}<p class="foot-entity">Run by {{ entity }}</p>{% endif %}
+      <div class="foot-base">
+        <span>© 2026 Tap N Tray</span>
+        {% if entity != missing %}<span>Run by {{ entity }}</span>{% endif %}
+      </div>
     </div>
   </footer>
-{% block scripts %}{% endblock %}
+{% endblock %}
+<script src="/site/js/site.js?v=5" defer></script>
 </body>
 </html>

@@ -1,14 +1,11 @@
 /* Design tokens shared by the vendor dashboard and the admin panel. The Tap N Tray brand (cream,
-   ink, tomato, mustard, mint), calmed down for a tool. Light, dark, or the system's choice:
+   ink, and the website's orange and amber accents), calmed down for a tool. Light, dark, or the system's choice:
    html[data-theme] is set from localStorage "tnt_theme" before first paint (see /dashboard/theme.js).
    Roles: docs/design/vendor-ui.md. Every text colour here passes WCAG AA on its own background. */
 
-/* Fonts: the website's own files (SIL OFL 1.1, /site/fonts/LICENSE.txt) */
-@font-face { font-family: "Rubik"; src: url("/site/fonts/rubik-500.woff2") format("woff2"); font-weight: 400 500; font-display: swap; unicode-range: U+0020-007E, U+00A0, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026; }
-@font-face { font-family: "Rubik"; src: url("/site/fonts/rubik-700.woff2") format("woff2"); font-weight: 600 800; font-display: swap; unicode-range: U+0020-007E, U+00A0, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026; }
-@font-face { font-family: "Rubik"; src: url("/site/fonts/rubik-500-rupee.woff2") format("woff2"); font-weight: 400 500; font-display: swap; unicode-range: U+20B9; }
-@font-face { font-family: "Rubik"; src: url("/site/fonts/rubik-700-rupee.woff2") format("woff2"); font-weight: 600 800; font-display: swap; unicode-range: U+20B9; }
-@font-face { font-family: "Shrikhand"; src: url("/site/fonts/shrikhand.woff2") format("woff2"); font-display: swap; unicode-range: U+0020-007E; }
+/* Font: the website's own Manrope (SIL OFL 1.1, /site/fonts/LICENSE.txt), one variable file for 400–800 */
+@font-face { font-family: "Manrope"; src: url("/site/fonts/manrope.woff2") format("woff2"); font-weight: 400 800; font-display: swap; unicode-range: U+0020-007E, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2212; }
+@font-face { font-family: "Manrope"; src: url("/site/fonts/manrope-rupee.woff2") format("woff2"); font-weight: 400 800; font-display: swap; unicode-range: U+20B9; }
 
 :root {
   color-scheme: light;
@@ -24,10 +21,10 @@
   --accent: #1A1410;
   --accent-hover: #3A2E25;
   --accent-ink: #FFFDF7;
-  --accent-soft: #FCE7BC;
-  /* order states: New (tomato), Preparing (mustard), Ready (mint), Late (red) */
-  --new: #B4430F;
-  --new-soft: #FDE4D6;
+  --accent-soft: #FFE8D6;
+  /* order states: New (orange), Preparing (amber), Ready (green), Late (red) */
+  --new: #C2410C;
+  --new-soft: #FFE8D6;
   --prep: #7E5300;
   --prep-soft: #FCE7BC;
   --ready: #11683F;
@@ -36,14 +33,14 @@
   --ready-btn-ink: #FFFFFF;
   --late: #A3231C;
   --late-soft: #FADCD8;
-  --brand-tomato: #F2452B;
-  --brand-mustard: #F7B32B;
+  --brand-tomato: #FF6A1F;
+  --brand-mustard: #FFB020;
   --brand-mint: #4FD1A1;
   --scrim: rgba(26, 20, 16, .42);
   --shadow-pop: 0 1px 2px rgba(26, 20, 16, .06), 0 12px 32px rgba(26, 20, 16, .14);
 
-  --font: "Rubik", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --display: "Shrikhand", Georgia, serif;
+  --font: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --display: var(--font);
   --t-ticket: 700 28px/32px var(--font);
   --t-title: 700 20px/28px var(--font);
   --t-head: 600 16px/24px var(--font);
@@ -79,11 +76,11 @@
     --text: #F7F0E6;
     --text-2: #C9BBA8;
     --text-3: #AE9F8D;
-    --accent: #F7B32B;
-    --accent-hover: #FFC54E;
+    --accent: #FFB020;
+    --accent-hover: #FFC14D;
     --accent-ink: #1A1410;
     --accent-soft: #3B2D12;
-    --new: #FF9466;
+    --new: #FF9A5C;
     --new-soft: #3D2116;
     --prep: #F2C14E;
     --prep-soft: #3B2D12;
@@ -108,11 +105,11 @@
   --text: #F7F0E6;
   --text-2: #C9BBA8;
   --text-3: #AE9F8D;
-  --accent: #F7B32B;
-  --accent-hover: #FFC54E;
+  --accent: #FFB020;
+  --accent-hover: #FFC14D;
   --accent-ink: #1A1410;
   --accent-soft: #3B2D12;
-  --new: #FF9466;
+  --new: #FF9A5C;
   --new-soft: #3D2116;
   --prep: #F2C14E;
   --prep-soft: #3B2D12;
