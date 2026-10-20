@@ -82,3 +82,11 @@ def test_overview_and_vendors_use_the_grouped_rows():
     assert "import { needs, VISIBLE } from './needs.js';" in overview
     assert "rows.slice(VISIBLE)" in overview and "Show all" in overview
     assert "params.missing" in vendors and "staff_count" in vendors
+
+
+def test_each_kind_has_a_count_tile_and_one_action():
+    """Dashboards v6: grouped by kind, with the count, a tone for the tile and one button label."""
+    rows = run_needs({"new_leads": 2, "shops_without_login": shops(48), "hours_not_set": shops(1)})["rows"]
+
+    assert [(r["key"], r["count"], r["tone"], r["action"]) for r in rows] == [
+        ("leads", 2, "new", "Call back"), ("hours", 1, "warn", "Set hours"), ("logins", 48, "late", "Add logins")]

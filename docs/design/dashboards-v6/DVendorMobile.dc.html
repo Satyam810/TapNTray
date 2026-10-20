@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vendor orders mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+
+@keyframes newin{0%,6%{opacity:0;transform:translateY(-16px) scale(.97)}12%{opacity:1;transform:none;box-shadow:0 0 0 4px rgba(255,106,31,.35)}30%,100%{box-shadow:0 0 0 0 rgba(255,106,31,0)}}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(255,106,31,.5)}70%{box-shadow:0 0 0 10px rgba(255,106,31,0)}100%{box-shadow:0 0 0 0 rgba(255,106,31,0)}}
+@keyframes live{0%{box-shadow:0 0 0 0 rgba(22,163,74,.5)}70%{box-shadow:0 0 0 6px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
+.v-new{animation:newin 10s cubic-bezier(.2,.7,.2,1) infinite both}
+.v-ping{animation:ping 1.8s infinite}.v-live{animation:live 2s infinite}
+.v-btn{transition:transform .15s, filter .15s}.v-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.v-nav{transition:background .15s}.v-nav:hover{background:#F4F1EC}
+@media (prefers-reduced-motion: reduce){.v-new,.v-ping,.v-live{animation:none}}
+
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; background: #FAFAF7; color: #0E0E10; font-family: 'Manrope', system-ui, sans-serif; overflow: hidden;">
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 12px;">
+    <div style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 17px; font-weight: 800;">South City Cafe</span><span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #15803D;"><span class="v-live" style="width: 7px; height: 7px; border-radius: 50%; background: #16A34A;"></span>Open · taking orders</span></div>
+    <span class="v-ping" style="display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-radius: 11px; background: #FF6A1F; color: #FFFFFF; font-size: 13px; font-weight: 800;"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>Start shift</span>
+  </header>
+  <div style="display: flex; gap: 8px; padding: 0 18px 12px; overflow: hidden;"><span style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: #FFFFFF; border: 1px solid #ECE8E1; font-size: 13px; font-weight: 800; white-space: nowrap;"><span style="width: 7px; height: 7px; border-radius: 50%; background: #16A34A;"></span>Online ON</span><span style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: #FFFFFF; border: 1px solid #ECE8E1; font-size: 13px; font-weight: 800; white-space: nowrap;"><span style="width: 7px; height: 7px; border-radius: 50%; background: #16A34A;"></span>Auto-accept ON</span><span style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: #FFFFFF; border: 1px solid #ECE8E1; font-size: 13px; font-weight: 800; white-space: nowrap;">Limit 10 / slot</span><span style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: #FFFFFF; border: 1px solid #ECE8E1; font-size: 13px; font-weight: 800; white-space: nowrap;">Busy +0 min</span></div>
+  <div style="margin: 0 18px; display: flex; padding: 4px; border-radius: 12px; background: #F4F1EC; font-size: 14px; font-weight: 800;">
+    <span style="flex: 1 1 0; text-align: center; padding: 10px; border-radius: 9px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(14,14,16,.04), 0 8px 24px rgba(14,14,16,.04);">New <span style="color: #C2410C;">2</span></span><span style="flex: 1 1 0; text-align: center; padding: 10px; color: #6B6862;">Preparing 2</span><span style="flex: 1 1 0; text-align: center; padding: 10px; color: #6B6862;">Ready 1</span>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px 18px;"><div class="v-new" style="background: #FFFFFF; border: 1px solid #ECE8E1; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 1px 2px rgba(14,14,16,.04), 0 8px 24px rgba(14,14,16,.04);">
+      <div style="display: flex; justify-content: space-between; align-items: center;"><span style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; color: #6B6862;">#43 <span style="font-size: 11px; font-weight: 800; letter-spacing: .06em; padding: 4px 8px; border-radius: 6px; background: #DCFCE7; color: #15803D; white-space: nowrap;">PAID</span></span><span style="font-size: 12px; font-weight: 800; padding: 5px 9px; border-radius: 999px; background: #F4F1EC; color: #6B6862;">in 18 min</span></div>
+      <div style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 12px; font-weight: 700; color: #6B6862;">Ready by</span><span style="font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1;">1:20 PM</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px dashed #ECE8E1;"><span style="display: flex; gap: 10px; font-size: 15px; font-weight: 600;"><span style="color: #6B6862; min-width: 22px;">2×</span>Masala Dosa</span><span style="display: flex; gap: 10px; font-size: 15px; font-weight: 600;"><span style="color: #6B6862; min-width: 22px;">1×</span>Cold Coffee</span></div>
+      
+      <div style="display: flex; justify-content: space-between; align-items: center;"><span style="font-size: 16px; font-weight: 800;">₹170</span><span class="v-btn" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 22px; border-radius: 12px; background: #0E0E10; color: #FFFFFF; font-size: 15px; font-weight: 800;  min-width: 120px; padding: 14px 22px;">Start</span></div>
+    </div><div class="" style="background: #FFFFFF; border: 1px solid #ECE8E1; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 1px 2px rgba(14,14,16,.04), 0 8px 24px rgba(14,14,16,.04);">
+      <div style="display: flex; justify-content: space-between; align-items: center;"><span style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; color: #6B6862;">#41 <span style="font-size: 11px; font-weight: 800; letter-spacing: .06em; padding: 4px 8px; border-radius: 6px; background: #DCFCE7; color: #15803D; white-space: nowrap;">PAID</span></span><span style="font-size: 12px; font-weight: 800; padding: 5px 9px; border-radius: 999px; background: #FEF3C7; color: #A16207;">in 4 min</span></div>
+      <div style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 12px; font-weight: 700; color: #6B6862;">Ready by</span><span style="font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1;">1:05 PM</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px dashed #ECE8E1;"><span style="display: flex; gap: 10px; font-size: 15px; font-weight: 600;"><span style="color: #6B6862; min-width: 22px;">1×</span>Ghee Masala Dosa</span></div>
+      
+      <div style="display: flex; justify-content: space-between; align-items: center;"><span style="font-size: 16px; font-weight: 800;">₹90</span><span class="v-btn" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 22px; border-radius: 12px; background: #0E0E10; color: #FFFFFF; font-size: 15px; font-weight: 800;  min-width: 120px; padding: 14px 22px;">Start</span></div>
+    </div></div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-top: 1px solid #ECE8E1; padding: 12px 18px 10px; display: flex; flex-direction: column; gap: 10px;">
+    <span style="display: flex; align-items: center; justify-content: center; gap: 10px; padding: 15px; border-radius: 14px; background: #0E0E10; color: #FFFFFF; box-shadow: none; font-size: 16px; font-weight: 800;"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg>Scan pickup QR</span>
+    <div style="display: flex;"><span style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 800; color: #0E0E10;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Orders</span><span style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 800; color: #6B6862;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v6M5 3v6"/><path d="M17 3c-2 2-2 6 0 8v10"/></svg>Menu</span><span style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 800; color: #6B6862;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</span><span style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 800; color: #6B6862;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

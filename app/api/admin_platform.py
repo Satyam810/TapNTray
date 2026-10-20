@@ -20,6 +20,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import distinct, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.admin import audit
 from app.admin.platform import ordering_paused, set_ordering_paused
@@ -169,6 +170,102 @@ async def put_ordering(payload: PauseIn, db: AsyncSession = Depends(get_db),
                      entity_id="ordering", old={"paused": was}, new={"paused": payload.paused})
         await db.commit()
     return {"paused": payload.paused}
+
+
+# ── overview stats (dashboards v6) ──
+
+STATS_DAYS = 7
+LIVE_ROWS = 8
+LIVE_STATUSES = (OrderStatus.confirmed, OrderStatus.preparing, OrderStatus.ready, OrderStatus.picked_up)
+
+
+def _pct_change(now: int | float | None, before: int | float | None) -> int | None:
+    """Whole-percent change, or None when there's nothing to compare with."""
+    if now is None or not before:
+        return None
+    return round((now - before) * 100 / before)
+
+
+def _pct(pair: tuple[int, int] | None) -> int | None:
+    """(part, whole) as a whole percent; None without a whole."""
+    return round(pair[0] * 100 / pair[1]) if pair and pair[1] else None
+
+
+async def _ready_on_time(db: AsyncSession, start: datetime, end: datetime) -> dict[date, tuple[int, int]]:
+    """IST day -> (orders marked ready that day on or before their ready-by time, all marked ready that day)."""
+    out: dict[date, tuple[int, int]] = {}
+    for at, ready_by in (await db.execute(
+        select(AuditLog.created_at, Order.ready_by).join(Order, Order.id == AuditLog.order_id)
+        .where(AuditLog.action == "marked_ready", AuditLog.created_at >= start, AuditLog.created_at < end,
+               Order.ready_by.isnot(None))
+    )).all():
+        day = _utc(at).astimezone(IST).date()
+        on_time, total = out.get(day, (0, 0))
+        out[day] = (on_time + (_utc(at) <= _utc(ready_by)), total + 1)
+    return out
+
+
+@router.get("/overview/stats")
+async def overview_stats(db: AsyncSession = Depends(get_db), admin: AdminUser = Depends(get_current_super_admin)):
+    """
+    Read-only figures for the Overview cards. Days are IST. "Same time last week" counts the same
+    weekday a week ago up to the same clock time, so a morning never looks worse than a whole day.
+    Paid orders and revenue follow /admin/overview (item totals of paid orders, by order time).
+    Ready on time = marked ready at or before the order's ready-by time. Nothing here is estimated:
+    a figure without data is null and the card hides that part.
+    """
+    from app.api.admin_orders import _row as order_row
+    from app.slots.availability import open_shop_ids
+
+    now = datetime.now(timezone.utc)
+    today = now.astimezone(IST).date()
+    first = today - timedelta(days=STATS_DAYS - 1)
+    _, _, start, end = _range(first, today, STATS_DAYS)
+    by_day: dict[date, list] = {first + timedelta(days=i): [0, Decimal(0)] for i in range(STATS_DAYS)}
+    for order, _name, total in await _paid_orders(db, start, end):
+        day = _utc(order.created_at).astimezone(IST).date()
+        if day in by_day:
+            by_day[day][0] += 1
+            by_day[day][1] += Decimal(total)
+
+    _, _, today_start, _ = _range(today, today, 1)
+    week_ago = today - timedelta(days=7)
+    _, _, ago_start, _ = _range(week_ago, week_ago, 1)
+    ago = await _paid_orders(db, ago_start, now - timedelta(days=7))
+    ago_orders, ago_revenue = len(ago), sum((Decimal(t) for _, _, t in ago), Decimal(0))
+
+    ready = await _ready_on_time(db, start, end)
+    ready_ago = await _ready_on_time(db, ago_start, now - timedelta(days=7))
+
+    onboarded = (await db.execute(
+        select(Shop).where(Shop.status == "onboarded", Shop.is_active.is_(True)))).scalars().all()
+    open_now = await open_shop_ids(db, onboarded, now)
+    late_now = await db.scalar(select(func.count(Order.id)).where(
+        Order.status.in_((OrderStatus.confirmed, OrderStatus.preparing)), Order.ready_by < now))
+
+    live = (await db.execute(
+        select(Order, Shop.name).join(Shop, Shop.id == Order.shop_id)
+        .options(selectinload(Order.order_items))
+        .where(Order.status.in_(LIVE_STATUSES), Order.created_at >= today_start)
+        .order_by(Order.updated_at.desc()).limit(LIVE_ROWS))).all()
+
+    days = sorted(by_day)
+    orders_today, revenue_today = by_day[today]
+    on_time_today, on_time_ago = _pct(ready.get(today)), _pct(ready_ago.get(week_ago))
+    return {
+        "days": [{"date": d.isoformat(), "orders": by_day[d][0], "revenue": f"{by_day[d][1]:.2f}",
+                  "ready_on_time_pct": _pct(ready.get(d))} for d in days],
+        "orders_today": orders_today,
+        "orders_vs_last_week_pct": _pct_change(orders_today, ago_orders),
+        "revenue_today": f"{revenue_today:.2f}",
+        "revenue_vs_last_week_pct": _pct_change(float(revenue_today), float(ago_revenue)),
+        "shops_open_now": len(open_now),
+        "shops_onboarded": len(onboarded),
+        "ready_on_time_pct": on_time_today,
+        "ready_on_time_vs_last_week": None if on_time_today is None or on_time_ago is None else on_time_today - on_time_ago,
+        "late_now": late_now or 0,
+        "live_orders": [order_row(order, name) for order, name in live],
+    }
 
 
 # ── analytics ──

@@ -1,7 +1,7 @@
-/* Design tokens shared by the vendor dashboard and the admin panel. The Tap N Tray brand (cream,
-   ink, and the website's orange and amber accents), calmed down for a tool. Light, dark, or the system's choice:
+/* Design tokens shared by the vendor dashboard and the admin panel (dashboards v6,
+   docs/design/dashboards-v6/DESIGN-SPEC.md). Light, the warm dark, or the system's choice:
    html[data-theme] is set from localStorage "tnt_theme" before first paint (see /dashboard/theme.js).
-   Roles: docs/design/vendor-ui.md. Every text colour here passes WCAG AA on its own background. */
+   Every text colour here passes WCAG AA on the surfaces it is used on (tests/test_dashboard_contrast.py). */
 
 /* Font: the website's own Manrope (SIL OFL 1.1, /site/fonts/LICENSE.txt), one variable file for 400–800 */
 @font-face { font-family: "Manrope"; src: url("/site/fonts/manrope.woff2") format("woff2"); font-weight: 400 800; font-display: swap; unicode-range: U+0020-007E, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2212; }
@@ -9,118 +9,169 @@
 
 :root {
   color-scheme: light;
-  --bg: #FBF6EE;
+  --bg: #FAFAF7;
+  --side: #FFFFFF;
   --surface: #FFFFFF;
-  --sunken: #F4ECDF;
-  --line: #E8DDCB;
-  --line-strong: #CDBEA6;
-  --text: #1A1410;
-  --text-2: #5A4D42;
-  --text-3: #6C5E52;
-  /* primary actions are ink; the brand's mustard marks what's selected */
-  --accent: #1A1410;
-  --accent-hover: #3A2E25;
-  --accent-ink: #FFFDF7;
-  --accent-soft: #FFE8D6;
+  --sunken: #F4F1EC;          /* "subtle": hover, table heads, tabs, chips */
+  --raised: #0E0E10;          /* big secondary buttons (Scan pickup QR) */
+  --raised-ink: #FFFFFF;
+  --line: #ECE8E1;
+  --line-strong: #D6CFC4;
+  --track: #ECE8E1;           /* empty part of bars and switches */
+  --text: #0E0E10;
+  --text-2: #6B6862;
+  --text-3: #6B6862;          /* muted never goes lighter than AA */
+  /* Admin primary and the light Start button are ink */
+  --accent: #0E0E10;
+  --accent-hover: #2A2927;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #FFEDD5;     /* selected rows, the active nav item's tint */
+  /* Brand orange: Start shift, the active-nav indicator, today's bar, new orders */
+  --orange: #FF6A1F;
+  --orange-ink: #1A0B03;      /* text on orange: white on #FF6A1F is under 3:1 */
+  --orange-text: #C2410C;
+  --orange-soft: #FFEDD5;
+  /* Kitchen buttons (spec "Button roles") */
+  --start-bg: #0E0E10;
+  --start-ink: #FFFFFF;
   /* order states: New (orange), Preparing (amber), Ready (green), Late (red) */
   --new: #C2410C;
-  --new-soft: #FFE8D6;
-  --prep: #7E5300;
-  --prep-soft: #FCE7BC;
-  --ready: #11683F;
-  --ready-soft: #D4F3E4;
-  --ready-btn: #11683F;
+  --new-soft: #FFEDD5;
+  --prep: #92400E;          /* the spec's #A16207 on #FEF3C7 is 4.4:1; amber-800 passes AA */
+  --prep-soft: #FEF3C7;
+  --prep-dot: #F59E0B;
+  --ready: #15803D;
+  --ready-soft: #DCFCE7;
+  --ready-dot: #16A34A;
+  --ready-btn: #15803D;       /* #16A34A with white is 3.3:1; one step darker passes AA */
   --ready-btn-ink: #FFFFFF;
-  --late: #A3231C;
-  --late-soft: #FADCD8;
+  --late: #B91C1C;
+  --late-soft: #FEE2E2;
+  --late-dot: #DC2626;
+  --focus: #C2410C;
   --brand-tomato: #FF6A1F;
   --brand-mustard: #FFB020;
   --brand-mint: #4FD1A1;
-  --scrim: rgba(26, 20, 16, .42);
-  --shadow-pop: 0 1px 2px rgba(26, 20, 16, .06), 0 12px 32px rgba(26, 20, 16, .14);
+  --scrim: rgba(14, 14, 16, .42);
+  --card-shadow: 0 1px 2px rgba(14, 14, 16, .04), 0 8px 24px rgba(14, 14, 16, .04);
+  --shadow-pop: 0 1px 2px rgba(14, 14, 16, .06), 0 20px 40px rgba(14, 14, 16, .18);
 
   --font: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --display: var(--font);
-  --t-ticket: 700 28px/32px var(--font);
-  --t-title: 700 20px/28px var(--font);
-  --t-head: 600 16px/24px var(--font);
-  --t-body: 400 15px/22px var(--font);
-  --t-small: 500 13px/18px var(--font);
-  --t-figure: 700 32px/36px var(--font);
+  --t-ticket: 800 30px/1 var(--font);
+  --t-title: 800 22px/28px var(--font);
+  --t-head: 700 15px/22px var(--font);
+  --t-body: 500 15px/22px var(--font);
+  --t-small: 600 13px/18px var(--font);
+  --t-label: 800 11px/14px var(--font);
+  --t-figure: 800 30px/1 var(--font);
 
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
   --gutter: 16px;
   --r: 12px;
+  --r-sm: 10px;
   --r-lg: 16px;
+  --r-pill: 6px;
   --tap: 44px;
   --btn: 48px;
-  --ease: cubic-bezier(.2, .7, .3, 1);
+  --kitchen-btn: 48px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
   --fast: 160ms;
   --sheet: 200ms;
   --nav-h: 64px;
-  --side-w: 240px;
+  --side-w: 248px;
 }
 
 @media (min-width: 1024px) {
-  :root { --gutter: 24px; --btn: 44px; }
+  :root { --gutter: 28px; --btn: 44px; }
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #14100D;
-    --surface: #1D1814;
-    --sunken: #271F19;
-    --line: #3A2F27;
-    --line-strong: #524437;
-    --text: #F7F0E6;
-    --text-2: #C9BBA8;
-    --text-3: #AE9F8D;
-    --accent: #FFB020;
-    --accent-hover: #FFC14D;
-    --accent-ink: #1A1410;
-    --accent-soft: #3B2D12;
-    --new: #FF9A5C;
-    --new-soft: #3D2116;
-    --prep: #F2C14E;
-    --prep-soft: #3B2D12;
-    --ready: #5ED6A4;
-    --ready-soft: #133528;
-    --ready-btn: #4FD1A1;
-    --ready-btn-ink: #10261C;
-    --late: #FF8A7A;
-    --late-soft: #401A16;
-    --scrim: rgba(0, 0, 0, .58);
-    --shadow-pop: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .5);
+    --bg: #0E0D0C;
+    --side: #121110;
+    --surface: #1A1917;
+    --sunken: #242220;
+    --raised: #2B2927;
+    --raised-ink: #EDEBE7;
+    --line: rgba(255, 255, 255, .08);
+    --line-strong: rgba(255, 255, 255, .16);
+    --track: rgba(255, 255, 255, .10);
+    --text: #EDEBE7;
+    --text-2: #A3A09A;
+    --text-3: #A3A09A;
+    --accent: #EDEBE7;
+    --accent-hover: #FFFFFF;
+    --accent-ink: #141311;
+    --accent-soft: rgba(255, 122, 51, .14);
+    --orange: #FF7A33;
+    --orange-ink: #1A0B03;
+    --orange-text: #FDBA74;
+    --orange-soft: rgba(255, 122, 51, .14);
+    --start-bg: #FF7A33;
+    --start-ink: #1A0B03;
+    --new: #FDBA74;
+    --new-soft: rgba(255, 122, 51, .14);
+    --prep: #FCD34D;
+    --prep-soft: rgba(251, 191, 36, .12);
+    --prep-dot: #FBBF24;
+    --ready: #86EFAC;
+    --ready-soft: rgba(47, 180, 99, .14);
+    --ready-dot: #2FB463;
+    --ready-btn: #2FB463;
+    --ready-btn-ink: #04140A;
+    --late: #FCA5A5;
+    --late-soft: rgba(248, 113, 113, .14);
+    --late-dot: #F87171;
+    --focus: #FF7A33;
+    --scrim: rgba(0, 0, 0, .6);
+    --card-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+    --shadow-pop: inset 0 1px 0 rgba(255, 255, 255, .06), 0 20px 48px rgba(0, 0, 0, .55);
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #14100D;
-  --surface: #1D1814;
-  --sunken: #271F19;
-  --line: #3A2F27;
-  --line-strong: #524437;
-  --text: #F7F0E6;
-  --text-2: #C9BBA8;
-  --text-3: #AE9F8D;
-  --accent: #FFB020;
-  --accent-hover: #FFC14D;
-  --accent-ink: #1A1410;
-  --accent-soft: #3B2D12;
-  --new: #FF9A5C;
-  --new-soft: #3D2116;
-  --prep: #F2C14E;
-  --prep-soft: #3B2D12;
-  --ready: #5ED6A4;
-  --ready-soft: #133528;
-  --ready-btn: #4FD1A1;
-  --ready-btn-ink: #10261C;
-  --late: #FF8A7A;
-  --late-soft: #401A16;
-  --scrim: rgba(0, 0, 0, .58);
-  --shadow-pop: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .5);
+  --bg: #0E0D0C;
+  --side: #121110;
+  --surface: #1A1917;
+  --sunken: #242220;
+  --raised: #2B2927;
+  --raised-ink: #EDEBE7;
+  --line: rgba(255, 255, 255, .08);
+  --line-strong: rgba(255, 255, 255, .16);
+  --track: rgba(255, 255, 255, .10);
+  --text: #EDEBE7;
+  --text-2: #A3A09A;
+  --text-3: #A3A09A;
+  --accent: #EDEBE7;
+  --accent-hover: #FFFFFF;
+  --accent-ink: #141311;
+  --accent-soft: rgba(255, 122, 51, .14);
+  --orange: #FF7A33;
+  --orange-ink: #1A0B03;
+  --orange-text: #FDBA74;
+  --orange-soft: rgba(255, 122, 51, .14);
+  --start-bg: #FF7A33;
+  --start-ink: #1A0B03;
+  --new: #FDBA74;
+  --new-soft: rgba(255, 122, 51, .14);
+  --prep: #FCD34D;
+  --prep-soft: rgba(251, 191, 36, .12);
+  --prep-dot: #FBBF24;
+  --ready: #86EFAC;
+  --ready-soft: rgba(47, 180, 99, .14);
+  --ready-dot: #2FB463;
+  --ready-btn: #2FB463;
+  --ready-btn-ink: #04140A;
+  --late: #FCA5A5;
+  --late-soft: rgba(248, 113, 113, .14);
+  --late-dot: #F87171;
+  --focus: #FF7A33;
+  --scrim: rgba(0, 0, 0, .6);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+  --shadow-pop: inset 0 1px 0 rgba(255, 255, 255, .06), 0 20px 48px rgba(0, 0, 0, .55);
 }
 
 @media (prefers-reduced-motion: reduce) {

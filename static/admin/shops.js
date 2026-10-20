@@ -1,60 +1,79 @@
-// Shops: table with search, status filter and sort; a checkbox column for "Apply hours" in bulk;
-// a row opens the edit sheet (fields + read-only opening hours).
+// Shops (dashboards v6): filter chips with counts, search, a table with the shop's initials, area,
+// status, open right now (the bot's own test), today's hours, its logins, plan and the last 30 days;
+// a row menu; ticking rows shows a floating bar (Set hours, Change status, Export CSV, Clear).
+// A row opens the edit sheet (fields + read-only opening hours).
 import { api, post, patch } from './api.js';
 import { h, icon, clear, money, plural, hhmm12, sheet, field, toggleSwitch, toast, toastError, busy, errorState, emptyState } from '/dashboard/ui.js';
-import { viewHead, dataTable, dot, searchBox, filterSelect, loadingRows, int, WEEKDAYS } from './util.js';
+import { viewHead, dataTable, searchBox, loadingRows, int, WEEKDAYS } from './util.js';
 import { getShops, getAreas, forgetShops } from './store.js';
 
 const PLAN_LABEL = { trial: 'Trial', commission: 'Commission', subscription: 'Subscription' };
 
 const STATUS = {
-  onboarded: { label: 'Onboarded', tone: 'ready', help: 'Everyone sees it in WhatsApp and can order.' },
-  demo: { label: 'Demo', tone: 'preparing', help: 'Only the demo test phones see it. Use this while setting up.' },
-  hidden: { label: 'Hidden', tone: 'off', help: 'Nobody sees it. No new orders.' },
+  onboarded: { label: 'Onboarded', tone: 'ready', pill: 'pill-ok', help: 'Everyone sees it in WhatsApp and can order.' },
+  demo: { label: 'Demo', tone: 'preparing', pill: 'pill-warn', help: 'Only the demo test phones see it. Use this while setting up.' },
+  hidden: { label: 'Hidden', tone: 'off', pill: '', help: 'Nobody sees it. No new orders.' },
 };
 const ACCOUNT_RE = /^acc_[A-Za-z0-9]{14}$/;
+
+const noLogin = s => Number(s.staff_count) === 0 && s.status !== 'hidden';
+const FILTERS = [
+  { value: 'all', label: 'All', test: () => true },
+  { value: 'open', label: 'Open now', test: s => s.open_now === true },
+  { value: 'nologin', label: 'No login', test: noLogin },
+  { value: 'nohours', label: 'No hours', test: s => s.hours_configured === false },
+  { value: 'onboarded', label: 'Onboarded', test: s => s.status === 'onboarded' },
+  { value: 'demo', label: 'Demo', test: s => s.status === 'demo' },
+  { value: 'hidden', label: 'Hidden', test: s => s.status === 'hidden' },
+];
 
 const state = { shops: [], query: '', filter: 'all', selected: new Set() };
 let table = null;
 let bulkBar = null;
+let chipsEl = null;
+let subEl = null;
 let hostEl = null;
 
 export async function render(host, params = {}) {
   hostEl = host;
-  if (params.filter && ['all', 'onboarded', 'demo', 'hidden', 'nohours', 'nologin'].includes(params.filter)) state.filter = params.filter;
+  if (params.filter && FILTERS.some(f => f.value === params.filter)) state.filter = params.filter;
   state.selected.clear();
-  const search = searchBox('Search shops', state.query, v => { state.query = v; applyFilter(); }, 'Search by shop or area');
-  const filter = filterSelect('Show', [
-    { value: 'all', label: 'All shops' },
-    { value: 'onboarded', label: 'Onboarded' },
-    { value: 'demo', label: 'Demo' },
-    { value: 'hidden', label: 'Hidden' },
-    { value: 'nohours', label: 'Hours not set' },
-    { value: 'nologin', label: 'No login' },
-  ], state.filter, v => { state.filter = v; applyFilter(); });
+  const search = searchBox('Search shops', state.query, v => { state.query = v; applyFilter(); }, 'Search shop or area');
   const addBtn = h('button', { type: 'button', class: 'btn btn-primary', onclick: openCreate }, icon('plus'), h('span', { text: 'Add shop' }));
+  // Ticked shops, or else every shop the current filter and search show (the sheet names them first)
+  const hoursBtn = h('button', {
+    type: 'button', class: 'btn btn-secondary',
+    onclick: () => openHours(state.selected.size ? [...state.selected] : shown().map(s => s.id)),
+  }, icon('clock', 'ico-sm'), h('span', { text: 'Set hours in bulk' }));
   const count = h('p', { class: 'tb-count', 'aria-live': 'polite' });
+  chipsEl = h('div', { class: 'filter-chips', role: 'group', 'aria-label': 'Show' });
+  subEl = h('span', { class: 'adm-sub' });
 
   table = dataTable({
     caption: 'Shops',
     columns: [
-      { key: 'name', label: 'Shop', primary: true, render: s => h('span', { class: 'cell-main' },
-        h('strong', { text: s.name }),
-        s.hours_configured === false ? dot('preparing', 'Hours not set') : null,
-        Number(s.staff_count) === 0 && s.status !== 'hidden' ? dot('preparing', 'No login') : null) },
-      // Sub-area first, the area under it: two short lines keep the table inside a 1280px screen
+      { key: 'name', label: 'Shop', primary: true, render: s => h('span', { class: 'shop-cell' },
+        h('span', { class: 'tile', dataset: { hue: hue(s.name) }, 'aria-hidden': 'true', text: initials(s.name) }),
+        h('strong', { text: s.name })) },
       { key: 'area', label: 'Area', value: s => [s.area_name, s.sub_area_name].filter(Boolean).join(' · '),
-        render: s => h('span', { class: 'cell-main' }, s.sub_area_name || 'Unassigned',
-          s.area_name ? h('span', { class: 'muted', text: s.area_name }) : null) },
-      // Status, plus a second line only when the shop's own online switch is off
+        render: s => h('span', { class: 'cell-main' }, h('span', { class: 'strong', text: s.area_name || 'Unassigned' }),
+          s.sub_area_name ? h('span', { class: 'muted', text: s.sub_area_name }) : null) },
       { key: 'status', label: 'Status', value: s => s.status, render: s => h('span', { class: 'cell-main' },
-        dot(STATUS[s.status]?.tone || 'off', STATUS[s.status]?.label || s.status || 'Unknown'),
-        s.is_accepting_orders === false ? dot('off', 'Not taking orders') : null) },
-      // Earning plan; prices and switches live under Earnings
+        h('span', { class: `pill ${STATUS[s.status]?.pill ?? ''}`, text: (STATUS[s.status]?.label || s.status || 'Unknown').toUpperCase() }),
+        s.is_accepting_orders === false ? h('span', { class: 'muted', text: 'Not taking orders' }) : null) },
+      { key: 'open_now', label: 'Now', value: s => (s.open_now ? 1 : 0), render: s => (s.open_now === undefined ? null
+        : h('span', { class: 'now', dataset: { open: String(!!s.open_now) } }, s.open_now ? 'Open' : 'Closed')) },
+      { key: 'hours_today', label: 'Hours', value: s => s.hours_today || '', render: s => (s.hours_configured === false
+        ? h('span', { class: 'bad', text: 'Not set' }) : h('span', { class: 'strong', text: s.hours_today || '–' })) },
+      { key: 'logins', label: 'Login', value: s => (s.logins || [])[0] || '', render: s => (noLogin(s)
+        ? h('span', { class: 'bad', text: 'No login' })
+        : loginText(s) && h('span', { class: 'strong', text: loginText(s) })) },
       { key: 'plan', label: 'Plan', value: s => s.plan, render: s => PLAN_LABEL[s.plan] || s.plan || '' },
-      { key: 'staff_count', label: 'Logins', num: true, value: s => Number(s.staff_count ?? 0), render: s => int(s.staff_count) },
       { key: 'orders_30d', label: '30-day orders', num: true, value: s => Number(s.orders_30d ?? 0), render: s => int(s.orders_30d) },
-      { key: 'revenue_30d', label: '30-day revenue', num: true, value: s => Number(s.revenue_30d ?? 0), render: s => money(s.revenue_30d) },
+      { key: 'revenue_30d', label: 'Revenue', num: true, value: s => Number(s.revenue_30d ?? 0), render: s => money(s.revenue_30d) },
+      { key: 'menu', label: 'Actions', sortable: false, hideLabel: true, cls: 'c-actions', render: s => h('button', {
+        type: 'button', class: 'icon-btn', 'aria-label': `More for ${s.name}`, onclick: () => rowMenu(s),
+      }, icon('more')) },
     ],
     initialSort: { key: 'name', dir: 1 },
     onOpen: openEdit,
@@ -67,9 +86,13 @@ export async function render(host, params = {}) {
 
   bulkBar = h('div', { class: 'bulkbar', hidden: true, role: 'region', 'aria-label': 'Selected shops' });
   const body = h('div', { class: 'adm-stack' }, loadingRows());
+  const head = viewHead('Shops', hoursBtn, addBtn);
+  const titleBox = h('div', { class: 'adm-title' });
+  head.querySelector('h2').replaceWith(titleBox);
+  titleBox.append(h('h2', { id: 'view-title', text: 'Shops' }), subEl);
   clear(host,
-    viewHead('Shops', addBtn),
-    h('div', { class: 'toolbar' }, search.el, filter.el, count),
+    head,
+    h('div', { class: 'toolbar toolbar-chips' }, chipsEl, search.el, count),
     body, bulkBar);
   state.countEl = count;
 
@@ -88,18 +111,49 @@ export async function render(host, params = {}) {
   }
 }
 
+function initials(name) {
+  const words = String(name || '').replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(Boolean);
+  return ((words[0]?.[0] || '') + (words[1]?.[0] || words[0]?.[1] || '')).toUpperCase() || '?';
+}
+
+/** One of four warm tile tints, the same for a name every time. */
+function hue(name) {
+  let n = 0;
+  for (const ch of String(name || '')) n = (n * 31 + ch.codePointAt(0)) % 997;
+  return String(n % 4);
+}
+
+function loginText(s) {
+  const list = s.logins || [];
+  if (!list.length) return Number(s.staff_count) ? int(s.staff_count) : null;
+  return list.length > 1 ? `${list[0]} +${list.length - 1}` : list[0];
+}
+
+function shown() {
+  const q = state.query.trim().toLowerCase();
+  const test = FILTERS.find(f => f.value === state.filter)?.test || (() => true);
+  return state.shops.filter(s => test(s) && (!q || [s.name, s.area_name, s.sub_area_name].some(v => String(v || '').toLowerCase().includes(q))));
+}
+
+function renderChips() {
+  clear(chipsEl, FILTERS.map(f => h('button', {
+    type: 'button', class: 'fchip', 'aria-pressed': String(state.filter === f.value),
+    onclick: () => { state.filter = f.value; applyFilter(); },
+  }, f.label, h('span', { class: 'fchip-n num', text: int(state.shops.filter(f.test).length) }))));
+}
+
 function applyFilter() {
   if (!table) return;
-  const q = state.query.trim().toLowerCase();
-  const rows = state.shops.filter(s => {
-    if (state.filter === 'nohours') { if (s.hours_configured !== false) return false; }
-    else if (state.filter === 'nologin') { if (Number(s.staff_count) !== 0 || s.status === 'hidden') return false; }
-    else if (state.filter !== 'all' && s.status !== state.filter) return false;
-    if (!q) return true;
-    return [s.name, s.area_name, s.sub_area_name].some(v => String(v || '').toLowerCase().includes(q));
-  });
+  const rows = shown();
   table.setRows(rows);
-  if (state.countEl) state.countEl.textContent = rows.length === state.shops.length ? plural(rows.length, 'shop') : `${rows.length} of ${state.shops.length} shops`;
+  renderChips();
+  const open = state.shops.filter(s => s.open_now).length;
+  subEl.textContent = `${plural(state.shops.length, 'shop')} · ${int(open)} open right now`;
+  if (state.countEl) state.countEl.textContent = rows.length === state.shops.length ? '' : `${rows.length} of ${state.shops.length} shops`;
+}
+
+function selectedShops() {
+  return state.shops.filter(s => state.selected.has(s.id));
 }
 
 function syncBulk() {
@@ -108,10 +162,14 @@ function syncBulk() {
   hostEl?.classList.toggle('has-bulk', n > 0);
   if (!n) return;
   clear(bulkBar,
-    h('span', { class: 'grow', text: `${plural(n, 'shop')} selected` }),
-    h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => { state.selected.clear(); table.refresh(); syncBulk(); }, text: 'Clear' }),
-    h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => openHours([...state.selected]) },
-      icon('clock', 'ico-sm'), h('span', { text: `Apply hours to ${plural(n, 'shop')}` })));
+    h('span', { class: 'bulk-n num', text: `${n} selected` }),
+    h('span', { class: 'bulk-sep', 'aria-hidden': 'true' }),
+    h('button', { type: 'button', class: 'btn btn-sm bulk-btn', onclick: () => openHours([...state.selected]) },
+      icon('clock', 'ico-sm'), h('span', { text: 'Set hours' })),
+    h('button', { type: 'button', class: 'btn btn-sm bulk-btn', onclick: openStatusBulk, text: 'Change status' }),
+    h('button', { type: 'button', class: 'btn btn-sm bulk-btn', onclick: exportCsv },
+      icon('download', 'ico-sm'), h('span', { text: 'Export CSV' })),
+    h('button', { type: 'button', class: 'btn btn-sm bulk-btn bulk-clear', onclick: () => { state.selected.clear(); table.refresh(); syncBulk(); }, text: 'Clear' }));
 }
 
 /** After a save, reload the list (counts and hours flags come from the server). */
@@ -123,6 +181,79 @@ async function reload() {
     for (const id of [...state.selected]) if (!ids.has(id)) state.selected.delete(id);
     if (hostEl?.isConnected) { applyFilter(); syncBulk(); }
   } catch { /* the list keeps its old values; the next visit reloads */ }
+}
+
+// ── Row menu ──
+
+function rowMenu(s) {
+  const go = href => { view.close(); location.hash = href; };
+  const opt = (ico, text, onclick) => h('button', { type: 'button', class: 'option', onclick }, icon(ico), h('span', { class: 'grow', text }));
+  const view = sheet({
+    title: s.name,
+    body: h('div', { class: 'options' },
+      opt('pencil', 'Edit shop', () => { view.close(); openEdit(s); }),
+      opt('clock', 'Set opening hours', () => { view.close(); openHours([s.id]); }),
+      opt('users', noLogin(s) ? 'Add a vendor login' : 'Vendor logins', () => go(noLogin(s) ? `#/vendors?missing=1&shop=${encodeURIComponent(s.id)}` : '#/vendors')),
+      opt('menu', 'Menu', () => go(`#/menus?shop=${encodeURIComponent(s.id)}`)),
+      opt('wallet', 'Plan and prices', () => go(`#/earnings?tab=plans&shop=${encodeURIComponent(s.id)}`))),
+  });
+}
+
+// ── Bulk: status and CSV ──
+
+function names(list) {
+  const all = list.map(s => s.name);
+  return all.length <= 3 ? all.join(', ') : `${all.slice(0, 3).join(', ')} and ${all.length - 3} more`;
+}
+
+function openStatusBulk() {
+  const list = selectedShops();
+  const status = statusRadios(null);
+  const errorEl = h('p', { class: 'error-text', role: 'alert', hidden: true });
+  const apply = h('button', { type: 'button', class: 'btn btn-primary', text: `Change ${plural(list.length, 'shop')}` });
+  const cancel = h('button', { type: 'button', class: 'btn btn-secondary', text: 'Cancel' });
+  const s = sheet({
+    title: 'Change status',
+    body: h('div', { class: 'sheet-form' }, h('p', { class: 'hint', text: names(list) }), status.el, errorEl),
+    footer: [cancel, apply],
+  });
+  cancel.addEventListener('click', s.close);
+  apply.addEventListener('click', () => {
+    const to = status.value;
+    if (!to) { errorEl.textContent = 'Pick a status.'; errorEl.hidden = false; return; }
+    busy(apply, async () => {
+      // One PATCH per shop, as the edit sheet sends, so each change gets its own audit row
+      const failed = [];
+      for (const shop of list.filter(x => x.status !== to)) {
+        try { await patch(`/shops/${shop.id}`, { status: to }); } catch { failed.push(shop); }
+      }
+      s.close();
+      if (failed.length) toast(`Couldn't change ${names(failed)}. The others are ${STATUS[to].label.toLowerCase()}.`, { kind: 'error' });
+      else toast(`${plural(list.length, 'shop')} now ${STATUS[to].label.toLowerCase()}`);
+      await reload();
+    });
+  });
+}
+
+/** The ticked rows as the table shows them. A cell starting with = + - @ gets a leading ' (no formulas). */
+function exportCsv() {
+  const cell = v => {
+    let text = v === null || v === undefined ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  const header = ['Shop', 'Area', 'Sub-area', 'Status', 'Open now', 'Hours today', 'Logins', 'Plan', '30-day orders', '30-day revenue'];
+  const rows = selectedShops().map(s => [s.name, s.area_name, s.sub_area_name, STATUS[s.status]?.label || s.status,
+    s.open_now ? 'Open' : 'Closed', s.hours_configured === false ? 'Not set' : s.hours_today, (s.logins || []).join(' '),
+    PLAN_LABEL[s.plan] || s.plan, s.orders_30d, s.revenue_30d]);
+  const csv = [header, ...rows].map(r => r.map(cell).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = h('a', { href: url, download: `shops-${new Date().toISOString().slice(0, 10)}.csv` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  toast(`Exported ${plural(rows.length, 'shop')}`);
 }
 
 // ── Sub-area picker (grouped by area) ──

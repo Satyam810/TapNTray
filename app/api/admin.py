@@ -132,6 +132,11 @@ async def admin_login(
     token = create_access_token(token_data, expires_delta=timedelta(hours=12))
     return AdminTokenResponse(access_token=token, token_type="bearer")
 
+@router.get("/me")
+async def admin_me(admin: AdminUser = Depends(get_current_super_admin)):
+    """Who is signed in: the admin sidebar's user row and the Overview greeting."""
+    return {"username": admin.username}
+
 @router.post("/verify-pin")
 async def verify_admin_pin(
     payload: VerifyPinRequest,
