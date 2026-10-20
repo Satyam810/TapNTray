@@ -30,7 +30,10 @@
   var foot = $(".foot");
   if (bar && hero && foot && "IntersectionObserver" in window) {
     var past = false, nearFoot = false;
-    var update = function () { bar.classList.toggle("is-on", past && !nearFoot); };
+    var update = function () {
+      bar.classList.toggle("is-on", past && !nearFoot);
+      root.classList.toggle("has-sticky-wa", past);
+    };
     new IntersectionObserver(function (entries) {
       var e = entries[0];
       past = !e.isIntersecting && e.boundingClientRect.top < 0;
