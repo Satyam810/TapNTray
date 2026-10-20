@@ -181,10 +181,15 @@
       btn.disabled = false;
       (field || login.elements.username).focus();
     };
-    // phones: keep the Log in button above the on-screen keyboard
+    // phones: keep the Log in button above the on-screen keyboard (on focus, and again once the
+    // keyboard has resized the visible area)
+    var keepButtonVisible = function () { btn.scrollIntoView({ block: "nearest" }); };
+    [login.elements.username, pass].forEach(function (input) {
+      input.addEventListener("focus", function () { window.setTimeout(keepButtonVisible, 300); });
+    });
     if (window.visualViewport) {
       window.visualViewport.addEventListener("resize", function () {
-        if (login.contains(document.activeElement)) btn.scrollIntoView({ block: "nearest" });
+        if (login.contains(document.activeElement)) keepButtonVisible();
       });
     }
     show.addEventListener("click", function () {
