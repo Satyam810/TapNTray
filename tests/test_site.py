@@ -60,7 +60,7 @@ async def test_pages_render_with_strict_csp_and_only_the_site_script(client, pat
     assert "script-src 'self';" in csp and "unsafe-inline" not in csp and "unsafe-eval" not in csp
     assert "frame-ancestors 'none'" in csp and "http" not in csp          # no third-party hosts
     scripts = SCRIPT.findall(resp.text)
-    assert len(scripts) == 1 and 'src="/site/js/site.js?v=5"' in scripts[0][0] and not scripts[0][1].strip()
+    assert len(scripts) == 1 and 'src="/site/js/site.js?v=6"' in scripts[0][0] and not scripts[0][1].strip()
     assert " style=" not in resp.text and " on" + "click=" not in resp.text
     assert '<meta name="description"' in resp.text and 'property="og:image"' in resp.text
     assert "fonts.googleapis" not in resp.text and '/site/fonts/manrope.woff2' in resp.text
@@ -113,6 +113,58 @@ def test_motion_respects_reduced_motion():
     assert "animation: none !important" in css
     js = (STATIC / "site" / "js" / "site.js").read_text(encoding="utf-8")
     assert "animate(" not in js and "requestAnimationFrame" not in js       # motion is CSS keyframes only
+
+
+async def test_footer_has_the_four_columns_and_whatsapp(client):
+    page = (await client.get("/shops")).text
+    footer = page[page.index('<footer class="foot">'):]
+
+    for head in ("Product", "For shops", "Legal", "Support"):
+        assert f">{head}</p>" in footer
+    for link in ("/how-it-works", "/shops", "/for-shops", "/for-shops#join", "/shop-login", "/terms", "/refunds",
+                 "/privacy", "/contact#grievance", "/contact", "https://wa.me/919999900002?text=help"):
+        assert f'href="{link}"' in footer
+    assert "© 2026 Tap N Tray · Made at LPU, for LPU" in text_of(footer)
+    assert "+91 99999 00002" in text_of(footer)
+
+
+async def test_sticky_whatsapp_bar_only_on_home_and_how_it_works(client):
+    for path in ("/", "/how-it-works"):
+        assert "data-sticky-wa" in (await client.get(path)).text
+    for path in ("/shops", "/for-shops", "/shop-login", "/terms"):
+        assert "data-sticky-wa" not in (await client.get(path)).text
+
+
+async def test_home_three_taps_copy(client):
+    page = text_of((await client.get("/")).text)
+    assert "No app, no sign-up. Pick a shop and your food in chat." in page
+    assert "The fee is shown before you pay." in page
+    assert "We message you when it's ready. Show the QR, take your food." in page
+    assert "Vendor view" not in page                     # the floating vendor card is gone
+
+
+async def test_how_it_works_faq_has_seven_answers_one_open(client):
+    page = (await client.get("/how-it-works")).text
+
+    assert page.count('class="qa-btn"') == 7
+    assert page.count('aria-expanded="true"') == 1 and page.count('aria-expanded="false"') == 6
+    text = text_of(page)
+    for q in ("Is this a delivery service?", "How much extra do I pay?", "How do I pay?",
+              "What if the shop can't take my order?", "Can I cancel my order?", "What if I'm late?",
+              "Do I need an app?"):
+        assert q in text
+    assert "Your phone and the kitchen, on the same clock." in text
+    assert "Example times. Shops set their own preparation time." in text
+    assert "Watch 19 minutes" not in text
+
+
+async def test_for_shops_has_no_before_after_and_the_new_copy(client):
+    text = text_of((await client.get("/for-shops")).text)
+
+    assert "Same kitchen. Different 1 PM." not in text and "Today, without it" not in text
+    assert "Payments & pricing" in text and "Start taking orders in a day." in text
+    assert "A small commission only on orders you get." in text
+    assert "One fixed amount a month, any number of orders." in text
 
 
 # ── real shop data ──
@@ -290,17 +342,17 @@ async def test_example_amounts_use_the_real_fee_maths(client):
     fee = messages.format_inr(total - Decimal("120"))
     for_shops = text_of((await client.get("/for-shops")).text)
     assert f"Student pays {messages.format_inr(total)}" in for_shops
-    assert f"₹120 food + {fee} fee, shown upfront" in for_shops
+    assert f"₹120 food + {fee} fee, paid by the student" in for_shops
     assert "Your bank gets ₹120" in for_shops
     assert "Example amounts. We agree your plan with you before the trial ends." in for_shops
     assert f"Paid {messages.format_inr(total)}" in text_of((await client.get("/")).text)
-    assert f"On a ₹120 order it is {fee}." in text_of((await client.get("/how-it-works")).text)
+    assert f"On a ₹120 order the fee is {fee}." in text_of((await client.get("/how-it-works")).text)
 
 
 async def test_faq_follows_the_refund_rules(client, monkeypatch):
     monkeypatch.setattr(settings, "PICKUP_GRACE_MINUTES", 25)
     page = text_of((await client.get("/how-it-works")).text)
-    assert "Collect it within 25 minutes after your pickup slot ends" in page
+    assert "Collect your order within 25 minutes after your pickup slot ends" in page
     assert f"usually in {settings.REFUND_DAYS_MIN}–{settings.REFUND_DAYS_MAX} working days" in page
 
 
@@ -448,7 +500,8 @@ async def test_shop_login_page_has_a_labelled_form(client):
     assert '<label for="login-user">Username</label>' in page and 'autocomplete="username"' in page
     assert '<label for="login-pass">Password</label>' in page and 'autocomplete="current-password"' in page
     assert 'aria-controls="login-pass"' in page                      # the show/hide button
-    assert 'href="/contact#shops"' in page and 'href="/for-shops#join"' in page
+    assert 'href="https://wa.me/919999900002?text=Forgot%20shop%20password"' in page    # reset on WhatsApp
+    assert 'href="/for-shops#join"' in page and "Admins use" not in page
     assert '<meta name="robots" content="noindex">' in page
 
 

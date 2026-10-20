@@ -6,14 +6,14 @@
   <div class="rib rib-home" aria-hidden="true"></div>
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="eyebrow">Pre-order &amp; pickup · not delivery</p>
-      <h1 class="h-hero">Skip the line,<br> not the meal.</h1>
-      <p class="lede">Pre-order from your campus canteen on WhatsApp, pick a pickup time and pay by UPI. It's cooked for your slot, so you just walk up and collect. No delivery, no waiting.</p>
-      <div class="actions">
-        {{ ui.wa("Start on WhatsApp", "btn btn-ink") }}
+      <p class="eyebrow in1">Pre-order &amp; pickup · not delivery</p>
+      <h1 class="h-hero in2">Skip the line,<br> <span class="uline-wrap">not the meal.<span class="uline" aria-hidden="true"></span></span></h1>
+      <p class="lede in3">Pre-order from your campus canteen on WhatsApp, pick a pickup time and pay by UPI. It's cooked for your slot, so you just walk up and collect. No delivery, no waiting.</p>
+      <div class="actions in4">
+        {{ ui.wa("Start on WhatsApp", "btn btn-ink", icon=True) }}
         <a class="btn btn-light" href="/for-shops">I run a food shop</a>
       </div>
-      <ul class="facts">
+      <ul class="facts in5">
         <li>No app to install</li>
         <li>Pickup slots</li>
         <li>UPI, cards, netbanking</li>
@@ -42,7 +42,6 @@
         <p class="kcard-item">{{ example.items }}</p>
         <span class="kcard-btn">Start cooking</span>
       </div>
-      <p class="tag-float"><small>Vendor view</small>Orders arrive paid</p>
     </div>
   </div>
 </section>
@@ -55,33 +54,41 @@
     </div>
     <a class="link-u" href="/how-it-works">See the full flow {{ ui.arrow() }}</a>
   </div>
-  <ol class="steps">
-    <li class="step">
-      <span class="step-no" aria-hidden="true">01</span>
-      <div class="step-art" aria-hidden="true">
-        <span class="bub me">hi</span>
-        <span class="bub">Hey! Pick a shop near you.</span>
+  <ol class="taps">
+    <li class="tap tap-1">
+      <span class="tap-node" aria-hidden="true">01</span>
+      <span class="tap-seg" aria-hidden="true"><span></span></span>
+      <div class="tap-card">
+        <div class="tap-art" aria-hidden="true">
+          <span class="bub me tv1">hi</span>
+          <span class="bub tv1b">Hey! Pick a shop near you.</span>
+        </div>
+        <h3>Say hi on WhatsApp</h3>
+        <p>No app, no sign-up. Pick a shop and your food in chat.</p>
       </div>
-      <h3>Say hi on WhatsApp</h3>
-      <p>No app, no sign-up. Browse shops in chat.</p>
     </li>
-    <li class="step">
-      <span class="step-no" aria-hidden="true">02</span>
-      <div class="step-art step-art-row" aria-hidden="true">
-        <span class="slot slot-on">1:05 PM</span>
-        <span class="slot">1:20 PM</span>
-        <span class="slot slot-full">Full</span>
+    <li class="tap tap-2">
+      <span class="tap-node" aria-hidden="true">02</span>
+      <span class="tap-seg" aria-hidden="true"><span></span></span>
+      <div class="tap-card">
+        <div class="tap-art tap-art-col" aria-hidden="true">
+          <span class="tap-slots"><span class="slot tv2">1:05 PM</span><span class="slot">1:20 PM</span><span class="slot slot-full">Full</span></span>
+          <span class="paid-chip tv-upi">{{ ui.check() }}Paid {{ example.total_inr }} via UPI</span>
+        </div>
+        <h3>Pick a time, pay by UPI</h3>
+        <p>The fee is shown before you pay.</p>
       </div>
-      <h3>Pick a time, pay by UPI</h3>
-      <p>The fee is shown before you pay.</p>
     </li>
-    <li class="step">
-      <span class="step-no" aria-hidden="true">03</span>
-      <div class="step-art step-art-row" aria-hidden="true">
-        <span class="ready-pill"><span class="ok">{{ ui.check() }}</span>Ready at Food Square</span>
+    <li class="tap tap-3">
+      <span class="tap-node" aria-hidden="true">03</span>
+      <div class="tap-card">
+        <div class="tap-art tap-art-row" aria-hidden="true">
+          {{ ui.qr() }}
+          <span class="ready-pill tv3"><span class="ok">{{ ui.check() }}</span>Ready at Food Square</span>
+        </div>
+        <h3>Walk up and collect</h3>
+        <p>We message you when it's ready. Show the QR, take your food.</p>
       </div>
-      <h3>Walk up and collect</h3>
-      <p>We ping you. Show the QR at the counter.</p>
     </li>
   </ol>
 </section>
@@ -155,7 +162,7 @@
   <p class="body-lg">Save the number, send hi, and your next meal is a slot away.</p>
   {% if whatsapp_link %}
   <div class="actions actions-center">
-    {{ ui.wa("Order on WhatsApp", "btn btn-ink") }}
+    {{ ui.wa("Order on WhatsApp", "btn btn-ink", icon=True) }}
     <span class="wa-number">{{ whatsapp_number }}</span>
   </div>
   {% endif %}
