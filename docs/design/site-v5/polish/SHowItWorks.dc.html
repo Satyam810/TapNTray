@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How Tap N Tray works</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0E0E10}a:hover{color:#C2410C}
+@keyframes flow{0%{background-position:0% 50%}100%{background-position:100% 50%}}
+@keyframes arc{0%{stroke-dashoffset:1445}80%,100%{stroke-dashoffset:0}}
+@keyframes hand{0%{transform:rotate(-20deg)}80%,100%{transform:rotate(268deg)}}
+@keyframes t1{0%,76%{opacity:1}80%,100%{opacity:0}}
+@keyframes t2{0%,78%{opacity:0}82%,96%{opacity:1}100%{opacity:0}}
+@keyframes ch1{0%,6%{opacity:0;transform:translateY(8px)}10%,94%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes ch2{0%,34%{opacity:0;transform:translateY(8px)}38%,94%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes ch3{0%,76%{opacity:0;transform:translateY(8px) scale(.95)}82%,94%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.w-rib{animation:flow 10s ease-in-out infinite alternate}
+.w-arc{stroke-dasharray:1445;animation:arc 12s cubic-bezier(.45,0,.25,1) infinite}
+.w-hand{transform-origin:50% 100%;animation:hand 12s cubic-bezier(.45,0,.25,1) infinite}
+.w-t1{animation:t1 12s infinite}.w-t2{animation:t2 12s infinite}
+.w-c1{animation:ch1 12s infinite both}.w-c2{animation:ch2 12s infinite both}.w-c3{animation:ch3 12s infinite both}
+.w-br{animation:breathe 6s ease-in-out infinite}
+@keyframes tlhead{0%{transform:translateX(0)}92%,100%{transform:translateX(1096px)}}
+@keyframes tlfill{0%{transform:scaleX(0)}92%,100%{transform:scaleX(1)}}
+@keyframes tlA{0%{opacity:0;transform:translateY(10px) scale(.96)}3%,94%{opacity:1;transform:none}99%,100%{opacity:0}}
+@keyframes tlB{0%,15%{opacity:0;transform:translateY(10px) scale(.96)}19%,94%{opacity:1;transform:none}99%,100%{opacity:0}}
+@keyframes tlC{0%,40%{opacity:0;transform:translateY(10px) scale(.96)}44%,94%{opacity:1;transform:none}99%,100%{opacity:0}}
+@keyframes tlD{0%,79%{opacity:0;transform:translateY(10px) scale(.96)}83%,94%{opacity:1;transform:none}99%,100%{opacity:0}}
+@keyframes k1{0%,14%{opacity:1}15%,100%{opacity:0}}
+@keyframes k2{0%,14%{opacity:0}15%,34%{opacity:1}35%,100%{opacity:0}}
+@keyframes k3{0%,34%{opacity:0}35%,79%{opacity:1}80%,100%{opacity:0}}
+@keyframes k4{0%,79%{opacity:0}80%,91%{opacity:1}92%,100%{opacity:0}}
+@keyframes k5{0%,91%{opacity:0}92%,100%{opacity:1}}
+.tl-head{animation:tlhead 14s linear infinite}.tl-fill{animation:tlfill 14s linear infinite}
+.tl-e1{animation:tlA 14s infinite both}.tl-e2,.tl-e4{animation:tlB 14s infinite both}.tl-e5{animation:tlC 14s infinite both}.tl-e3,.tl-e6{animation:tlD 14s infinite both}
+.tl-k1{animation:k1 14s infinite}.tl-k2{animation:k2 14s infinite}.tl-k3{animation:k3 14s infinite}.tl-k4{animation:k4 14s infinite}.tl-k5{animation:k5 14s infinite}
+@media (prefers-reduced-motion: reduce){.tl-head{animation:none;transform:translateX(1096px)}.tl-fill{animation:none}.tl-e1,.tl-e2,.tl-e3,.tl-e4,.tl-e5,.tl-e6{animation:none;opacity:1}.tl-k1,.tl-k2,.tl-k3,.tl-k4{animation:none;opacity:0}.tl-k5{animation:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.w-rib,.w-arc,.w-hand,.w-c1,.w-c2,.w-c3,.w-br{animation:none;opacity:1}.w-arc{stroke-dashoffset:300}.w-t1{animation:none;opacity:0}.w-t2{animation:none;opacity:1}}
+
+@keyframes ftflow{0%{background-position:0% 50%}100%{background-position:100% 50%}}
+.ft-line{animation:ftflow 8s ease-in-out infinite alternate}
+.ft a.fl{color:#A9A59C;text-decoration:none;transition:color .15s}
+.ft a.fl:hover{color:#FFFFFF}
+@media (prefers-reduced-motion: reduce){.ft-line{animation:none}}
+
+@keyframes sa0{0%,0%{opacity:0;transform:translateY(8px)}3%,95%{opacity:1;transform:none}100%{opacity:0}}
+.sa0{animation:sa0 14s infinite both}
+@keyframes sa1{0%,18%{opacity:0;transform:translateY(8px)}21%,95%{opacity:1;transform:none}100%{opacity:0}}
+.sa1{animation:sa1 14s infinite both}
+@keyframes sa2{0%,38%{opacity:0;transform:translateY(8px)}41%,95%{opacity:1;transform:none}100%{opacity:0}}
+.sa2{animation:sa2 14s infinite both}
+@keyframes sa3{0%,62%{opacity:0;transform:translateY(8px)}65%,95%{opacity:1;transform:none}100%{opacity:0}}
+.sa3{animation:sa3 14s infinite both}
+@keyframes sa4{0%,82%{opacity:0;transform:translateY(8px)}85%,95%{opacity:1;transform:none}100%{opacity:0}}
+.sa4{animation:sa4 14s infinite both}
+@keyframes sw0{0%,17%{opacity:1}18%,100%{opacity:0}}
+.sw0{animation:sw0 14s infinite both}
+@keyframes cap0{0%,17%{color:#0E0E10;border-color:#FF6A1F}18%,100%{color:#A8A49B;border-color:#ECE8E1}}
+.cap0{animation:cap0 14s infinite}
+@keyframes sw1{0%,17%{opacity:0}18%,37%{opacity:1}38%,100%{opacity:0}}
+.sw1{animation:sw1 14s infinite both}
+@keyframes cap1{0%,17%{color:#A8A49B;border-color:#ECE8E1}18%,37%{color:#0E0E10;border-color:#FF6A1F}38%,100%{color:#A8A49B;border-color:#ECE8E1}}
+.cap1{animation:cap1 14s infinite}
+@keyframes sw2{0%,37%{opacity:0}38%,61%{opacity:1}62%,100%{opacity:0}}
+.sw2{animation:sw2 14s infinite both}
+@keyframes cap2{0%,37%{color:#A8A49B;border-color:#ECE8E1}38%,61%{color:#0E0E10;border-color:#FF6A1F}62%,100%{color:#A8A49B;border-color:#ECE8E1}}
+.cap2{animation:cap2 14s infinite}
+@keyframes sw3{0%,61%{opacity:0}62%,81%{opacity:1}82%,100%{opacity:0}}
+.sw3{animation:sw3 14s infinite both}
+@keyframes cap3{0%,61%{color:#A8A49B;border-color:#ECE8E1}62%,81%{color:#0E0E10;border-color:#FF6A1F}82%,100%{color:#A8A49B;border-color:#ECE8E1}}
+.cap3{animation:cap3 14s infinite}
+@keyframes sw4{0%,81%{opacity:0}82%,100%{opacity:1}}
+.sw4{animation:sw4 14s infinite both}
+@keyframes cap4{0%,81%{color:#A8A49B;border-color:#ECE8E1}82%,99%{color:#0E0E10;border-color:#FF6A1F}100%,100%{color:#A8A49B;border-color:#ECE8E1}}
+.cap4{animation:cap4 14s infinite}
+@keyframes cook{0%,38%{transform:scaleX(0)}62%,100%{transform:scaleX(1)}}.cook{transform-origin:0 50%;animation:cook 14s linear infinite}
+@keyframes ring{0%{stroke-dashoffset:540}95%,100%{stroke-dashoffset:0}}.ring{stroke-dasharray:540;animation:ring 14s linear infinite}
+@keyframes sigR{0%,18%{transform:translateX(0);opacity:0}19%{opacity:1}26%{transform:translateX(150px);opacity:1}27%,100%{opacity:0;transform:translateX(150px)}}.sigR{animation:sigR 14s cubic-bezier(.5,0,.3,1) infinite}
+@keyframes sigL{0%,62%{transform:translateX(0);opacity:0}63%{opacity:1}70%{transform:translateX(-150px);opacity:1}71%,100%{opacity:0;transform:translateX(-150px)}}.sigL{animation:sigL 14s cubic-bezier(.5,0,.3,1) infinite}
+@keyframes sig2R{0%,82%{transform:translateX(0);opacity:0}83%{opacity:1}90%{transform:translateX(150px);opacity:1}91%,100%{opacity:0;transform:translateX(150px)}}.sig2R{animation:sig2R 14s cubic-bezier(.5,0,.3,1) infinite}
+@media (prefers-reduced-motion: reduce){.sa0,.sa1,.sa2,.sa3,.sa4,.cook,.ring,.cap0,.cap1,.cap2,.cap3,.cap4{animation:none;opacity:1;transform:none}.ring{stroke-dashoffset:0}.sw0,.sw1,.sw2,.sw3{animation:none;opacity:0}.sw4{animation:none;opacity:1}.sigR,.sigL,.sig2R{animation:none;opacity:0}}
+</style>
+</helmet>
+<div style="width: 1440px; background: #FAFAF7; color: #0E0E10; font-family: 'Manrope', system-ui, sans-serif;">
+
+  <section style="position: relative; height: 900px; overflow: hidden;">
+    <div class="w-rib" style="position: absolute; inset: 0; clip-path: polygon(1040px 0, 1440px 0, 1440px 900px, 760px 900px); background: linear-gradient(110deg, #FFB020, #FF8A3D, #FF6A1F, #FF4D2E, #FF8A3D); background-size: 300% 300%;"></div>
+
+    <div style="position: relative; display: flex; align-items: center; justify-content: space-between; padding: 28px 72px;">
+      <a href="Home.dc.html" style="display: flex; align-items: center; gap: 12px; text-decoration: none; color: #0E0E10;">
+        <span style="width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #FFB020, #FF5A1F); display: flex; align-items: center; justify-content: center;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"><path d="M3 15h18"></path><path d="M5 15a7 7 0 0 1 14 0"></path><path d="M12 6v2"></path><path d="M4 19h16"></path></svg></span>
+        <span style="font-size: 20px; font-weight: 800; letter-spacing: -0.02em;">Tap N Tray</span>
+      </a>
+      <div style="display: flex; align-items: center; gap: 32px; font-size: 15px; font-weight: 700;">
+        <a href="HowItWorks.dc.html" style="text-decoration: none; color: #0E0E10; border-bottom: 2px solid #0E0E10; padding-bottom: 2px;">How it works</a>
+        <a href="Shops.dc.html" style="text-decoration: none; color: #0E0E10;">Shops</a>
+        <a href="ForShops.dc.html" style="text-decoration: none; color: #0E0E10;">For shop owners</a>
+        <a href="VendorLogin.dc.html" style="text-decoration: none; color: #0E0E10; padding: 11px 18px; border-radius: 999px; border: 1.5px solid #0E0E10;">Shop login</a>
+        <a href="https://wa.me/916284893478?text=hi" style="text-decoration: none; color: #FFFFFF; background: #0E0E10; padding: 12px 20px; border-radius: 999px;">Order on WhatsApp</a>
+      </div>
+    </div>
+
+    <div style="position: relative; width: 600px; padding: 110px 0 0 72px; display: flex; flex-direction: column; gap: 26px;">
+      <span style="font-size: 14px; font-weight: 700; letter-spacing: .08em; color: #C2410C;">HOW IT WORKS</span>
+      <h1 style="margin: 0; font-size: 80px; line-height: 1; font-weight: 800; letter-spacing: -0.045em;">You pick the time.<br>We hit it.</h1>
+      <p style="margin: 0; font-size: 19px; line-height: 1.65; color: #4A4843;">Tap N Tray isn't delivery. You order ahead on WhatsApp, choose when you'll collect, and the canteen cooks for that exact time. You walk up, show your QR, and go.</p>
+      <div style="display: flex; gap: 14px; padding-top: 6px;">
+        <a href="https://wa.me/916284893478?text=hi" style="text-decoration: none; background: #0E0E10; color: #FFFFFF; padding: 18px 28px; border-radius: 12px; font-size: 17px; font-weight: 700;">Try it on WhatsApp</a>
+        <a href="Shops.dc.html" style="text-decoration: none; color: #0E0E10; padding: 18px 22px; border-radius: 12px; font-size: 17px; font-weight: 700; background: #FFFFFF; border: 1px solid #E4E1DA;">See shops</a>
+      </div>
+    </div>
+
+    <div class="w-br" style="position: absolute; left: 740px; top: 150px; width: 620px; height: 620px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.7), rgba(255,255,255,0) 70%);"></div>
+    <svg aria-hidden="true" width="560" height="560" viewBox="0 0 560 560" style="position: absolute; left: 770px; top: 180px;">
+      <defs><linearGradient id="wclk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB020"></stop><stop offset="1" stop-color="#FF4D2E"></stop></linearGradient></defs>
+      <circle cx="280" cy="280" r="250" fill="#FFFFFF" stroke="#ECE8E1" stroke-width="1.5"></circle>
+      <circle cx="280" cy="280" r="230" fill="none" stroke="#F3EFE8" stroke-width="14"></circle>
+      <circle class="w-arc" cx="280" cy="280" r="230" fill="none" stroke="url(#wclk)" stroke-width="14" stroke-linecap="round" transform="rotate(-110 280 280)"></circle>
+      <g stroke="#CFC9BF" stroke-width="3" stroke-linecap="round">
+        <line x1="280" y1="60" x2="280" y2="78"></line><line x1="280" y1="60" x2="280" y2="72" transform="rotate(30 280 280)"></line><line x1="280" y1="60" x2="280" y2="72" transform="rotate(60 280 280)"></line><line x1="280" y1="60" x2="280" y2="78" transform="rotate(90 280 280)"></line><line x1="280" y1="60" x2="280" y2="72" transform="rotate(120 280 280)"></line><line x1="280" y1="60" x2="280" y2="72" transform="rotate(150 280 280)"></line><line x1="280" y1="60" x2="280" y2="78" transform="rotate(180 280 280)"></line><line x1="280" y1="60" x2="280" y2="72" transform="rotate(210 280 280)"></line><line x1="280" y1="60" x2="280" y2="72" transform="rotate(240 280 280)"></line><line x1="280" y1="60" x2="280" y2="78" transform="rotate(270 280 280)"></line><line x1="280" y1="60" x2="280" y2="72" transform="rotate(300 280 280)"></line><line x1="280" y1="60" x2="280" y2="72" transform="rotate(330 280 280)"></line>
+      </g>
+      <circle cx="280" cy="280" r="10" fill="#0E0E10"></circle>
+    </svg>
+    <div class="w-hand" style="position: absolute; left: 1048px; top: 280px; width: 4px; height: 180px; border-radius: 4px; background: #0E0E10;"></div>
+    <div style="position: absolute; left: 950px; top: 480px; width: 200px; display: flex; flex-direction: column; align-items: center;">
+      <div style="position: relative; height: 22px; width: 200px; font-size: 13px; font-weight: 800; letter-spacing: .1em; text-align: center;">
+        <span class="w-t1" style="position: absolute; left: 0; right: 0; color: #8A867E;">COOKING FOR</span>
+        <span class="w-t2" style="position: absolute; left: 0; right: 0; color: #15803D;">READY AT</span>
+      </div>
+      <span style="font-size: 44px; font-weight: 800; letter-spacing: -0.04em;">1:05 PM</span>
+    </div>
+    <div class="w-c1" style="position: absolute; left: 1170px; top: 190px; padding: 12px 16px; border-radius: 14px; background: #FFFFFF; box-shadow: 0 18px 36px rgba(14,14,16,.12); display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 12px; font-weight: 700; color: #8A867E;">12:48 PM</span><span style="font-size: 14px; font-weight: 800;">Ordered on WhatsApp</span></div>
+    <div class="w-c2" style="position: absolute; left: 1220px; top: 540px; padding: 12px 16px; border-radius: 14px; background: #FFFFFF; box-shadow: 0 18px 36px rgba(14,14,16,.12); display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 12px; font-weight: 700; color: #B45309;">12:55 PM</span><span style="font-size: 14px; font-weight: 800;">Kitchen starts</span></div>
+    <div class="w-c3" style="position: absolute; left: 780px; top: 670px; padding: 12px 16px; border-radius: 14px; background: #0E0E10; color: #FFFFFF; box-shadow: 0 20px 40px rgba(14,14,16,.25); display: flex; align-items: center; gap: 10px;"><span style="width: 26px; height: 26px; border-radius: 50%; background: #22C55E; display: flex; align-items: center; justify-content: center;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0E0E10" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></span><span style="display: flex; flex-direction: column;"><span style="font-size: 12px; font-weight: 700; color: #86EFAC;">1:05 PM</span><span style="font-size: 14px; font-weight: 800;">Ready. Walk up.</span></span></div>
+  </section>
+
+  <section style="padding: 140px 72px 60px;">
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 40px;">
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <span style="font-size: 14px; font-weight: 700; letter-spacing: .08em; color: #C2410C;">ONE ORDER, LIVE</span>
+        <h2 style="margin: 0; font-size: 56px; line-height: 1.05; font-weight: 800; letter-spacing: -0.04em;">Your phone and the kitchen,<br>on the same clock.</h2>
+      </div>
+      <span style="max-width: 340px; font-size: 16px; line-height: 1.6; color: #6B6862;">19 minutes of lunch in 14 seconds. Watch both screens update the moment something happens.</span>
+    </div>
+
+    <div style="position: relative; margin-top: 52px; height: 720px; background: #FFFFFF; border: 1px solid #EFECE6; border-radius: 32px; overflow: hidden;">
+      <div style="position: absolute; inset: 0; background: radial-gradient(600px 300px at 50% 0%, rgba(255,176,32,.10), rgba(255,176,32,0) 70%);"></div>
+
+      <!-- labels -->
+      <span style="position: absolute; left: 96px; top: 34px; font-size: 12px; font-weight: 800; letter-spacing: .14em; color: #8A867E;">YOUR PHONE</span>
+      <span style="position: absolute; right: 96px; top: 34px; font-size: 12px; font-weight: 800; letter-spacing: .14em; color: #8A867E;">THE KITCHEN SCREEN</span>
+
+      <!-- phone -->
+      <div style="position: absolute; left: 80px; top: 66px; width: 300px; height: 520px; border-radius: 40px; background: #0E0E10; padding: 10px; box-sizing: border-box; box-shadow: 0 30px 60px rgba(14,14,16,.18);">
+        <div style="width: 100%; height: 100%; border-radius: 31px; overflow: hidden; background: #EFE7DE; display: flex; flex-direction: column;">
+          <div style="background: #075E54; color: #FFFFFF; padding: 26px 14px 12px; display: flex; align-items: center; gap: 10px;">
+            <div style="width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #FFB020, #FF5A1F); display: flex; align-items: center; justify-content: center;"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"><path d="M3 15h18"></path><path d="M5 15a7 7 0 0 1 14 0"></path><path d="M12 6v2"></path><path d="M4 19h16"></path></svg></div>
+            <span style="font-size: 14px; font-weight: 700;">Tap N Tray</span>
+          </div>
+          <div style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px; padding: 14px 12px; font-size: 13px; line-height: 1.4;">
+            <div class="sa0" style="align-self: flex-end; background: #D9FDD3; padding: 8px 12px; border-radius: 10px 10px 2px 10px; max-width: 80%;">hi</div>
+            <div class="sa1" style="align-self: flex-start; background: #FFFFFF; padding: 9px 12px; border-radius: 10px 10px 10px 2px; max-width: 84%;">Paid ₹122.91 · pickup <b>1:05 PM</b> at South City Cafe.</div>
+            <div class="sa2" style="align-self: flex-start; background: #FFFFFF; padding: 9px 12px; border-radius: 10px 10px 10px 2px; max-width: 84%;">The kitchen started your order.</div>
+            <div class="sa3" style="align-self: flex-start; background: #FFFFFF; padding: 9px 12px; border-radius: 10px 10px 10px 2px; max-width: 84%; border-left: 4px solid #25D366; font-weight: 700;">Ready! Show this QR at the counter.</div>
+            <div class="sa4" style="align-self: flex-start; background: #FFFFFF; padding: 9px 12px; border-radius: 10px 10px 10px 2px; max-width: 84%; display: flex; align-items: center; gap: 8px;"><span style="width: 18px; height: 18px; border-radius: 50%; background: #16A34A; display: flex; align-items: center; justify-content: center; flex: 0 0 18px;"><svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></span>Picked up. Enjoy your dosa.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- centre clock -->
+      <div style="position: absolute; left: 570px; top: 150px; width: 300px; height: 300px;">
+        <svg aria-hidden="true" width="300" height="300" viewBox="0 0 200 200" style="position: absolute; inset: 0;">
+          <defs><linearGradient id="hring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB020"></stop><stop offset=".7" stop-color="#FF5A1F"></stop><stop offset="1" stop-color="#16A34A"></stop></linearGradient></defs>
+          <circle cx="100" cy="100" r="86" fill="#0E0E10"></circle>
+          <circle cx="100" cy="100" r="86" fill="none" stroke="#26262A" stroke-width="6"></circle>
+          <circle class="ring" cx="100" cy="100" r="86" fill="none" stroke="url(#hring)" stroke-width="6" stroke-linecap="round" transform="rotate(-90 100 100)"></circle>
+        </svg>
+        <span style="position: absolute; left: 0; right: 0; top: 96px; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: .16em; color: #8A867E;">CAMPUS TIME</span>
+        <div style="position: absolute; left: 0; right: 0; top: 118px; height: 60px;"><span class="sw0" style="position: absolute; left: 0; right: 0; text-align: center; font-size: 46px; font-weight: 800; letter-spacing: -0.03em; color: #FFFFFF;">12:46</span><span class="sw1" style="position: absolute; left: 0; right: 0; text-align: center; font-size: 46px; font-weight: 800; letter-spacing: -0.03em; color: #FFFFFF;">12:48</span><span class="sw2" style="position: absolute; left: 0; right: 0; text-align: center; font-size: 46px; font-weight: 800; letter-spacing: -0.03em; color: #FFB020;">12:55</span><span class="sw3" style="position: absolute; left: 0; right: 0; text-align: center; font-size: 46px; font-weight: 800; letter-spacing: -0.03em; color: #FF8A3D;">1:03</span><span class="sw4" style="position: absolute; left: 0; right: 0; text-align: center; font-size: 46px; font-weight: 800; letter-spacing: -0.03em; color: #4ADE80;">1:05</span></div>
+        <div style="position: absolute; left: 0; right: 0; top: 182px; height: 20px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-align: center;">
+          <span class="sw0" style="position: absolute; left: 0; right: 0; color: #A9A59C;">ORDERING</span>
+          <span class="sw1" style="position: absolute; left: 0; right: 0; color: #FFB020;">PAID · SLOT 1:05</span>
+          <span class="sw2" style="position: absolute; left: 0; right: 0; color: #FFB020;">COOKING</span>
+          <span class="sw3" style="position: absolute; left: 0; right: 0; color: #4ADE80;">READY</span>
+          <span class="sw4" style="position: absolute; left: 0; right: 0; color: #4ADE80;">COLLECTED ON TIME</span>
+        </div>
+      </div>
+      <!-- sync signals -->
+      <div style="position: absolute; left: 400px; top: 299px; width: 150px; height: 2px; background: repeating-linear-gradient(90deg, #E4E1DA 0 6px, transparent 6px 12px);"></div>
+      <div style="position: absolute; left: 890px; top: 299px; width: 150px; height: 2px; background: repeating-linear-gradient(90deg, #E4E1DA 0 6px, transparent 6px 12px);"></div>
+      <span class="sigR" style="position: absolute; left: 395px; top: 294px; width: 12px; height: 12px; border-radius: 50%; background: #FF6A1F; box-shadow: 0 0 0 6px rgba(255,106,31,.18);"></span>
+      <span class="sigR" style="position: absolute; left: 885px; top: 294px; width: 12px; height: 12px; border-radius: 50%; background: #FF6A1F; box-shadow: 0 0 0 6px rgba(255,106,31,.18);"></span>
+      <span class="sigL" style="position: absolute; left: 1035px; top: 294px; width: 12px; height: 12px; border-radius: 50%; background: #16A34A; box-shadow: 0 0 0 6px rgba(22,163,74,.18);"></span>
+      <span class="sigL" style="position: absolute; left: 545px; top: 294px; width: 12px; height: 12px; border-radius: 50%; background: #16A34A; box-shadow: 0 0 0 6px rgba(22,163,74,.18);"></span>
+
+      <!-- kitchen screen -->
+      <div style="position: absolute; right: 80px; top: 66px; width: 360px; height: 420px; border-radius: 22px; background: #FAFAF7; border: 1px solid #ECE8E1; box-shadow: 0 30px 60px rgba(14,14,16,.10); overflow: hidden; display: flex; flex-direction: column;">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: #FFFFFF; border-bottom: 1px solid #EFECE6;">
+          <span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800;"><span style="width: 20px; height: 20px; border-radius: 6px; background: linear-gradient(135deg, #FFB020, #FF5A1F);"></span>South City Cafe</span>
+          <span style="font-size: 11px; font-weight: 800; color: #15803D; background: #DCFCE7; padding: 4px 8px; border-radius: 999px;">Open</span>
+        </div>
+        <div style="position: relative; flex: 1 1 0; padding: 18px;">
+          <div class="sw0" style="position: absolute; left: 18px; right: 18px; top: 18px; height: 120px; border: 1.5px dashed #E4E1DA; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #A8A49B;">Waiting for orders…</div>
+          <div class="sa1" style="position: relative; background: #FFFFFF; border: 1px solid #ECE8E1; border-radius: 16px; padding: 16px; box-shadow: 0 10px 24px rgba(14,14,16,.06); display: flex; flex-direction: column; gap: 10px;">
+            <div style="position: relative; height: 26px;">
+              <span style="font-size: 16px; font-weight: 800;">2 × Masala Dosa</span>
+              <span class="sw1" style="position: absolute; right: 0; top: 0; font-size: 11px; font-weight: 800; letter-spacing: .08em; padding: 6px 10px; border-radius: 999px; background: #FFEDD5; color: #C2410C; white-space: nowrap;">NEW · PAID</span>
+              <span class="sw2" style="position: absolute; right: 0; top: 0; font-size: 11px; font-weight: 800; letter-spacing: .08em; padding: 6px 10px; border-radius: 999px; background: #FEF3C7; color: #A16207; white-space: nowrap;">COOKING</span>
+              <span class="sw3" style="position: absolute; right: 0; top: 0; font-size: 11px; font-weight: 800; letter-spacing: .08em; padding: 6px 10px; border-radius: 999px; background: #DCFCE7; color: #15803D; white-space: nowrap;">READY</span>
+              <span class="sw4" style="position: absolute; right: 0; top: 0; font-size: 11px; font-weight: 800; letter-spacing: .08em; padding: 6px 10px; border-radius: 999px; background: #0E0E10; color: #FFFFFF; white-space: nowrap;">PICKED UP ✓</span>
+            </div>
+            <span style="font-size: 13px; color: #6B6862;">Ready by <b style="color: #0E0E10;">1:05 PM</b> · Order #A2</span>
+            <div style="height: 6px; border-radius: 6px; background: #F1ECE4; overflow: hidden;"><div class="cook" style="height: 100%; background: linear-gradient(90deg, #FFB020, #FF6A1F);"></div></div>
+          </div>
+          <div style="margin-top: 12px; background: #FFFFFF; border: 1px solid #ECE8E1; border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; opacity: .55;"><span style="font-size: 14px; font-weight: 800;">Paneer Roll</span><span style="font-size: 12px; color: #6B6862;">Ready by 1:20</span></div>
+          <div style="margin-top: 10px; background: #FFFFFF; border: 1px solid #ECE8E1; border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; opacity: .4;"><span style="font-size: 14px; font-weight: 800;">Veg Thali</span><span style="font-size: 12px; color: #6B6862;">Ready by 1:30</span></div>
+        </div>
+      </div>
+      <span style="position: absolute; right: 96px; top: 506px; font-size: 13px; color: #8A867E;">Sorted by ready-by time</span>
+
+      <!-- caption rail -->
+      <div style="position: absolute; left: 80px; right: 80px; bottom: 34px; display: flex; gap: 16px;"><div class="cap0" style="flex: 1 1 0; border-top: 3px solid #ECE8E1; padding-top: 14px; color: #A8A49B; display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13px; font-weight: 800;">12:46</span><span style="font-size: 15px; font-weight: 800;">Say hi</span></div><div class="cap1" style="flex: 1 1 0; border-top: 3px solid #ECE8E1; padding-top: 14px; color: #A8A49B; display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13px; font-weight: 800;">12:48</span><span style="font-size: 15px; font-weight: 800;">Pick 1:05 · pay</span></div><div class="cap2" style="flex: 1 1 0; border-top: 3px solid #ECE8E1; padding-top: 14px; color: #A8A49B; display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13px; font-weight: 800;">12:55</span><span style="font-size: 15px; font-weight: 800;">Kitchen starts</span></div><div class="cap3" style="flex: 1 1 0; border-top: 3px solid #ECE8E1; padding-top: 14px; color: #A8A49B; display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13px; font-weight: 800;">1:03</span><span style="font-size: 15px; font-weight: 800;">Ready ping</span></div><div class="cap4" style="flex: 1 1 0; border-top: 3px solid #ECE8E1; padding-top: 14px; color: #A8A49B; display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13px; font-weight: 800;">1:05</span><span style="font-size: 15px; font-weight: 800;">Walk up, collect</span></div></div>
+    </div>
+    <span style="display: block; margin-top: 14px; font-size: 13px; color: #8A867E;">Example times. Shops set their own preparation time.</span>
+  </section>
+
+  <section style="padding: 80px 72px;">
+    <div style="background: #FFFFFF; border: 1px solid #ECE8E1; border-radius: 32px; padding: 56px; display: flex; flex-direction: column; gap: 36px;">
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        <span style="font-size: 14px; font-weight: 700; letter-spacing: .08em; color: #C2410C;">NOT A DELIVERY APP</span>
+        <h2 style="margin: 0; font-size: 48px; line-height: 1.05; font-weight: 800; letter-spacing: -0.04em;">Why pickup beats delivery on campus</h2>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid #ECE8E1; border-radius: 18px; overflow: hidden; font-size: 16px;">
+        <div style="padding: 18px 22px; background: #FAFAF7; font-weight: 800; color: #6B6862;"></div>
+        <div style="padding: 18px 22px; background: #FAFAF7; font-weight: 800; color: #6B6862;">Delivery apps</div>
+        <div style="padding: 18px 22px; background: #FFF4EA; font-weight: 800; color: #C2410C;">Tap N Tray</div>
+        <div style="padding: 18px 22px; border-top: 1px solid #ECE8E1; font-weight: 700;">Where food comes from</div>
+        <div style="padding: 18px 22px; border-top: 1px solid #ECE8E1; color: #4A4843;">Outside restaurants</div>
+        <div style="padding: 18px 22px; border-top: 1px solid #ECE8E1; background: #FFFAF5; font-weight: 700;">Your own campus canteens</div>
+        <div style="padding: 18px 22px; border-top: 1px solid #ECE8E1; font-weight: 700;">When it's ready</div>
+        <div style="padding: 18px 22px; border-top: 1px solid #ECE8E1; color: #4A4843;">Whenever the rider arrives</div>
+        <div style="padding: 18px 22px; border-top: 1px solid #ECE8E1; background: #FFFAF5; font-weight: 700;">The exact time you pick</div>
+        <div style="padding: 18px 22px; border-top: 1px solid #ECE8E1; font-weight: 700;">Extra cost</div>
+        <div style="padding: 18px 22px; border-top: 1px solid #ECE8E1; color: #4A4843;">Delivery + platform fees</div>
+        <div style="padding: 18px 22px; border-top: 1px solid #ECE8E1; background: #FFFAF5; font-weight: 700;">Only a small fee, shown upfront</div>
+        <div style="padding: 18px 22px; border-top: 1px solid #ECE8E1; font-weight: 700;">App to install</div>
+        <div style="padding: 18px 22px; border-top: 1px solid #ECE8E1; color: #4A4843;">Yes</div>
+        <div style="padding: 18px 22px; border-top: 1px solid #ECE8E1; background: #FFFAF5; font-weight: 700;">No, it's WhatsApp</div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding: 60px 72px 140px; display: flex; gap: 80px; align-items: flex-start;">
+    <div style="flex: 0 0 360px; display: flex; flex-direction: column; gap: 16px; position: sticky; top: 40px;">
+      <span style="font-size: 14px; font-weight: 700; letter-spacing: .08em; color: #C2410C;">QUESTIONS</span>
+      <h2 style="margin: 0; font-size: 48px; line-height: 1.05; font-weight: 800; letter-spacing: -0.04em;">Good to know</h2>
+      <p style="margin: 0; font-size: 16px; line-height: 1.6; color: #6B6862;">The short answers to what students ask us most.</p>
+      <div style="margin-top: 16px; padding: 22px; border-radius: 20px; background: #0E0E10; color: #FFFFFF; display: flex; flex-direction: column; gap: 12px;">
+        <span style="font-size: 17px; font-weight: 800;">Still have a question?</span>
+        <span style="font-size: 14px; line-height: 1.6; color: #A9A59C;">Message us on WhatsApp. A real person replies.</span>
+        <a href="https://wa.me/916284893478?text=help" style="align-self: flex-start; display: flex; align-items: center; gap: 8px; text-decoration: none; background: #FFFFFF; color: #0E0E10; padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 800;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg>Ask on WhatsApp</a>
+      </div>
+    </div>
+    <div style="flex: 1 1 0; display: flex; flex-direction: column; gap: 12px;">
+      <sc-for list="{{ faqs }}" as="f" hint-placeholder-count="7">
+        <div style="border-radius: 18px; background: #FFFFFF; border: 1px solid {{ f.border }};">
+          <button type="button" onClick="{{ f.toggle }}" aria-expanded="{{ f.expanded }}" style="all: unset; box-sizing: border-box; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 22px 24px; cursor: pointer; font-family: 'Manrope', sans-serif; font-size: 18px; font-weight: 800; color: #0E0E10;">
+            <span>{{ f.q }}</span>
+            <span style="flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; background: {{ f.iconBg }}; color: {{ f.iconFg }}; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 600;">{{ f.sign }}</span>
+          </button>
+          <sc-if value="{{ f.open }}" hint-placeholder-val="{{ false }}">
+            <p style="margin: 0; padding: 0 24px 22px; max-width: 640px; font-size: 16px; line-height: 1.7; color: #4A4843;">{{ f.a }}</p>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="position: relative; height: 340px; overflow: hidden;">
+    <div class="w-rib" style="position: absolute; inset: 0; clip-path: polygon(0 50px, 1440px 0, 1440px 290px, 0 340px); background: linear-gradient(110deg, #FFB020, #FF8A3D, #FF6A1F, #FF4D2E, #FF8A3D); background-size: 300% 300%;"></div>
+    <div style="position: relative; display: flex; align-items: center; justify-content: space-between; height: 100%; padding: 0 72px;">
+      <h2 style="margin: 0; font-size: 52px; line-height: 1.05; font-weight: 800; letter-spacing: -0.04em;">Your next slot is open.<br>Say hi.</h2>
+      <a href="https://wa.me/916284893478?text=hi" style="text-decoration: none; background: #0E0E10; color: #FFFFFF; padding: 18px 28px; border-radius: 12px; font-size: 17px; font-weight: 700;">Order on WhatsApp</a>
+    </div>
+  </section>
+
+  <footer class="ft" style="position: relative; background: #0E0E10; color: #A9A59C; padding: 0 72px 32px;">
+    <div class="ft-line" style="height: 3px; margin: 0 -72px; background: linear-gradient(90deg, #FFB020, #FF8A3D, #FF6A1F, #FF4D2E, #FF8A3D, #FFB020); background-size: 300% 100%;"></div>
+    <div style="display: flex; justify-content: space-between; gap: 64px; padding: 72px 0 64px;">
+      <div style="flex: 0 0 380px; display: flex; flex-direction: column; gap: 20px;">
+        <span style="display: flex; align-items: center; gap: 12px;"><span style="width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #FFB020, #FF5A1F); display: flex; align-items: center; justify-content: center;"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"><path d="M3 15h18"></path><path d="M5 15a7 7 0 0 1 14 0"></path><path d="M12 6v2"></path><path d="M4 19h16"></path></svg></span><span style="font-size: 19px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em;">Tap N Tray</span></span>
+        <span style="font-size: 16px; line-height: 1.6; color: #A9A59C;">Pre-order campus food on WhatsApp. Pick a pickup time, pay by UPI, walk up and collect.</span>
+        <div style="display: flex; align-items: center; gap: 16px; padding-top: 6px;">
+          <a href="https://wa.me/916284893478?text=hi" style="display: flex; align-items: center; gap: 8px; text-decoration: none; background: #FFFFFF; color: #0E0E10; padding: 12px 18px; border-radius: 999px; font-size: 14px; font-weight: 800;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3a.5.5 0 0 0 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.5-.3z"/></svg>Order on WhatsApp</a>
+          <span style="font-size: 14px; font-weight: 700; color: #D6D2C9;">+91 62848 93478</span>
+        </div>
+      </div>
+      <div style="flex: 1 1 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; max-width: 720px;">
+        <div style="display: flex; flex-direction: column; gap: 14px; font-size: 15px;"><span style="font-size: 12px; font-weight: 800; letter-spacing: .12em; color: #6E6A63;">PRODUCT</span><a class="fl" href="HowItWorks.dc.html">How it works</a><a class="fl" href="Shops.dc.html">Shops</a><a class="fl" href="https://wa.me/916284893478?text=hi">Order on WhatsApp</a></div>
+        <div style="display: flex; flex-direction: column; gap: 14px; font-size: 15px;"><span style="font-size: 12px; font-weight: 800; letter-spacing: .12em; color: #6E6A63;">FOR SHOPS</span><a class="fl" href="ForShops.dc.html">For shop owners</a><a class="fl" href="ForShops.dc.html">List your shop</a><a class="fl" href="VendorLogin.dc.html">Shop login</a></div>
+        <div style="display: flex; flex-direction: column; gap: 14px; font-size: 15px;"><span style="font-size: 12px; font-weight: 800; letter-spacing: .12em; color: #6E6A63;">LEGAL</span><a class="fl" href="#">Terms</a><a class="fl" href="#">Refunds</a><a class="fl" href="#">Privacy</a><a class="fl" href="#">Grievance</a></div>
+        <div style="display: flex; flex-direction: column; gap: 14px; font-size: 15px;"><span style="font-size: 12px; font-weight: 800; letter-spacing: .12em; color: #6E6A63;">SUPPORT</span><a class="fl" href="#">Contact us</a><a class="fl" href="https://wa.me/916284893478?text=help">Help on WhatsApp</a></div>
+      </div>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #232327; padding-top: 24px; font-size: 13px; color: #6E6A63;">
+      <span>© 2026 Tap N Tray · Made at LPU, for LPU</span>
+      <span style="display: flex; align-items: center; gap: 8px;"><span style="width: 6px; height: 6px; border-radius: 50%; background: #FF8A3D;"></span>Pre-order &amp; pickup · not delivery</span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4010}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { open: 0 }; }
+  renderVals() {
+    const items = [
+      { q: 'Is this a delivery service?', a: 'No. You order ahead and collect it yourself from the shop counter. That is why there is no delivery fee and no waiting for a rider.' },
+      { q: 'How much extra do I pay?', a: 'Menu prices stay the same. A small online payment fee is added, and you see the full total before you pay.' },
+      { q: 'How do I pay?', a: 'UPI, cards or net banking, through Razorpay. You get the payment link right in the chat.' },
+      { q: 'What if the shop can\'t take my order?', a: 'You are not charged. We suggest another time or another shop.' },
+      { q: 'Can I cancel an order?', a: 'Yes, until the shop starts preparing it. You get a full refund to the same account in 5–7 working days.' },
+      { q: 'What if I am late?', a: 'Your ready message shows a pick-up-by time. Collect before then. Orders that are not picked up are not refunded.' },
+      { q: 'Do I need to install an app?', a: 'No. Everything happens in WhatsApp: the menu, payment and the ready message with your QR.' }
+    ];
+    const open = this.state.open;
+    return {
+      faqs: items.map((it, i) => ({
+        ...it,
+        open: open === i,
+        expanded: open === i ? 'true' : 'false',
+        sign: open === i ? '−' : '+',
+        border: open === i ? '#FFC9A6' : '#EFECE6',
+        iconBg: open === i ? '#FF6A1F' : '#F4F0E9',
+        iconFg: open === i ? '#FFFFFF' : '#0E0E10',
+        toggle: () => this.setState({ open: open === i ? -1 : i })
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

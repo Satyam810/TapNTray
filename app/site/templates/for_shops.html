@@ -56,39 +56,14 @@
   </div>
 </section>
 
-<section class="sec wrap" aria-labelledby="rush-h">
-  <p class="eyebrow">Your lunch rush</p>
-  <h2 class="h2" id="rush-h">Same kitchen. Different 1 PM.</h2>
-  <div class="ba">
-    <div class="ba-card ba-before">
-      <h3 class="ba-h">Today, without it</h3>
-      <ul class="ba-list">
-        <li>{{ ui.cross() }}A crowd at the counter, everyone ordering at once</li>
-        <li>{{ ui.cross() }}Counting cash and change while food burns</li>
-        <li>{{ ui.cross() }}Orders shouted, some forgotten</li>
-        <li>{{ ui.cross() }}Students leave when the line is too long</li>
-      </ul>
-    </div>
-    <div class="ba-card ba-after">
-      <h3 class="ba-h">With Tap N Tray</h3>
-      <ul class="ba-list">
-        <li>{{ ui.check() }}Orders arrive spread across pickup slots</li>
-        <li>{{ ui.check() }}Every order is already paid online</li>
-        <li>{{ ui.check() }}One screen, in the order you need to cook</li>
-        <li>{{ ui.check() }}Students come when it's ready and scan a QR</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
 <section class="sec wrap" id="pricing" aria-labelledby="money-h">
-  <p class="eyebrow">Where the money goes</p>
+  <p class="eyebrow">Payments &amp; pricing</p>
   <h2 class="h2" id="money-h">You keep your full menu price.</h2>
   <div class="flow">
     <div class="flow-end">
       <p class="flow-k">Student pays</p>
       <p class="flow-v">{{ example.total_inr }}</p>
-      <p class="flow-s">{{ example.food_inr }} food + {{ example.fee_inr }} fee, shown upfront</p>
+      <p class="flow-s">{{ example.food_inr }} food + {{ example.fee_inr }} fee, paid by the student</p>
     </div>
     <div class="flow-mid">
       <span class="flow-line" aria-hidden="true"><span class="coin"></span></span>
@@ -109,12 +84,12 @@
     <div class="plan">
       <p class="plan-k">Then, option A</p>
       <h3 class="plan-h">Per-order</h3>
-      <p>A small commission only on orders you get. Quiet day, small bill.</p>
+      <p>A small commission only on orders you get.</p>
     </div>
     <div class="plan">
       <p class="plan-k">Or, option B</p>
       <h3 class="plan-h">Monthly plan</h3>
-      <p>One fixed amount a month, however many orders come in.</p>
+      <p>One fixed amount a month, any number of orders.</p>
     </div>
   </div>
   <p class="note">Example amounts. We agree your plan with you before the trial ends.</p>
@@ -122,7 +97,7 @@
 
 <section class="sec wrap join" id="join" aria-labelledby="join-h">
   <div class="join-copy">
-    <h2 class="h2 h2-join" id="join-h">Live by tomorrow's<br> lunch rush.</h2>
+    <h2 class="h2 h2-join" id="join-h">Start taking orders<br> in a day.</h2>
     <ol class="vsteps">
       <li><span class="vs-no">1</span><b>Send your details</b><span>Takes 30 seconds.</span></li>
       <li><span class="vs-no">2</span><b>We set up your menu and hours</b><span>On a call or at your counter, with payouts to your bank.</span></li>

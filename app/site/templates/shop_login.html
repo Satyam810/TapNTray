@@ -6,26 +6,33 @@
 {% block footer %}{% endblock %}
 {% block main %}
 <div class="login">
-  <section class="login-brand" aria-label="Tap N Tray for shops">
-    <div class="rib rib-login" aria-hidden="true"></div>
-    <a class="brand brand-on-rib" href="/">{{ ui.mark("mark mark-ink") }}<span class="brand-word">Tap N Tray</span><span class="brand-tag">For shops</span><span class="sr-only">, home</span></a>
-    <div class="login-pitch">
-      <p class="h-login">Your kitchen,<br> sorted by the clock.</p>
-      <div class="login-tickets" aria-hidden="true">
-        <div class="lt lt-new arr-login"><span><b>{{ example.items }}</b><small>Paid · ready by 1:05</small></span><span class="lt-btn">Start</span></div>
-        <div class="lt lt-cook"><span><b>Veg Thali</b><small>Cooking · ready by 12:55</small></span></div>
-        <div class="lt lt-ready"><span><b>Idli Vada</b><small>Ready · waiting for QR scan</small></span></div>
-      </div>
-    </div>
-    <p class="login-note">Works on any phone or laptop. No app to install.</p>
-  </section>
+  <div class="login-dial" aria-hidden="true">
+    <svg viewBox="0 0 900 900" focusable="false">
+      <defs><linearGradient id="lgd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB020"/><stop offset="1" stop-color="#FF4D2E"/></linearGradient></defs>
+      <circle class="ld-face" cx="450" cy="450" r="450"/>
+      <circle class="ld-ring" cx="450" cy="450" r="430"/>
+      <g class="ld-ticks">{% for i in range(12) %}<line x1="450" y1="22" x2="450" y2="{{ 44 if i % 3 == 0 else 36 }}"{% if i %} transform="rotate({{ i * 30 }} 450 450)"{% endif %}/>{% endfor %}</g>
+      <circle class="ld-arc" cx="450" cy="450" r="446" stroke="url(#lgd)" transform="rotate(-90 450 450)"/>
+      <line class="ld-hand" x1="450" y1="450" x2="450" y2="80"/>
+    </svg>
+  </div>
 
-  <section class="login-main">
+  <header class="login-top">
+    <a class="brand" href="/">{{ ui.mark() }}<span class="brand-word">Tap N Tray</span><span class="brand-tag brand-tag-line">For shops</span><span class="sr-only">, home</span></a>
     <p class="login-new">New to Tap N Tray? <a class="link-u" href="/for-shops#join">List your shop</a></p>
-    <div class="login-center">
+  </header>
+
+  <div class="lchip lchip-1" aria-hidden="true"><small class="accent">New · paid</small><b>{{ example.items }}</b><span>Ready by 1:05 PM</span></div>
+  <div class="lchip lchip-2" aria-hidden="true"><small class="lchip-green">Ready</small><b>Idli Vada</b><span>Waiting for QR scan</span></div>
+
+  <div class="login-center">
+    <div class="login-card">
+      <div class="login-line" aria-hidden="true"></div>
       <form class="login-form" data-login novalidate>
-        <h1 class="h-form">Shop login</h1>
-        <p class="muted">Log in to see today's orders and slots.</p>
+        <div class="login-title">
+          <h1 class="h-form">Open your kitchen</h1>
+          <p class="muted">Log in to see today's orders, sorted by pickup time.</p>
+        </div>
         <noscript><p class="form-error">Turn on JavaScript to log in. The dashboard needs it.</p></noscript>
         <div class="field">
           <label for="login-user">Username</label>
@@ -40,15 +47,18 @@
         </div>
         <p class="form-error" role="alert" data-login-error hidden></p>
         <button class="btn btn-ink btn-block" type="submit" data-login-submit>Log in</button>
-        <p class="login-help"><a href="/contact#shops">Forgot password?</a><span>We reset it for you.</span></p>
+        <p class="login-help"><a href="{{ reset_link or '/contact#shops' }}"{% if reset_link %} rel="noopener"{% endif %}>Forgot password?</a><span>{% if reset_link %}We reset it on WhatsApp.{% else %}We reset it for you.{% endif %}</span></p>
       </form>
       <div class="login-wait" role="status" data-login-wait hidden>
         <span class="spinner" aria-hidden="true"></span>
         <p class="h-wait">Opening your kitchen…</p>
       </div>
     </div>
-    <p class="login-foot">Admins use the separate admin panel. <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>
-  </section>
+  </div>
+
+  <footer class="login-foot">
+    <p>Works on any phone or laptop. No app to install.</p>
+    <p class="login-links"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="{{ help_link or '/contact' }}"{% if help_link %} rel="noopener"{% endif %}>Help</a></p>
+  </footer>
 </div>
 {% endblock %}
-
