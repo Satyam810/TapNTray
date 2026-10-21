@@ -32,6 +32,10 @@ class OrderResponse(BaseModel):
     ready_by: datetime | None = None
     pickup_deadline: datetime | None = None
     paid_at: datetime | None = None
+    # When the order entered its current board column (Start / Ready tap), from the audit log.
+    # Only the vendor's Preparing and Ready lists fill it; the dashboard's cooking bar and
+    # "waiting N min" use it.
+    status_since: datetime | None = None
     razorpay_payment_link_id: str | None
     checkout_amount: Decimal | None
     created_at: datetime

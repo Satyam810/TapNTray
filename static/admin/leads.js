@@ -3,6 +3,7 @@
 import { api, patch } from './api.js';
 import { h, icon, clear, plural, sheet, toast, toastError, busy, errorState, emptyState } from '/dashboard/ui.js';
 import { viewHead, dataTable, searchBox, filterSelect, loadingRows, dateTime } from './util.js';
+import { setLeadCount } from './app.js';
 
 const STATUSES = [
   { value: 'new', label: 'New' },
@@ -80,6 +81,7 @@ function replace(updated) {
     }
     state.leads[i] = updated;
   }
+  setLeadCount(state.leads.filter(l => l.status === 'new').length);   // the sidebar badge
 }
 
 function statusSelect(lead) {

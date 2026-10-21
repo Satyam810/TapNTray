@@ -91,7 +91,8 @@ export const loadingRows = (n = 4) => h('div', { class: 'tbl-wrap' },
 
 // ── Data table ──
 //
-// columns: [{key, label, value?: row => sortable value, render?: row => node|text, num?, primary?, sortable?}]
+// columns: [{key, label, value?: row => sortable value, render?: row => node|text, num?, primary?, sortable?,
+//            cls?: extra cell class, hideLabel?: column name for screen readers only}]
 // The table owns sorting; the screen owns searching and filtering and calls setRows().
 // Below 768px rows stack: each cell shows its column label before the value.
 
@@ -123,7 +124,7 @@ export function dataTable({ columns, caption, rowKey = r => r.id, onOpen, openLa
     for (const col of columns) {
       const sortable = col.sortable !== false;
       const state = sort.key === col.key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none';
-      const th = h('th', { scope: 'col', class: col.num ? 'r' : '', 'aria-sort': sortable ? state : null });
+      const th = h('th', { scope: 'col', class: [col.num ? 'r' : '', col.cls || ''].join(' ').trim(), 'aria-sort': sortable ? state : null });
       if (sortable) {
         th.append(h('button', {
           type: 'button', class: 'th-sort',
@@ -133,6 +134,8 @@ export function dataTable({ columns, caption, rowKey = r => r.id, onOpen, openLa
             renderBody();
           },
         }, col.label, icon(state === 'descending' ? 'down' : 'up', `ico-sm sort-ico${state === 'none' ? ' sort-idle' : ''}`)));
+      } else if (col.hideLabel) {
+        th.append(h('span', { class: 'sr-only', text: col.label }));
       } else {
         th.textContent = col.label;
       }

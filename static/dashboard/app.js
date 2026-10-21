@@ -82,6 +82,7 @@ async function loadShop() {
     const shop = await api('/shop/status');
     for (const id of ['top-shop', 'side-shop']) $(id).textContent = shop.name;
     document.title = `${shop.name} · Tap N Tray`;
+    if (shopOpen === null) setShopOpen((await api('/shop/controls')).online_open);
   } catch { /* the name is cosmetic; the views show their own errors */ }
 }
 
@@ -100,6 +101,7 @@ async function show(name) {
   $('top-title').textContent = TITLES[name];
   $('top-scan').hidden = name !== 'orders';
   $('top-find').hidden = name !== 'orders';
+  $('top-sub').hidden = name !== 'orders';
   const el = $(`view-${name}`);
   window.scrollTo(0, 0);
   if (!mounted.has(name)) {
@@ -122,6 +124,23 @@ document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () =>
 }));
 window.addEventListener('hashchange', route);
 $('top-scan').addEventListener('click', () => orders.openScan());
+document.querySelectorAll('[data-signout]').forEach(b => b.addEventListener('click', signOut));
+$('top-sub').textContent = `${new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())} · sorted by ready-by time`;
+
+// ── Keyboard shortcuts help: a small popover by the "?" button (or the ? key) ──
+
+const help = { btn: $('help-btn'), pop: $('help-pop') };
+function setHelp(open) {
+  help.pop.hidden = !open;
+  help.btn.setAttribute('aria-expanded', String(open));
+}
+help.btn.addEventListener('click', () => setHelp(help.pop.hidden));
+document.addEventListener('click', e => {
+  if (!help.pop.hidden && !help.pop.contains(e.target) && !help.btn.contains(e.target)) setHelp(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !help.pop.hidden) { setHelp(false); help.btn.focus(); }
+});
 
 // ── Live updates ──
 
@@ -134,18 +153,31 @@ function onEvent() {
 }
 
 let lastState = 'live';
-function setConnection(state) {
-  const banner = $('conn-banner');
+let shopOpen = null;   // the shop's "Online orders" switch, from the Orders controls
+
+/** The line under the shop name: open or closed online while connected, else the connection state. */
+function showLive() {
+  const live = lastState === 'live';
   for (const id of ['top-live', 'side-live']) {
-    $(id).dataset.state = state;
-    $(id).textContent = state === 'live' ? 'Live' : state === 'offline' ? 'Offline' : 'Reconnecting…';
+    $(id).dataset.state = live && shopOpen === false ? 'closed' : lastState;
+    $(id).textContent = !live ? (lastState === 'offline' ? 'Offline' : 'Reconnecting…')
+      : shopOpen === null ? 'Live' : shopOpen ? 'Open · taking orders' : 'Closed online';
   }
-  banner.hidden = state === 'live';
+}
+export function setShopOpen(open) {
+  shopOpen = open;
+  showLive();
+}
+
+function setConnection(state) {
+  const caughtUp = state === 'live' && lastState !== 'live';
+  lastState = state;
+  showLive();
+  $('conn-banner').hidden = state === 'live';
   $('conn-text').textContent = state === 'offline'
     ? 'No internet. New orders will show when you are back online.'
     : 'Reconnecting… New orders may be a few seconds late.';
-  if (state === 'live' && lastState !== 'live') onEvent();   // catch up on anything missed
-  lastState = state;
+  if (caughtUp) onEvent();   // catch up on anything missed
 }
 
 // ── Shift: sound and keep the screen on ──
@@ -167,6 +199,7 @@ async function setShift(on) {
   document.querySelectorAll('[data-shift]').forEach(b => {
     b.querySelector('span').textContent = on ? 'End shift' : 'Start shift';
     b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', on ? 'End shift (sound is on)' : 'Start shift (turns on the new-order sound)');
   });
 }
 
@@ -206,6 +239,11 @@ export const shiftOn = () => shift.on;
 
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e) || sheetOpen() || $('app').hidden) return;
+  if (e.key === '?') {
+    e.preventDefault();
+    setHelp(help.pop.hidden);
+    return;
+  }
   if (e.key === '/') {
     e.preventDefault();
     VIEWS[current]?.focusSearch?.();

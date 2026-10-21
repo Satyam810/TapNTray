@@ -119,3 +119,30 @@ async def test_order_response_carries_variant_and_times(client, factory):
 
     assert {"ready_by", "pickup_deadline", "paid_at"} <= order.keys()
     assert "variant_name" in order["order_items"][0]
+
+
+async def test_preparing_and_ready_lists_say_since_when(client, factory):
+    """Dashboards v6: the cooking bar and "waiting N min" read status_since from the audit log."""
+    _, staff, order = await _setup(factory)
+    headers = factory.staff_headers(staff)
+
+    new = (await client.get("/orders/confirmed", headers=headers)).json()
+    assert new[0]["status_since"] is None
+
+    await client.post(f"/orders/{order.id}/start-preparing", headers=headers)
+    preparing = (await client.get("/orders/preparing", headers=headers)).json()
+    assert preparing[0]["id"] == str(order.id) and preparing[0]["status_since"] is not None
+
+    await client.post(f"/orders/{order.id}/mark-ready", headers=headers)
+    ready = (await client.get("/orders/ready", headers=headers)).json()
+    assert ready[0]["status_since"] is not None
+    assert ready[0]["status_since"] >= preparing[0]["status_since"]
+
+
+async def test_since_lists_stay_inside_the_shop(client, factory):
+    _, staff, order = await _setup(factory, status=OrderStatus.preparing)
+    other = await factory.staff(await factory.shop("Other shop"))
+
+    resp = await client.get("/orders/preparing", headers=factory.staff_headers(other))
+
+    assert resp.status_code == 200 and resp.json() == []
