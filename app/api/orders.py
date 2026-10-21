@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Optional
 from fastapi import APIRouter, Body, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from app.orders.links import receipt_url as order_receipt_url
@@ -51,6 +51,15 @@ async def move_order_or_400(db: AsyncSession, order: Order, to: OrderStatus, *, 
         current = await db.scalar(select(Order.status).where(Order.id == order.id))
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail.format(status=current.value))
     return moved
+
+async def with_status_since(db: AsyncSession, orders, action: str) -> list[OrderResponse]:
+    """The orders with status_since: when `action` (the audit row of the tap that moved them here) last happened."""
+    since = dict((await db.execute(
+        select(AuditLog.order_id, func.max(AuditLog.created_at))
+        .where(AuditLog.order_id.in_([o.id for o in orders]), AuditLog.action == action)
+        .group_by(AuditLog.order_id))).all()) if orders else {}
+    return [OrderResponse.model_validate(o).model_copy(update={"status_since": since.get(o.id)}) for o in orders]
+
 
 def verify_order_ownership(order: Order, staff: Staff) -> None:
     """
@@ -185,7 +194,7 @@ async def get_ready_orders(
     )
     res = await db.execute(stmt)
     orders = res.scalars().all()
-    return orders
+    return await with_status_since(db, orders, "marked_ready")
 
 @router.get("/preparing", response_model=list[OrderResponse])
 async def get_preparing_orders(
@@ -199,7 +208,7 @@ async def get_preparing_orders(
         .options(selectinload(Order.order_items).selectinload(OrderItem.menu_item))
         .order_by(Order.created_at.asc())
     )
-    return (await db.execute(stmt)).scalars().all()
+    return await with_status_since(db, (await db.execute(stmt)).scalars().all(), "started_preparing")
 
 @router.post("/{order_id}/start-preparing", response_model=OrderResponse)
 async def start_preparing_order(

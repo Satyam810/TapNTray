@@ -1,7 +1,8 @@
 // "Needs attention" on the Overview, as plain data (no DOM), so it can be tested on its own:
 // one row per kind of problem. A kind with a single shop names it and opens that shop; a kind
-// with several becomes one row with a count that opens the list filtered to them. No imports, so
-// tests/test_admin_needs.py can run it with Node.
+// with several becomes one row with a count that opens the list filtered to them. Each row also
+// carries its count, a tone for the count tile and the label of its one action button (dashboards
+// v6). No imports, so tests/test_admin_needs.py can run it with Node.
 
 export const VISIBLE = 5;   // rows shown before "Show all"
 
@@ -11,17 +12,29 @@ const enc = encodeURIComponent;
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;   // same as /dashboard/ui.js
 const rupees = r => `₹${r}`;
 
+// Tile tone and button label per kind: [tone, label for one, label for several]
+const LOOK = {
+  leads: ['new', 'Call back', 'Call back'],
+  hours: ['warn', 'Set hours', 'Set hours'],
+  logins: ['late', 'Add login', 'Add logins'],
+  route: ['warn', 'Add account', 'Add accounts'],
+  trials: ['warn', 'Review plan', 'Review plans'],
+  subscriptions: ['late', 'Collect', 'Collect'],
+  menus: ['warn', 'Fix menu', 'Fix menus'],
+};
+const look = (key, count) => ({ count, tone: LOOK[key][0], action: LOOK[key][count === 1 ? 1 : 2] });
+
 /** [{key, href, title, meta}] in order of urgency. Failed refunds are a group of their own on the screen. */
 export function needs(o, today = new Date().toISOString().slice(0, 10), money = rupees) {
   o = o || {};
   const rows = [];
   const add = (key, list, one, many) => {
-    if (list.length === 1) rows.push({ key, ...one(list[0]) });
-    else if (list.length > 1) rows.push({ key, ...many(list) });
+    if (list.length === 1) rows.push({ key, ...look(key, 1), ...one(list[0]) });
+    else if (list.length > 1) rows.push({ key, ...look(key, list.length), ...many(list) });
   };
 
   const leads = Number(o.new_leads) || 0;
-  if (leads) rows.push({ key: 'leads', href: '#/leads', title: plural(leads, 'new shop lead'), meta: 'Shops asked to join from the website. Call them back.' });
+  if (leads) rows.push({ key: 'leads', ...look('leads', leads), href: '#/leads', title: plural(leads, 'new shop lead'), meta: 'Shops asked to join from the website. Call them back.' });
 
   add('hours', arr(o.hours_not_set),
     s => ({ href: `#/shops?open=${enc(s.id)}`, title: `${s.name} has no opening hours`, meta: "Students can't order until hours are set." }),

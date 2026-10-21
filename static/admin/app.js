@@ -1,22 +1,32 @@
 // Entry point: sign-in (password + authenticator code), the shell (sidebar on desktop, a top bar with
 // a sections sheet on phones) and a hash router: #/shops, #/menus?shop=<id>, #/orders?id=<id> ...
-import { auth, login, setUnauthorizedHandler } from './api.js';
+import { api, auth, login, setUnauthorizedHandler } from './api.js';
 import { h, icon, clear, sheet, closeSheet } from '/dashboard/ui.js';
 import { loadPaused, onPausedChange, platform } from './store.js';
 
-const SECTIONS = [
-  { id: 'overview', label: 'Overview', icon: 'home' },
-  { id: 'shops', label: 'Shops', icon: 'store' },
-  { id: 'areas', label: 'Areas', icon: 'pin' },
-  { id: 'vendors', label: 'Vendors', icon: 'users' },
-  { id: 'leads', label: 'Leads', icon: 'inbox' },
-  { id: 'menus', label: 'Menus', icon: 'menu' },
-  { id: 'orders', label: 'Orders', icon: 'orders' },
-  { id: 'analytics', label: 'Analytics', icon: 'reports' },
-  { id: 'earnings', label: 'Earnings', icon: 'wallet' },
-  { id: 'audit', label: 'Audit', icon: 'list' },
-  { id: 'settings', label: 'Settings', icon: 'settings' },
+// Sidebar groups (dashboards v6): the same sections, in the order people use them
+const GROUPS = [
+  { label: 'Operations', sections: [
+    { id: 'overview', label: 'Overview', icon: 'home' },
+    { id: 'orders', label: 'Orders', icon: 'orders' },
+    { id: 'shops', label: 'Shops', icon: 'store' },
+    { id: 'menus', label: 'Menus', icon: 'menu' },
+  ] },
+  { label: 'Partners', sections: [
+    { id: 'vendors', label: 'Vendors', icon: 'users' },
+    { id: 'leads', label: 'Leads', icon: 'inbox' },
+    { id: 'areas', label: 'Areas', icon: 'pin' },
+  ] },
+  { label: 'Money', sections: [
+    { id: 'earnings', label: 'Earnings', icon: 'wallet' },
+    { id: 'analytics', label: 'Analytics', icon: 'reports' },
+  ] },
+  { label: 'System', sections: [
+    { id: 'audit', label: 'Audit log', icon: 'list' },
+    { id: 'settings', label: 'Settings', icon: 'settings' },
+  ] },
 ];
+const SECTIONS = GROUPS.flatMap(g => g.sections);
 const $ = id => document.getElementById(id);
 const modules = {};
 let current = null;
@@ -78,9 +88,47 @@ document.querySelectorAll('[data-signout]').forEach(b => b.addEventListener('cli
 
 // ── Shell ──
 
+let newLeads = 0;
+const leadBadge = () => (newLeads ? h('span', { class: 'side-badge num', text: newLeads, 'aria-label': `${newLeads} new` }) : null);
+
 function buildNav() {
-  clear($('side-links'), SECTIONS.map(s => h('a', { class: 'side-link', href: `#/${s.id}`, dataset: { section: s.id } },
-    icon(s.icon), h('span', { text: s.label }))));
+  clear($('side-links'), GROUPS.map(g => h('div', { class: 'side-group', role: 'group', 'aria-label': g.label },
+    h('span', { class: 'side-group-label', 'aria-hidden': 'true', text: g.label }),
+    g.sections.map(s => h('a', { class: 'side-link', href: `#/${s.id}`, dataset: { section: s.id } },
+      icon(s.icon), h('span', { text: s.label }), s.id === 'leads' ? leadBadge() : null)))));
+  markCurrent();
+}
+
+function markCurrent() {
+  document.querySelectorAll('.side-link').forEach(a => {
+    if (a.dataset.section === current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+}
+
+/** New leads on the Leads link, and who is signed in. Both are hints: a failure leaves them out. */
+export const admin = { name: null, ready: null };
+
+async function loadMe() {
+  try {
+    const me = await api('/me');
+    if (me?.username) {
+      admin.name = me.username;
+      $('side-user').textContent = me.username;
+      $('side-avatar').textContent = me.username.slice(0, 1).toUpperCase();
+    }
+  } catch { /* keeps "Admin" */ }
+}
+
+async function loadLeadCount() {
+  try {
+    const leads = await api('/leads?status=new');
+    setLeadCount((Array.isArray(leads) ? leads : []).length);
+  } catch { /* no badge */ }
+}
+
+export function setLeadCount(n) {
+  newLeads = n;
+  buildNav();
 }
 
 function openSectionsSheet() {
@@ -88,7 +136,7 @@ function openSectionsSheet() {
     SECTIONS.map(s => h('a', {
       class: 'option', href: `#/${s.id}`, 'aria-current': s.id === current ? 'page' : null,
       onclick: () => closeSheet(),
-    }, icon(s.icon), h('span', { class: 'grow', text: s.label }))),
+    }, icon(s.icon), h('span', { class: 'grow', text: s.label }), s.id === 'leads' ? leadBadge() : null)),
     h('button', { type: 'button', class: 'option', onclick: signOut }, icon('logout'), h('span', { class: 'grow', text: 'Sign out' })));
   sheet({ title: 'Sections', body: list, initialFocus: list.querySelector('[aria-current]') || list.firstChild });
 }
@@ -103,6 +151,8 @@ function start() {
   $('app').hidden = false;
   buildNav();
   loadPaused();
+  admin.ready = loadMe();
+  loadLeadCount();
   current = null;
   route();
 }
@@ -125,9 +175,7 @@ async function route() {
   const changed = current !== name;
   current = name;
   closeSheet();
-  document.querySelectorAll('.side-link').forEach(a => {
-    if (a.dataset.section === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-  });
+  markCurrent();
   $('mbar-section').textContent = section.label;
   document.title = `${section.label} · Tap N Tray admin`;
   $('paused-banner').hidden = !platform.paused || ownBanner(name);

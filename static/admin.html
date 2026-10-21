@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#FBF6EE" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#14100D" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E0D0C" media="(prefers-color-scheme: dark)">
   <meta name="robots" content="noindex">
   <title>Tap N Tray · Admin</title>
   <link rel="stylesheet" href="/dashboard/tokens.css">
@@ -62,6 +62,7 @@
     <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01" stroke-width="2.5"/></symbol>
     <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></symbol>
     <symbol id="i-select" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="2.6"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>  <!-- used by the shared menu editor -->
   </svg>
 
@@ -92,11 +93,15 @@
 
   <div id="app" class="adm" hidden>
     <nav class="side" aria-label="Sections">
-      <div class="side-brand"><svg class="brand-mark" aria-hidden="true"><use href="#i-logo"/></svg><span class="brand-word">Tap N Tray</span><span class="sr-only">admin</span></div>
+      <div class="side-brand"><svg class="brand-mark" aria-hidden="true"><use href="#i-logo"/></svg><span class="brand-word">Tap N Tray</span><span class="side-tag">Admin</span></div>
       <div class="side-links" id="side-links"></div>
       <div class="side-foot">
-        <button class="theme-btn" type="button" data-theme-toggle data-mode="system" aria-label="Theme: System. Change theme"><svg class="ico t-system" aria-hidden="true"><use href="#i-monitor"/></svg><svg class="ico t-light" aria-hidden="true"><use href="#i-sun"/></svg><svg class="ico t-dark" aria-hidden="true"><use href="#i-moon"/></svg><span class="theme-label">Theme: System</span></button>
-        <button class="btn btn-ghost btn-block side-out" type="button" data-signout><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg><span>Sign out</span></button>
+        <div data-theme-switch></div>
+        <div class="side-user">
+          <span class="avatar" id="side-avatar" aria-hidden="true">A</span>
+          <span class="grow" id="side-user">Admin</span>
+          <button class="icon-btn" type="button" data-signout aria-label="Sign out"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg></button>
+        </div>
       </div>
     </nav>
 
@@ -106,7 +111,7 @@
           <span class="mbar-brand">Tap N Tray admin</span>
           <h1 id="mbar-section">Overview</h1>
         </div>
-        <button class="theme-btn" type="button" data-theme-toggle data-mode="system" aria-label="Theme: System. Change theme"><svg class="ico t-system" aria-hidden="true"><use href="#i-monitor"/></svg><svg class="ico t-light" aria-hidden="true"><use href="#i-sun"/></svg><svg class="ico t-dark" aria-hidden="true"><use href="#i-moon"/></svg><span class="theme-label">Theme: System</span></button>
+        <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch theme"><svg class="ico t-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ico t-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
         <button class="btn btn-secondary btn-sm" type="button" id="mbar-menu" aria-haspopup="dialog"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-bars"/></svg><span>Sections</span></button>
       </header>
       <div id="paused-banner" class="banner banner-warn adm-banner" role="status" hidden>

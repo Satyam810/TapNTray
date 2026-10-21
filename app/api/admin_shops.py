@@ -28,7 +28,10 @@ from app.api.shop_reports import PAID_STATUSES
 from app.api.shop_settings import _view as settings_view, _whole_minute
 from app.core.database import get_db
 from app.core.events import manager
+from app.bot.messages import time_label
 from app.models import AdminUser, Area, Order, OrderItem, Shop, ShopOpeningHours, Staff, SubArea
+from app.slots.availability import open_shop_ids
+from app.slots.engine import ist_now, windows_for_day
 
 router = APIRouter(prefix="/admin", tags=["Admin shops"])
 
@@ -146,6 +149,16 @@ def _not_found() -> HTTPException:
     return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Shop not found")
 
 
+def _hours_today(rows: list[tuple], weekday: int) -> str | None:
+    """Today's IST opening windows as "7:00 AM – 10:00 PM" (several joined with ", "), "Closed today", or None without hours."""
+    if not rows:
+        return None
+    windows = windows_for_day(rows, weekday)
+    if not windows:
+        return "Closed today"
+    return ", ".join(f"{time_label(opens)} – {time_label(closes)}" for opens, closes in windows)
+
+
 async def _shop_rows(db: AsyncSession, shop_ids: list[uuid.UUID] | None = None) -> list[dict]:
     """Shops with their area, staff count, hours flag and the last 30 days, in a fixed number of queries."""
     stmt = (
@@ -160,11 +173,20 @@ async def _shop_rows(db: AsyncSession, shop_ids: list[uuid.UUID] | None = None) 
     ids = [shop.id for shop, _, _ in rows]
     if not ids:
         return []
-    with_hours = set((await db.execute(
-        select(distinct(ShopOpeningHours.shop_id)).where(ShopOpeningHours.shop_id.in_(ids)))).scalars())
-    staff = dict((await db.execute(
-        select(Staff.shop_id, func.count(Staff.id)).where(Staff.shop_id.in_(ids), Staff.is_active.is_(True))
-        .group_by(Staff.shop_id))).all())
+    hours: dict[uuid.UUID, list[tuple]] = {}
+    for shop_id, weekday, opens, closes in (await db.execute(
+        select(ShopOpeningHours.shop_id, ShopOpeningHours.weekday, ShopOpeningHours.opens_at,
+               ShopOpeningHours.closes_at).where(ShopOpeningHours.shop_id.in_(ids)))).all():
+        hours.setdefault(shop_id, []).append((weekday, opens, closes))
+    logins: dict[uuid.UUID, list[str]] = {}
+    for shop_id, username in (await db.execute(
+        select(Staff.shop_id, Staff.username).where(Staff.shop_id.in_(ids), Staff.is_active.is_(True))
+        .order_by(Staff.username))).all():
+        logins.setdefault(shop_id, []).append(username)
+    now = datetime.now(timezone.utc)
+    weekday = ist_now(now).weekday()
+    # The same test as the bot and the website: online orders on and a pickup time left today
+    open_ids = await open_shop_ids(db, [shop for shop, _, _ in rows if shop.status != "hidden"], now)
     since = datetime.now(timezone.utc) - timedelta(days=30)
     sales = {shop_id: (n, total) for shop_id, n, total in (await db.execute(
         select(Order.shop_id, func.count(distinct(Order.id)),
@@ -186,8 +208,11 @@ async def _shop_rows(db: AsyncSession, shop_ids: list[uuid.UUID] | None = None) 
             "razorpay_account_id": shop.razorpay_account_id,
             "trial_ends_on": shop.trial_ends_on.isoformat() if shop.trial_ends_on else None,
             "is_accepting_orders": shop.is_accepting_orders,
-            "hours_configured": shop.id in with_hours,
-            "staff_count": staff.get(shop.id, 0),
+            "hours_configured": shop.id in hours,
+            "hours_today": _hours_today(hours.get(shop.id, []), weekday),
+            "open_now": shop.id in open_ids,
+            "staff_count": len(logins.get(shop.id, [])),
+            "logins": logins.get(shop.id, []),
             "orders_30d": n,
             "revenue_30d": f"{Decimal(total):.2f}",
             "created_at": shop.created_at.isoformat() if shop.created_at else None,
