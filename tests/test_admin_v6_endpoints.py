@@ -1,4 +1,5 @@
 """Dashboards v6 read-only additions: /admin/me, the Shops row fields and /admin/overview/stats."""
+import pathlib
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -108,23 +109,49 @@ async def test_stats_compare_with_the_same_time_last_week(client, factory, admin
     assert stats["orders_vs_last_week_pct"] == 100       # 2 now against 1 by this time last week
 
 
+async def _marked_ready(factory, shop, item, on_time: int, late: int):
+    now = datetime.now(timezone.utc)
+    rows = []
+    for k in range(on_time + late):
+        order = await factory.order(shop, item, status=OrderStatus.ready)
+        order.ready_by = now + timedelta(minutes=10) if k < on_time else now - timedelta(minutes=10)
+        rows += [order, AuditLog(order_id=order.id, action="marked_ready", created_at=now)]
+    factory.session.add_all(rows)
+    await factory.session.commit()
+
+
 async def test_stats_ready_on_time_and_late_now(client, factory, admin_h):
     shop = await factory.shop()
     item = await factory.menu_item(shop)
-    now = datetime.now(timezone.utc)
-    on_time = await factory.order(shop, item, status=OrderStatus.ready)
-    late_ready = await factory.order(shop, item, status=OrderStatus.ready)
+    await _marked_ready(factory, shop, item, on_time=4, late=1)
     cooking_late = await factory.order(shop, item, status=OrderStatus.preparing)
-    on_time.ready_by = now + timedelta(minutes=10)
-    late_ready.ready_by = now - timedelta(minutes=10)
-    cooking_late.ready_by = now - timedelta(minutes=1)
-    factory.session.add_all([on_time, late_ready, cooking_late,
-                             AuditLog(order_id=on_time.id, action="marked_ready", created_at=now),
-                             AuditLog(order_id=late_ready.id, action="marked_ready", created_at=now)])
+    cooking_late.ready_by = datetime.now(timezone.utc) - timedelta(minutes=1)
+    factory.session.add(cooking_late)
     await factory.session.commit()
 
     stats = (await client.get("/admin/overview/stats", headers=admin_h)).json()
 
-    assert stats["ready_on_time_pct"] == 50
-    assert stats["days"][-1]["ready_on_time_pct"] == 50
+    assert stats["ready_on_time_pct"] == 80
+    assert stats["days"][-1]["ready_on_time_pct"] == 80
+    assert stats["ready_today"] == 5
     assert stats["late_now"] == 1
+
+
+async def test_stats_ready_on_time_needs_five_orders(client, factory, admin_h):
+    """Under 5 orders marked ready today: no percentage (the card shows "—, Not enough orders yet")."""
+    shop = await factory.shop()
+    item = await factory.menu_item(shop)
+    await _marked_ready(factory, shop, item, on_time=3, late=1)
+
+    stats = (await client.get("/admin/overview/stats", headers=admin_h)).json()
+
+    assert stats["ready_today"] == 4
+    assert stats["ready_on_time_pct"] is None
+    assert stats["days"][-1]["ready_on_time_pct"] is None
+    assert stats["ready_on_time_vs_last_week"] is None
+
+
+def test_overview_card_says_not_enough_orders_yet():
+    overview = (pathlib.Path(__file__).resolve().parent.parent / "static" / "admin" / "overview.js").read_text(encoding="utf-8")
+    assert "st.ready_on_time_pct === null ? '—'" in overview
+    assert "Not enough orders yet" in overview

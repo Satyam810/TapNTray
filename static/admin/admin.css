@@ -29,10 +29,14 @@ a.btn-primary { color: var(--accent-ink); }
 .adm-host.has-bulk { padding-bottom: 96px; }
 
 @media (min-width: 1024px) {
-  .adm { display: grid; grid-template-columns: 240px minmax(0, 1fr); }
+  /* Sidebar column painted on the layout, so it runs the full height of long pages; the sticky nav scrolls inside */
+  .adm {
+    display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh;
+    background: linear-gradient(90deg, var(--side) 239px, var(--line) 239px 240px, transparent 240px);
+  }
   .mbar { display: none; }
   .side {
-    position: sticky; top: 0; height: 100dvh; overflow-y: auto;
+    position: sticky; top: 0; align-self: start; height: 100vh; height: 100dvh; overflow-y: auto;
     display: flex; flex-direction: column; gap: var(--s2);
     padding: 20px 14px; border-right: 1px solid var(--line); background: var(--side);
   }
@@ -159,7 +163,11 @@ th[aria-sort="ascending"] .th-sort, th[aria-sort="descending"] .th-sort { color:
 .price-input { width: 112px; min-height: 36px; text-align: right; margin-left: auto; display: block; }
 /* Shops: initials tile, open now, missing things in red */
 .shop-cell { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.shop-cell strong { font-weight: 800; }
+.shop-cell strong { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+.tbl td.c-primary:has(.shop-cell) { min-width: 224px; }   /* names stay on one line at 1440; longer ones end in … */
+.tbl td:has(> .cell-main > .strong + .muted) { white-space: normal; min-width: 104px; max-width: 140px; }   /* Area: wraps instead */
+.tbl:has(.shop-cell) th.r { white-space: normal; max-width: 84px; line-height: 14px; }   /* "30-day orders" on two lines */
+.tbl:has(.shop-cell) th.r .th-sort { white-space: normal; text-align: right; }
 .tile {
   flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
   font: 800 12px/1 var(--font); color: var(--orange-text); background: var(--orange-soft);

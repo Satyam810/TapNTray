@@ -55,7 +55,8 @@ export async function render(host) {
 function header() {
   const hour = hourIST();
   const part = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
-  const greet = () => (admin.name ? `Good ${part}, ${admin.name}` : `Good ${part}`);
+  const name = () => admin.name && admin.name.charAt(0).toUpperCase() + admin.name.slice(1);
+  const greet = () => (admin.name ? `Good ${part}, ${name()}` : `Good ${part}`);
   const title = h('h2', { id: 'view-title', text: greet() });
   admin.ready?.then(() => { title.textContent = greet(); });
   const date = h('span', { class: 'adm-sub', text: ymdLabel(todayIST()) });
@@ -224,10 +225,11 @@ function kpis(st) {
     kpi('Paid today', money(st.revenue_today), sparkline(days.map(d => Number(d.revenue))), change(st.revenue_vs_last_week_pct, '%', ago)),
     kpi('Shops open now', `${int(st.shops_open_now)} / ${int(st.shops_onboarded)}`, null,
       h('span', { class: 'kpi-note', dataset: { tone: 'flat' }, text: 'Onboarded shops taking orders' })),
-    kpi('Ready on time', st.ready_on_time_pct === null ? '–' : `${st.ready_on_time_pct}%`,
+    // Fewer than 5 orders marked ready today: the server sends no percentage (one late order isn't a trend)
+    kpi('Ready on time', st.ready_on_time_pct === null ? '—' : `${st.ready_on_time_pct}%`,
       sparkline(days.map(d => d.ready_on_time_pct)),
-      st.ready_on_time_pct === null && !st.late_now
-        ? h('span', { class: 'kpi-note', dataset: { tone: 'flat' }, text: 'No orders marked ready yet today' }) : lateNote));
+      st.ready_on_time_pct === null
+        ? h('span', { class: 'kpi-note', dataset: { tone: 'flat' }, text: 'Not enough orders yet' }) : lateNote));
 }
 
 /** /overview/stats failed: the two figures /overview already has, nothing invented. */

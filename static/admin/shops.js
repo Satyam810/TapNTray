@@ -54,7 +54,7 @@ export async function render(host, params = {}) {
     columns: [
       { key: 'name', label: 'Shop', primary: true, render: s => h('span', { class: 'shop-cell' },
         h('span', { class: 'tile', dataset: { hue: hue(s.name) }, 'aria-hidden': 'true', text: initials(s.name) }),
-        h('strong', { text: s.name })) },
+        h('strong', { text: s.name, title: s.name })) },
       { key: 'area', label: 'Area', value: s => [s.area_name, s.sub_area_name].filter(Boolean).join(' · '),
         render: s => h('span', { class: 'cell-main' }, h('span', { class: 'strong', text: s.area_name || 'Unassigned' }),
           s.sub_area_name ? h('span', { class: 'muted', text: s.sub_area_name }) : null) },

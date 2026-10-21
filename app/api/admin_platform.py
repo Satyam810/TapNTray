@@ -186,9 +186,12 @@ def _pct_change(now: int | float | None, before: int | float | None) -> int | No
     return round((now - before) * 100 / before)
 
 
+MIN_READY_FOR_PCT = 5   # "Ready on time" needs this many orders marked ready in a day to mean anything
+
+
 def _pct(pair: tuple[int, int] | None) -> int | None:
-    """(part, whole) as a whole percent; None without a whole."""
-    return round(pair[0] * 100 / pair[1]) if pair and pair[1] else None
+    """(on time, marked ready) as a whole percent; None below MIN_READY_FOR_PCT orders."""
+    return round(pair[0] * 100 / pair[1]) if pair and pair[1] >= MIN_READY_FOR_PCT else None
 
 
 async def _ready_on_time(db: AsyncSession, start: datetime, end: datetime) -> dict[date, tuple[int, int]]:
@@ -211,7 +214,8 @@ async def overview_stats(db: AsyncSession = Depends(get_db), admin: AdminUser = 
     Read-only figures for the Overview cards. Days are IST. "Same time last week" counts the same
     weekday a week ago up to the same clock time, so a morning never looks worse than a whole day.
     Paid orders and revenue follow /admin/overview (item totals of paid orders, by order time).
-    Ready on time = marked ready at or before the order's ready-by time. Nothing here is estimated:
+    Ready on time = marked ready at or before the order's ready-by time, as a percentage only from
+    MIN_READY_FOR_PCT orders marked ready that day (fewer: null). Nothing here is estimated:
     a figure without data is null and the card hides that part.
     """
     from app.api.admin_orders import _row as order_row
@@ -262,6 +266,7 @@ async def overview_stats(db: AsyncSession = Depends(get_db), admin: AdminUser = 
         "shops_open_now": len(open_now),
         "shops_onboarded": len(onboarded),
         "ready_on_time_pct": on_time_today,
+        "ready_today": ready.get(today, (0, 0))[1],
         "ready_on_time_vs_last_week": None if on_time_today is None or on_time_ago is None else on_time_today - on_time_ago,
         "late_now": late_now or 0,
         "live_orders": [order_row(order, name) for order, name in live],
