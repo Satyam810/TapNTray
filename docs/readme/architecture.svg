@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680" role="img" aria-label="Tap N Tray architecture: WhatsApp and Razorpay talk to a FastAPI app on Render, backed by PostgreSQL on Neon, with live dashboards over Server-Sent Events" xmlns:c2pa="http://c2pa.org/manifest">
+<defs>
+<linearGradient id="rib" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB020"/><stop offset=".5" stop-color="#FF6A1F"/><stop offset="1" stop-color="#FF4D2E"/></linearGradient>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0E0E10" flood-opacity=".08"/></filter>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#C9C3B8"/></marker>
+</defs>
+<rect x="1" y="1" width="1198" height="678" rx="24" fill="#FAFAF7" stroke="#ECE8E1" stroke-width="2"/>
+<path id="s2m" d="M260 140 L310 140" fill="none" stroke="#D9D3C9" stroke-width="2" stroke-dasharray="5 6"/>
+<path id="m2w" d="M510 140 C535 140 540 180 562 180" fill="none" stroke="#D9D3C9" stroke-width="2" stroke-dasharray="5 6"/>
+<path id="rs1" d="M562 238 C540 238 530 175 510 172" fill="none" stroke="#D9D3C9" stroke-width="2" stroke-dasharray="5 6"/>
+<path id="rs2" d="M310 172 L260 172" fill="none" stroke="#D9D3C9" stroke-width="2" stroke-dasharray="5 6"/>
+<path id="p2r" d="M562 354 C545 354 545 330 510 330" fill="none" stroke="#D9D3C9" stroke-width="2" stroke-dasharray="5 6"/>
+<path id="r2w" d="M510 362 C548 362 540 196 562 196" fill="none" stroke="#D9D3C9" stroke-width="2" stroke-dasharray="5 6"/>
+<path id="s2r" d="M200 200 C200 260 300 300 320 310" fill="none" stroke="#D9D3C9" stroke-width="2" stroke-dasharray="5 6"/>
+<path id="sse" d="M562 418 C440 422 330 424 262 372" fill="none" stroke="#D9D3C9" stroke-width="2" stroke-dasharray="5 6"/>
+<path id="adm" d="M262 545 C420 545 420 528 562 528" fill="none" stroke="#D9D3C9" stroke-width="2" stroke-dasharray="5 6"/>
+<path id="db1" d="M940 300 L1000 300" fill="none" stroke="#D9D3C9" stroke-width="2" stroke-dasharray="5 6"/>
+<path id="db2" d="M1000 330 L940 330" fill="none" stroke="#D9D3C9" stroke-width="2" stroke-dasharray="5 6"/>
+<path id="sen" d="M940 470 C970 470 970 545 1000 545" fill="none" stroke="#D9D3C9" stroke-width="2" stroke-dasharray="5 6"/>
+<path id="ci" d="M1000 145 C975 145 975 110 960 110" fill="none" stroke="#D9D3C9" stroke-width="2" stroke-dasharray="5 6"/>
+<text x="40" y="58" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#A8A49B" text-anchor="start">PEOPLE</text>
+<text x="310" y="58" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#A8A49B" text-anchor="start">EXTERNAL SERVICES</text>
+<text x="560" y="58" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#A8A49B" text-anchor="start">TAP N TRAY · ONE FASTAPI SERVICE</text>
+<text x="1000" y="58" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#A8A49B" text-anchor="start">DATA &amp; OPS</text>
+<rect x="40" y="90" width="220" height="110" rx="16" fill="#FFFFFF" stroke="#ECE8E1" filter="url(#sh)"/>
+<rect x="40" y="108" width="4" height="74" rx="2" fill="#25D366"/>
+<text x="60" y="124" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#0E0E10" text-anchor="start">Student</text>
+<text x="60" y="146" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B6862" text-anchor="start">WhatsApp only,</text>
+<text x="60" y="165" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B6862" text-anchor="start">no app to install</text>
+<rect x="40" y="290" width="220" height="110" rx="16" fill="#FFFFFF" stroke="#ECE8E1" filter="url(#sh)"/>
+<rect x="40" y="308" width="4" height="74" rx="2" fill="#FF6A1F"/>
+<text x="60" y="324" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#0E0E10" text-anchor="start">Shop owner</text>
+<text x="60" y="346" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B6862" text-anchor="start">Vendor dashboard</text>
+<text x="60" y="365" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B6862" text-anchor="start">(phone or laptop)</text>
+<rect x="40" y="490" width="220" height="110" rx="16" fill="#FFFFFF" stroke="#ECE8E1" filter="url(#sh)"/>
+<rect x="40" y="508" width="4" height="74" rx="2" fill="#0E0E10"/>
+<text x="60" y="524" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#0E0E10" text-anchor="start">Admin</text>
+<text x="60" y="546" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B6862" text-anchor="start">Admin panel</text>
+<text x="60" y="565" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B6862" text-anchor="start">JWT + TOTP 2FA</text>
+<rect x="310" y="90" width="200" height="110" rx="16" fill="#FFFFFF" stroke="#ECE8E1" filter="url(#sh)"/>
+<rect x="310" y="108" width="4" height="74" rx="2" fill="#25D366"/>
+<text x="330" y="124" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#0E0E10" text-anchor="start">WhatsApp Cloud API</text>
+<text x="330" y="146" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B6862" text-anchor="start">Meta · lists, buttons,</text>
+<text x="330" y="165" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B6862" text-anchor="start">templates after 24 h</text>
+<rect x="310" y="290" width="200" height="110" rx="16" fill="#FFFFFF" stroke="#ECE8E1" filter="url(#sh)"/>
+<rect x="310" y="308" width="4" height="74" rx="2" fill="#2B84EA"/>
+<text x="330" y="324" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#0E0E10" text-anchor="start">Razorpay</text>
+<text x="330" y="346" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B6862" text-anchor="start">Payment Links · UPI</text>
+<text x="330" y="365" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B6862" text-anchor="start">Route (shop payouts)</text>
+<rect x="560" y="80" width="400" height="560" rx="20" fill="#0E0E10"/>
+<rect x="560" y="80" width="400" height="6" rx="3" fill="url(#rib)"/>
+<text x="582" y="114" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#FFFFFF" text-anchor="start">FastAPI · Python 3.12 · async</text>
+<text x="582" y="134" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#9C988F" text-anchor="start">Docker on Render · alembic upgrade head before boot</text>
+<rect x="580" y="156" width="360" height="48" rx="11" fill="#1A1917" stroke="#2A2826"/>
+<circle cx="598" cy="180" r="4.5" fill="#FFB86B"/>
+<text x="612" y="177" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#EDEBE7" text-anchor="start">Webhooks</text>
+<text x="612" y="194" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#A3A09A" text-anchor="start">signature / HMAC check, then queue</text>
+<rect x="580" y="214" width="360" height="48" rx="11" fill="#1A1917" stroke="#2A2826"/>
+<circle cx="598" cy="238" r="4.5" fill="#7EE2A8"/>
+<text x="612" y="235" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#EDEBE7" text-anchor="start">Bot dispatcher</text>
+<text x="612" y="252" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#A3A09A" text-anchor="start">one handler per chat step, dedup by msg id</text>
+<rect x="580" y="272" width="360" height="48" rx="11" fill="#1A1917" stroke="#2A2826"/>
+<circle cx="598" cy="296" r="4.5" fill="#FFB86B"/>
+<text x="612" y="293" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#EDEBE7" text-anchor="start">Order transitions</text>
+<text x="612" y="310" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#A3A09A" text-anchor="start">conditional UPDATE + audit row</text>
+<rect x="580" y="330" width="360" height="48" rx="11" fill="#1A1917" stroke="#2A2826"/>
+<circle cx="598" cy="354" r="4.5" fill="#9CC3FF"/>
+<text x="612" y="351" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#EDEBE7" text-anchor="start">Slots + pricing engines</text>
+<text x="612" y="368" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#A3A09A" text-anchor="start">pure functions · IST · paise</text>
+<rect x="580" y="388" width="360" height="48" rx="11" fill="#1A1917" stroke="#2A2826"/>
+<circle cx="598" cy="412" r="4.5" fill="#FF8A3D"/>
+<text x="612" y="409" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#EDEBE7" text-anchor="start">SSE hub</text>
+<text x="612" y="426" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#A3A09A" text-anchor="start">pushes new orders to the shop live</text>
+<rect x="580" y="446" width="360" height="48" rx="11" fill="#1A1917" stroke="#2A2826"/>
+<circle cx="598" cy="470" r="4.5" fill="#E6C36A"/>
+<text x="612" y="467" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#EDEBE7" text-anchor="start">APScheduler · 8 jobs</text>
+<text x="612" y="484" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#A3A09A" text-anchor="start">expiry, reminders, refunds, billing</text>
+<rect x="580" y="504" width="360" height="48" rx="11" fill="#1A1917" stroke="#2A2826"/>
+<circle cx="598" cy="528" r="4.5" fill="#C9C5BC"/>
+<text x="612" y="525" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#EDEBE7" text-anchor="start">REST API</text>
+<text x="612" y="542" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#A3A09A" text-anchor="start">vendor + admin · rate limited</text>
+<rect x="580" y="562" width="360" height="48" rx="11" fill="#1A1917" stroke="#2A2826"/>
+<circle cx="598" cy="586" r="4.5" fill="#C9C5BC"/>
+<text x="612" y="583" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#EDEBE7" text-anchor="start">Public website</text>
+<text x="612" y="600" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#A3A09A" text-anchor="start">Jinja2 · self-hosted fonts</text>
+<rect x="1000" y="90" width="170" height="110" rx="16" fill="#FFFFFF" stroke="#ECE8E1" filter="url(#sh)"/>
+<rect x="1000" y="108" width="4" height="74" rx="2" fill="#24292F"/>
+<text x="1020" y="124" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#0E0E10" text-anchor="start">GitHub Actions</text>
+<text x="1020" y="146" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B6862" text-anchor="start">lint · 1,138 tests</text>
+<text x="1020" y="165" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B6862" text-anchor="start">migrations on Postgres</text>
+<rect x="1000" y="250" width="170" height="190" rx="16" fill="#FFFFFF" stroke="#ECE8E1" filter="url(#sh)"/>
+<ellipse cx="1085" cy="292" rx="42" ry="12" fill="#336791"/><path d="M1043 292v46c0 7 19 12 42 12s42-5 42-12v-46" fill="#336791" opacity=".85"/><ellipse cx="1085" cy="315" rx="42" ry="12" fill="none" stroke="#FFFFFF" stroke-opacity=".35"/>
+<text x="1085" y="380" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#0E0E10" text-anchor="middle">PostgreSQL</text>
+<text x="1085" y="400" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B6862" text-anchor="middle">Neon · asyncpg</text>
+<text x="1085" y="419" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#6B6862" text-anchor="middle">advisory locks · pg_trgm</text>
+<rect x="1000" y="490" width="170" height="110" rx="16" fill="#FFFFFF" stroke="#ECE8E1" filter="url(#sh)"/>
+<rect x="1000" y="508" width="4" height="74" rx="2" fill="#7E57C2"/>
+<text x="1020" y="524" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#0E0E10" text-anchor="start">Sentry</text>
+<text x="1020" y="546" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B6862" text-anchor="start">errors, scrubbed of</text>
+<text x="1020" y="565" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B6862" text-anchor="start">phones &amp; tokens</text>
+<circle r="5.5" fill="#25D366" opacity="0"><animateMotion dur="3s" begin="0s" repeatCount="indefinite" rotate="auto"><mpath href="#s2m"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="3s" begin="0s" repeatCount="indefinite"/></circle>
+<circle r="5.5" fill="#25D366" opacity="0"><animateMotion dur="3s" begin="0.6s" repeatCount="indefinite" rotate="auto"><mpath href="#m2w"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="3s" begin="0.6s" repeatCount="indefinite"/></circle>
+<circle r="5.5" fill="#16A34A" opacity="0"><animateMotion dur="3s" begin="1.6s" repeatCount="indefinite" rotate="auto"><mpath href="#rs1"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="3s" begin="1.6s" repeatCount="indefinite"/></circle>
+<circle r="5.5" fill="#16A34A" opacity="0"><animateMotion dur="3s" begin="2.1s" repeatCount="indefinite" rotate="auto"><mpath href="#rs2"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="3s" begin="2.1s" repeatCount="indefinite"/></circle>
+<circle r="5.5" fill="#2B84EA" opacity="0"><animateMotion dur="3s" begin="1.0s" repeatCount="indefinite" rotate="auto"><mpath href="#p2r"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="3s" begin="1.0s" repeatCount="indefinite"/></circle>
+<circle r="5.5" fill="#2B84EA" opacity="0"><animateMotion dur="3s" begin="1.5s" repeatCount="indefinite" rotate="auto"><mpath href="#s2r"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="3s" begin="1.5s" repeatCount="indefinite"/></circle>
+<circle r="5.5" fill="#2B84EA" opacity="0"><animateMotion dur="3s" begin="2.2s" repeatCount="indefinite" rotate="auto"><mpath href="#r2w"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="3s" begin="2.2s" repeatCount="indefinite"/></circle>
+<circle r="5.5" fill="#FF6A1F" opacity="0"><animateMotion dur="2.4s" begin="0.4s" repeatCount="indefinite" rotate="auto"><mpath href="#sse"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="2.4s" begin="0.4s" repeatCount="indefinite"/></circle>
+<circle r="5.5" fill="#FF6A1F" opacity="0"><animateMotion dur="2.4s" begin="1.6s" repeatCount="indefinite" rotate="auto"><mpath href="#sse"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="2.4s" begin="1.6s" repeatCount="indefinite"/></circle>
+<circle r="5.5" fill="#0E0E10" opacity="0"><animateMotion dur="3.2s" begin="0.3s" repeatCount="indefinite" rotate="auto"><mpath href="#adm"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="3.2s" begin="0.3s" repeatCount="indefinite"/></circle>
+<circle r="5.5" fill="#336791" opacity="0"><animateMotion dur="1.6s" begin="0s" repeatCount="indefinite" rotate="auto"><mpath href="#db1"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="1.6s" begin="0s" repeatCount="indefinite"/></circle>
+<circle r="5.5" fill="#336791" opacity="0"><animateMotion dur="1.6s" begin="0.8s" repeatCount="indefinite" rotate="auto"><mpath href="#db2"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="1.6s" begin="0.8s" repeatCount="indefinite"/></circle>
+<circle r="5.5" fill="#7E57C2" opacity="0"><animateMotion dur="4s" begin="1s" repeatCount="indefinite" rotate="auto"><mpath href="#sen"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="4s" begin="1s" repeatCount="indefinite"/></circle>
+<circle r="5.5" fill="#24292F" opacity="0"><animateMotion dur="4s" begin="2s" repeatCount="indefinite" rotate="auto"><mpath href="#ci"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="4s" begin="2s" repeatCount="indefinite"/></circle>
+<circle cx="46" cy="648" r="5.5" fill="#25D366"/>
+<text x="58" y="652" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#6B6862" text-anchor="start">WhatsApp message</text>
+<circle cx="200.4" cy="648" r="5.5" fill="#16A34A"/>
+<text x="212.4" y="652" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#6B6862" text-anchor="start">bot reply</text>
+<circle cx="303.0" cy="648" r="5.5" fill="#2B84EA"/>
+<text x="315.0" y="652" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#6B6862" text-anchor="start">payment</text>
+<circle cx="390.8" cy="648" r="5.5" fill="#FF6A1F"/>
+<text x="402.8" y="652" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#6B6862" text-anchor="start">live update (SSE)</text>
+<circle cx="552.6" cy="648" r="5.5" fill="#336791"/>
+<text x="564.6" y="652" font-family="Manrope, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#6B6862" text-anchor="start">database</text>
+</svg>
