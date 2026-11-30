@@ -1,317 +1,343 @@
-# Tap N Tray — Zero-Download WhatsApp Campus Food Pre-Ordering & Queue Optimization Platform
+<div align="center">
 
-> **Technical Specification, Architectural Blueprint & Complete System Documentation**  
-> *Built with FastAPI, Async SQLAlchemy 2.0, PostgreSQL, Meta WhatsApp Cloud API, Razorpay Route, and Vanilla Glassmorphic Web Frontends.*
+<img src="docs/readme/logo.svg" width="84" alt="Tap N Tray logo">
+
+# Tap N Tray
+
+### Skip the line, not the meal.
+
+Campus food pre-ordering on **WhatsApp**. Students pick a shop, a pickup time and pay by UPI.<br>
+The kitchen gets the paid order instantly and cooks for that slot. No app, no queue, no delivery.
+
+[![CI](https://github.com/Satyam810/TapNTray/actions/workflows/ci.yml/badge.svg)](https://github.com/Satyam810/TapNTray/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-async-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)
+![WhatsApp](https://img.shields.io/badge/WhatsApp-Cloud%20API-25D366?logo=whatsapp&logoColor=white)
+![Razorpay](https://img.shields.io/badge/Razorpay-Payment%20Links-0C2451?logo=razorpay&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-1%2C138%20passing-16A34A)
+
+**[Live site → tapntray.onrender.com](https://tapntray.onrender.com)**
+
+<br>
+
+<img src="docs/readme/demo.gif" width="100%" alt="Tap N Tray demo: a student orders on WhatsApp, pays by UPI, the kitchen dashboard receives the paid order live, marks it ready, and the student gets a pickup message">
+
+<sub>A full order in 18 seconds: WhatsApp → payment → kitchen dashboard (live) → ready → pickup. · <a href="docs/readme/tapntray-demo.mp4">MP4 version</a></sub>
+
+</div>
 
 ---
 
-##  EXECUTIVE SUMMARY & CORE MISSION
+## Contents
 
-**Tap N Tray** is an enterprise-grade, zero-download food pre-ordering and canteen queue management platform designed specifically for university campuses. 
-
-### The Problem
-During peak campus lunch hours (12:00 PM – 2:00 PM), thousands of students flood campus food courts, leading to extreme counter overcrowding, prolonged wait times, missed classes, delayed vendor preparation, cash-handling bottlenecks, and order errors.
-
-### The Solution
-Tap N Tray eliminates lunch-rush crowding by transforming **WhatsApp** into an interactive food ordering menu. Students pre-order food from any canteen on campus directly over WhatsApp without downloading any mobile app. Vendors manage incoming orders via a real-time web dashboard with audio-visual alerts, digital payment confirmation, and camera-based QR code pickup verification.
+- [Why this exists](#why-this-exists)
+- [What it does](#what-it-does)
+- [Product tour](#product-tour)
+- [Architecture](#architecture)
+- [Engineering highlights](#engineering-highlights)
+- [Quality and testing](#quality-and-testing)
+- [Tech stack](#tech-stack)
+- [How I built it](#how-i-built-it)
+- [Run it locally](#run-it-locally)
+- [Project structure](#project-structure)
+- [Roadmap](#roadmap)
 
 ---
 
-## TECH STACK & SYSTEM ARCHITECTURE
+## Why this exists
 
-```text
-               +---------------------------------------------------+
-               |            STUDENTS / CUSTOMERS                   |
-               |      (Meta WhatsApp Cloud API Interface)           |
-               +-------------------------+-------------------------+
-                                         |
-                                         v
-               +---------------------------------------------------+
-               |          FASTAPI ASYNCHRONOUS BACKEND             |
-               |  (Python 3.11+, Uvicorn, Pydantic v2, Asyncpg)    |
-               +----+--------------------+--------------------+----+
-                    |                    |                    |
-                    v                    v                    v
-+-------------------+---+      +---------+---------+      +---+-------------------+
-|  POSTGRESQL DB        |      | RAZORPAY PAYMENT  |      | VENDOR & ADMIN UI     |
-|  (Neon / Render)      |      | ROUTE & WEBHOOKS  |      | (SSE Real-Time Alerts,|
-|  3-Tier Hierarchy     |      | (Split Settlements|      | Camera QR Scanner,    |
-|  Soft-Delete System   |      | & HMAC SHA256)    |      | 2FA TOTP Protection)  |
-+-----------------------+      +-------------------+      +-----------------------+
+At LPU, lunch is a 12:00–2:00 PM rush. Thousands of students hit the same counters between classes. They stand in line to order, stand again to pay, then wait while the food is made. Shops lose sales when the line looks too long.
+
+Delivery apps don't fit a campus: the food is a five-minute walk away. What's missing is **timing**. Tap N Tray lets a student order from class, choose when they'll walk over, and pay first. The shop then cooks to the clock instead of to the queue.
+
+| | Before | With Tap N Tray |
+|---|---|---|
+| **Student** | Queue to order, queue to pay, wait | Order on WhatsApp, walk up at the chosen time, show a QR |
+| **Shop** | Cash, shouting, forgotten orders | Every order arrives **paid**, sorted by ready-by time |
+| **Campus** | One crowd at 1 PM | Orders spread across 15-minute pickup slots |
+
+---
+
+## What it does
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 🎓 Students
+- Order entirely in **WhatsApp**: browse by area → shop → category, search with typo tolerance, or reorder in one tap
+- Choose **⚡ ASAP** or a pickup slot. Busy slots show 🟢 / 🟡 / 🔴
+- Pay with **UPI, card or net banking** through a Razorpay link. The fee is shown before paying
+- Get a **ready message with a QR receipt**, then walk up and collect
+
+</td>
+<td width="33%" valign="top">
+
+### 🍳 Shops
+- A **live kitchen dashboard** for phone or laptop. New orders arrive over SSE, with sound
+- Kanban **New → Preparing → Ready**, sorted by ready-by time, with countdowns and late warnings
+- One-tap controls: online on/off, auto-accept, orders per slot, kitchen busy +5/+10 min
+- Menu editor, opening hours, **QR scan at pickup**, reports
+- Light and warm dark mode
+
+</td>
+<td width="33%" valign="top">
+
+### 🛠️ Admin
+- Overview with KPIs, a 7-day chart, live orders and grouped **"needs attention"** items
+- Shops, areas, vendor logins, menus with CSV/Excel import, bulk hours
+- Orders, refunds, audit log, analytics
+- **Earning plans** per shop: trial, commission or subscription, with a profit/loss report and a calculator
+- **JWT + TOTP 2FA**, recovery codes, rate-limited login
+
+</td>
+</tr>
+</table>
+
+> Real campus data: **57 outlets** and **3,559 menu items** across LPU, cleaned and deduplicated through migrations.
+
+---
+
+## Product tour
+
+### The website
+
+<img src="docs/readme/site.jpg" alt="Tap N Tray website on desktop and mobile">
+
+A fast, honest landing site: no fake badges or numbers, the shop list comes from the database, and every animation respects `prefers-reduced-motion`. **Lighthouse (mobile): Performance 97–100, Accessibility 100.** Verified at seven widths from 360 to 1920 px with no horizontal scroll.
+
+### One order, two screens, same clock
+
+<img src="docs/readme/live-flow.jpg" alt="How it works: the student's WhatsApp and the kitchen screen update together as the order moves from paid to cooking to ready">
+
+### Dashboards: vendor and admin, light and dark
+
+<img src="docs/readme/dashboards.gif" alt="Vendor orders board in light and dark mode, admin overview and admin shops with bulk actions">
+
+The dark theme is warm and layered, not pure black: surfaces are #0E0D0C → #1A1917 with an inset top highlight instead of shadows. A contrast test in CI checks **23 text/button pairs for WCAG AA in both themes**.
+
+### On the phone
+
+<img src="docs/readme/mobile.jpg" alt="Mobile screens: landing page, shop login, vendor orders in light and dark">
+
+---
+
+## Architecture
+
+<img src="docs/readme/architecture.svg" alt="Architecture: students, shops and admins connect through WhatsApp Cloud API, Razorpay and the browser to one FastAPI service on Render, backed by PostgreSQL on Neon">
+
+It's a single FastAPI service, kept small on purpose. It handles both webhooks, the bot, the REST API for the dashboards, Server-Sent Events, eight background jobs and the public website. PostgreSQL is the only state store: chat state, slots, orders, payments, refunds and the audit trail all live there.
+
+### Order lifecycle
+
+Every status change goes through **one function** that runs a conditional `UPDATE ... WHERE status IN (expected)`. Two requests racing for the same order can't both win.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> pending_vendor: slot full or auto-accept paused
+    [*] --> awaiting_payment: auto-accepted
+    pending_vendor --> awaiting_payment: shop accepts
+    pending_vendor --> rejected: shop rejects
+    pending_vendor --> vendor_expired: no answer in 2 min
+    awaiting_payment --> confirmed: Razorpay webhook (HMAC ✓)
+    awaiting_payment --> payment_expired: not paid in 2 min
+    confirmed --> preparing: Start
+    preparing --> ready: Ready
+    confirmed --> ready
+    ready --> picked_up: QR scanned
+    ready --> abandoned: not collected
+    confirmed --> cancelled: student cancels in time (full refund)
+    picked_up --> [*]
 ```
 
-### Backend & Database Layer
-- **Language & Runtime**: Python 3.11+
-- **Web Framework**: FastAPI (Async ASGI architecture)
-- **Database ORM**: SQLAlchemy 2.0 (Declarative Async ORM with `AsyncSession` & `asyncpg`)
-- **Database Engine**: PostgreSQL (Neon-compatible schema) with SQLite local testing fallback
-- **Data Schemas & Validation**: Pydantic v2 & Pydantic-Settings
-- **State Persistence**: PostgreSQL JSON column with `copy.deepcopy` & SQLAlchemy `flag_modified`
+### Payment and pickup, step by step
 
-### External Integrations
-- **WhatsApp Integration**: Meta WhatsApp Business Cloud API (Supports Native Interactive `List` Messages, `Reply Buttons`, and Plain-Text Fallbacks)
-- **Payment Gateway**: Razorpay Payment Links API + Multi-Vendor Linked Account Routing (Razorpay Route) + HMAC SHA256 Webhook Verification (`POST /webhook/razorpay`)
+```mermaid
+sequenceDiagram
+    autonumber
+    actor S as Student (WhatsApp)
+    participant M as Meta Cloud API
+    participant A as FastAPI
+    participant DB as PostgreSQL
+    participant R as Razorpay
+    participant K as Kitchen dashboard
 
-### Frontend Dashboards
-- **Tech Stack**: Vanilla HTML5, Modern CSS3 (Variables, Flexbox, Grid, Glassmorphism), ES6 JavaScript
-- **Live Updates**: Server-Sent Events (SSE) `/orders/events` for instant vendor order alerts
-- **QR Code Engine**: Client-side `QRious` canvas rendering & HTML5 Camera QR Code Scanner (`jsQR`)
-
----
-
-## CAMPUS DATA STRUCTURE & 3-TIER HIERARCHY
-
-Tap N Tray utilizes a **100% data-driven, 3-tier location hierarchy** that maps any university campus into structured, easily browsable navigation layers:
-
-$$\text{Area (Campus Zone)} \longrightarrow \text{Sub-Area (Block / Complex)} \longrightarrow \text{Shop (Vendor Outlet)} \longrightarrow \text{Category} \longrightarrow \text{Menu Item / Variant}$$
-
-```text
-6 Campus Areas (Zones)
-├── 1. Boys Hostel
-│   ├── BH1  ---> [Cafe D Vibes, Hangouts, Hungry Panda, Pakka Adda, Tripti]
-│   ├── BH4  ---> [Chicago Delights, Fuel Stop]
-│   └── BH6  ---> [Amul, Daily Dose]
-├── 2. CSE Block ---> [CSE Block Outlet, Nescafe]
-├── 3. Food Square ---> [Dominos, Hero Cycle, Waffle World...]
-├── 4. Girls Hostel ---> [GH1, GH2, GH6 Outlets]
-├── 5. Uni-Hospital ---> [Hospital Outlets, Kitchen Ette, Nescafe]
-└── 6. UniMall ---> [Multi-cuisine Outlets]
-```
-
-### Full-Scale Campus Data Metrics
-- **Total Areas (Zones)**: 6
-- **Total Sub-Areas (Blocks)**: 13
-- **Total Physical Shop Outlets**: 57 (representing 54 unique vendor brands)
-- **Total Menu Categories**: 387
-- **Total Active Menu Items & Variants**: 3,559 unique items
-- **Data Ingestion Engine**: `scripts/seed_from_excel.py` (Ingests data directly from `Project2_merged_data.xlsx` with normalized string deduplication and random secure vendor credentials generation).
-
----
-
-## DETAILED FEATURE INVENTORY
-
-### 1. WhatsApp Student Chatbot (`app/bot/`, `app/api/webhook.py`, `app/services/whatsapp.py`)
-- **Dynamic Multi-Tier Location Navigation**: Allows students to browse Area $\rightarrow$ Sub-Area $\rightarrow$ Shop $\rightarrow$ Category without typing shop names manually.
-- **Menu Pagination**: 15-item maximum page size with `Page X of Y` headers, `next`/`prev` commands, and clear pagination bounds.
-- **Native Interactive UI & Plain-Text Fallbacks**: Automatically renders Meta WhatsApp Cloud API native `List` and `Button` messages for variant selection, with seamless fallback to numbered text options if WhatsApp API credentials are unavailable or if student devices do not support interactive payloads.
-- **Dynamic Pizza Topping Add-On Flow**: Automatically detects items in pizza-related categories and checks if the shop has an active `Toppings` category. If so, immediately prompts the student with an optional topping step and adds both the pizza and selected topping as separate line items to the cart.
-- **Conversation State Persistence**: Stores session state in PostgreSQL/SQLite `conversation_state` table using `copy.deepcopy` and `flag_modified` to guarantee zero state corruption.
-- **Automatic Flow Resets**: Automatically resets state to welcome screen if student sends `"hi"` or `"hello"` mid-flow, or if the session remains inactive for more than 15 minutes.
-
-### 2. Core Order Lifecycle & Vendor Dashboard (`app/api/orders.py`, `static/dashboard.html`)
-- **State Machine**: Tracks order progression across 7 distinct states:
-  $$\text{pending\_vendor} \longrightarrow \text{awaiting\_payment} \longrightarrow \text{confirmed} \longrightarrow \text{ready} \longrightarrow \text{picked\_up}$$
-  $$\text{(With failure branches: } \text{vendor\_expired}, \text{payment\_expired}, \text{rejected}, \text{abandoned}\text{)}$$
-- **Live SSE Event Stream**: Real-time push notification stream (`GET /orders/events`) delivering instant audio-visual chime alerts to vendor web dashboards upon new order arrival.
-- **Vendor Action Buttons**: One-click actions for vendors to **Accept**, **Reject**, **Mark Ready**, **Mark Picked Up**, and **Mark Unclaimed/Abandoned**.
-- **Digital QR Receipt**: Generates a public HTML receipt (`/orders/receipt/{order_id}`) with client-side canvas QR code containing an encrypted 32-character pickup token (`Order.pickup_token`).
-- **Camera QR Scanner**: Integrated HTML5 web camera scanner on the vendor dashboard (`POST /orders/verify-pickup`) allowing vendors to scan student phone screens to instantly verify and mark orders as collected.
-- **Automated Background Timeout Engine**: `auto_expire_orders()` background task running every 30 seconds:
-  - **2-Minute Vendor Accept Timeout**: Automatically expires unaccepted orders to prevent student funds from being trapped.
-  - **3-Minute Payment Window**: Cancels unpaid Razorpay payment links if student fails to complete payment within 3 minutes of vendor acceptance.
-  - **30-Minute Pickup Timeout**: Marks unclaimed ready orders as `abandoned`.
-
-### 3. Razorpay Multi-Vendor Payment Routing (`app/services/payment.py`)
-- **Dynamic Payment Link Creation**: Calls Razorpay's Payment Links API to generate unique UPI/Card payment links (`create_razorpay_payment_link`).
-- **Gateway Fee Calculation**: Automatically calculates convenience fee (`item_total / (1 - fee_rate)`).
-- **Split Settlement (Razorpay Route)**: Injects merchant linked account IDs (`Shop.razorpay_account_id`) into Razorpay payloads so revenue is split and settled directly to individual vendor bank accounts.
-- **HMAC SHA256 Signature Verification**: `POST /webhook/razorpay` validates `X-Razorpay-Signature` against `RAZORPAY_WEBHOOK_SECRET`. Valid webhooks automatically transition orders to `confirmed`, trigger SSE dashboard refresh, log audit history, and notify the student over WhatsApp.
-
-### 4. Super Admin Panel & Multi-Tenant Security (`app/api/admin.py`, `static/admin.html`)
-- **JWT Bearer Authentication**: Secure token-based admin access.
-- **2-Factor Authentication (TOTP 2FA)**: Enforces Google Authenticator 2FA (`pyotp`) for all administrative actions.
-- **Single-Use Emergency Recovery Codes**: Generates bcrypt-hashed backup emergency recovery codes consumed upon use.
-- **IP Lockout Rate Limiting**: Database-backed rate limiter (`app/core/rate_limiter.py`) locking out IPs after 5 failed login attempts within 15 minutes.
-- **Campus-wide pause**: the super admin can pause or resume ordering on every shop at once (`PUT /admin/platform/ordering`); each shop's own open/closed switch is left as it was.
-- **Audit Logging**: Comprehensive audit trail (`app/models/audit_log.py`) recording every order placement, status transition, vendor action, and admin configuration change.
-
-### 5. Public Landing Page & Open APIs (`app/api/public.py`, `static/index.html`)
-- **Live Campus Status Ticker**: `GET /api/v1/campus-status` returns real-time statistics (total open shops, active areas, sub-areas, menu items).
-- **Featured Dish Explorer**: `GET /api/v1/featured-dishes` provides public dish searching and menu exploration.
-- **Glassmorphic Landing UI**: Modern UI featuring a live interactive WhatsApp simulator, system benefits, security compliance badges, and responsive navigation.
-
----
-
-## SYSTEM CONFIGURATION & OPERATIONAL SETTINGS
-
-All tunable timeouts and operational thresholds are centralized in `app/core/config.py` using Pydantic Settings:
-
-```python
-class Settings(BaseSettings):
-    # System Operational Parameters
-    VENDOR_ACCEPT_TIMEOUT_MINUTES: int = 2        # Vendor accept window before auto-expiry
-    PAYMENT_WINDOW_MINUTES: int = 3               # Razorpay payment link window before cancellation
-    ORDER_PICKUP_TIMEOUT_MINUTES: int = 30        # Pickup window before marking ready order abandoned
-    MENU_PAGINATION_PAGE_SIZE: int = 15           # Maximum menu items per WhatsApp page
-    SESSION_STALENESS_TIMEOUT_MINUTES: int = 15   # Conversation inactivity reset window
-    ADMIN_LOGIN_RATE_LIMIT_MAX_ATTEMPTS: int = 5  # Max failed admin logins before IP lockout
-    ADMIN_LOGIN_RATE_LIMIT_WINDOW_MINUTES: int = 15 # Admin IP lockout duration
-```
-
----
-
-## COMPLETE API ROUTE REGISTRY
-
-The application exposes **45 production API routes** across 8 logical modules:
-
-```text
-==========================================================================
- COMPLETE FASTAPI OPENAPI ROUTE REGISTRY (45 ENDPOINTS)
-==========================================================================
-
-── Super Admin & Governance (/admin) ─────────────────────────────────────
-Admin panel routes (areas, shops, hours, vendor logins, menus, import, orders, analytics,
-audit, exports): see docs/plans/admin-panel.md.
-
-── Public Landing Page & Dish Explorer (/api/v1) ─────────────────────────
-18. [GET]  /api/v1/campus-status              -> Live Campus Outlets & Item Counts
-19. [GET]  /api/v1/featured-dishes             -> Public Dish Explorer & Search
-
-── Audit Logging (/audit-log) ────────────────────────────────────────────
-20. [GET]  /audit-log                         -> Vendor Shop Audit Trail
-
-── Staff & Vendor Authentication (/auth) ─────────────────────────────────
-21. [POST] /auth/login                        -> Vendor Staff JWT Login
-
-── Core System Health (/health) ──────────────────────────────────────────
-22. [GET]  /health                            -> System & Database Health Check
-
-── Menu Management (/menu) ───────────────────────────────────────────────
-23. [GET]  /menu                              -> Get Vendor Menu Items
-24. [POST] /menu                              -> Add Vendor Menu Item
-25. [GET]  /menu/public/search                -> Public Menu Search API
-26. [DELETE] /menu/{item_id}                  -> Soft-Delete Menu Item
-27. [PUT]  /menu/{item_id}                    -> Update Menu Item Details
-
-── Order Lifecycle & Pickup Verification (/orders) ────────────────────────
-28. [GET]  /orders/confirmed                  -> Vendor Confirmed Orders Queue
-29. [GET]  /orders/events                     -> SSE Real-Time Order Event Stream
-30. [GET]  /orders/pending                    -> Vendor Pending Orders Queue
-31. [GET]  /orders/ready                      -> Vendor Ready Orders Queue
-32. [GET]  /orders/receipt/{order_id}         -> Public HTML Digital QR Receipt
-33. [POST] /orders/verify-pickup              -> Camera QR Code Pickup Verification
-34. [POST] /orders/{order_id}/accept          -> Accept Pending Order & Send Payment Link
-35. [POST] /orders/{order_id}/dev-mark-paid   -> Development Test Payment Endpoint
-36. [POST] /orders/{order_id}/mark-abandoned  -> Mark Order Unclaimed / Abandoned
-37. [POST] /orders/{order_id}/mark-picked-up  -> Mark Order Collected / Picked Up
-38. [POST] /orders/{order_id}/mark-ready      -> Mark Order Prepared & Ready for Pickup
-39. [POST] /orders/{order_id}/reject          -> Reject Pending Order
-
-── Vendor Shop Settings (/shop) ──────────────────────────────────────────
-40. [GET]  /shop/analytics                    -> Individual Vendor Revenue & Stats
-41. [GET]  /shop/status                       -> Get Shop Open/Closed Status
-
-── Webhooks & Integrations (/webhook) ────────────────────────────────────
-43. [GET]  /webhook/whatsapp                  -> Meta WhatsApp Webhook Verification
-44. [POST] /webhook/whatsapp                  -> Meta WhatsApp Message Handler Engine
-45. [POST] /webhook/razorpay                  -> Razorpay HMAC Signature Payment Webhook
+    S->>M: "2× Masala Dosa · ASAP"
+    M->>A: POST /webhook/whatsapp (X-Hub-Signature-256)
+    A->>DB: claim message id (dedup) · book slot · create order
+    A->>R: create payment link (fee grossed up in paise)
+    A-->>S: "Order #12 accepted · Pay ₹122.91 within 2 min"
+    S->>R: pays by UPI
+    R->>A: POST /webhook/razorpay (HMAC, event id dedup)
+    A->>DB: awaiting_payment → confirmed (conditional UPDATE + audit row)
+    A-->>K: SSE: new paid order (sound + glow)
+    A-->>S: "Paid ✓ confirmed for 1:05 PM"
+    K->>A: Start → Ready
+    A-->>S: "Ready at South City Cafe · show QR"
+    K->>A: scan QR → picked_up
 ```
 
 ---
 
-## DATABASE SCHEMA DESIGN & SOFT-DELETE PATTERN
+## Engineering highlights
 
-The system adheres strictly to a **soft-delete pattern (`is_active: bool`)** across all models to ensure historical order records, audit trails, and revenue reports remain intact:
+The parts I'm most proud of. These are the problems that separate a working demo from something that takes real money.
 
-```text
-+-------------------+        +-------------------+        +-------------------+
-|      areas        |        |    sub_areas      |        |      shops        |
-+-------------------+        +-------------------+        +-------------------+
-| id (UUID, PK)     |<-------| id (UUID, PK)     |<-------| id (UUID, PK)     |
-| name (VARCHAR)    |        | area_id (FK)      |        | sub_area_id (FK)  |
-| is_active (BOOL)  |        | name (VARCHAR)    |        | name (VARCHAR)    |
-+-------------------+        | is_active (BOOL)  |        | rzp_acct_id (STR) |
-                             +-------------------+        | is_active (BOOL)  |
-                                                          +---------+---------+
-                                                                    |
-                                                                    v
-+-------------------+        +-------------------+        +---------+---------+
-|    order_items    |        |      orders       |        |    categories     |
-+-------------------+        +-------------------+        +-------------------+
-| id (UUID, PK)     |        | id (UUID, PK)     |        | id (UUID, PK)     |
-| order_id (FK)     |------->| shop_id (FK)      |<-------| shop_id (FK)      |
-| menu_item_id (FK) |        | order_number (INT)|        | name (VARCHAR)    |
-| qty (INT)         |        | status (ENUM)     |        | is_active (BOOL)  |
-| price_at_order (DEC)       | pickup_token (STR)|        +---------+---------+
-+-------------------+        | checkout_amt (DEC)|                  |
-                             +-------------------+                  v
-                                                          +-------------------+
-                                                          |    menu_items     |
-                                                          +-------------------+
-                                                          | id (UUID, PK)     |
-                                                          | category_id (FK)  |
-                                                          | name (VARCHAR)    |
-                                                          | variant (VARCHAR) |
-                                                          | current_price(DEC)|
-                                                          | is_active (BOOL)  |
-                                                          +-------------------+
-```
+<details open>
+<summary><b>💸 Money paths are idempotent</b></summary>
+
+- The Razorpay webhook verifies the **HMAC-SHA256** signature and dedupes on the event id. A repeated delivery does nothing.
+- A payment that arrives **after the 2-minute window**, or twice, is **refunded automatically** and never creates a ghost order.
+- Refunds are recorded in their own table, and a background job retries any refund that failed to start.
+- All amounts are **integers in paise**. The pricing engine is a pure function: the gateway gross-up rounds *up* to the paisa so the shop never pays the gateway, and the fee cap rounds *down* so it's never exceeded.
+</details>
+
+<details>
+<summary><b>🔒 Concurrency-safe by design</b></summary>
+
+- One `transition_order()` for every status change: a conditional `UPDATE ... RETURNING` plus an audit row. If another request moved the order first, it returns `None` and the caller sends no message.
+- Eight APScheduler jobs (expiry, reminders, no-shows, refund retries, billing, cleanup) each take a **Postgres advisory lock**. Two app instances never run the same job.
+- Order numbers come from a locked counter row, and a race test runs **on real Postgres in CI**.
+</details>
+
+<details>
+<summary><b>💬 A WhatsApp bot that respects cost</b></summary>
+
+- Every incoming message id is **claimed in the database** before handling, so Meta's retries and restarts don't cause double replies.
+- A dispatcher routes by conversation step, with one handler module per step. All copy lives in one file under strict rules: at most 3 short lines, one message per step.
+- **24-hour service window tracking.** Inside the window replies are free-form text, which is free. Outside it they fall back to approved **utility templates**. If the lookup itself fails, the bot sends text, because Meta refuses that for free while a template would be billed.
+</details>
+
+<details>
+<summary><b>⏱️ Slot engine</b></summary>
+
+- Pure functions, with no database and no clock. They work in IST wall-clock time.
+- Slots are built from opening hours (with breaks), a per-slot limit, peak-hour rules and per-slot overrides.
+- **Auto-accept** when a slot has room. Otherwise the order goes to the shop as a request with a 2-minute answer window, and the student is never charged unless the order is accepted.
+</details>
+
+<details>
+<summary><b>🛡️ Security</b></summary>
+
+- WhatsApp `X-Hub-Signature-256` and Razorpay HMAC are checked on every webhook.
+- Admin access uses **JWT + TOTP 2FA**, single-use bcrypt-hashed recovery codes and a database-backed login rate limiter that reads the real client IP behind Render's proxy.
+- Every vendor route checks that the staff member owns that shop.
+- Strict security headers and CSP. User data is escaped in every rendered receipt.
+- A **boot guard**: production refuses to start with placeholder secrets, mismatched test/live keys or SQLite. A dev process refuses to connect to the production database.
+- Sentry events are scrubbed of phone numbers, tokens and payment ids. Phone numbers are masked in logs.
+</details>
+
+<details>
+<summary><b>🧾 Earning plans</b></summary>
+
+Each shop is on **trial**, **commission** or **subscription**. Every part of the fee has its own switch: a student fee with gateway gross-up, a flat fee, a fee cap, vendor commission and an overall cut. A per-shop profit/loss report puts WhatsApp message costs and refund losses next to income, so pricing decisions are based on real numbers.
+</details>
 
 ---
 
-## GETTING STARTED & LOCAL DEVELOPMENT
+## Quality and testing
 
-### 1. Prerequisites
-- Python 3.11+
-- Virtualenv (`python -m venv venv`)
-- PostgreSQL (or local SQLite fallback)
+| | |
+|---|---|
+| **1,138 tests** | pytest + pytest-asyncio on SQLite: bot replay tests with message snapshots, money paths, slots, auth, every UI route |
+| **32 Postgres-only tests** | Run in CI against **PostgreSQL 16**: the order-number race, advisory locks and data migrations |
+| **Migration safety** | CI enforces a single Alembic head. It runs `upgrade head` on an empty DB, then `alembic check` (models = schema), a full downgrade/upgrade round trip, and a **rehearsal of the production upgrade path** with production-shaped data |
+| **13 migrations** | Schema changes only go through Alembic, never through raw `ALTER` in app code |
+| **Accessibility** | A contrast test for both dashboard themes, plus a horizontal-scroll check across 190 page views (every page × 5 widths × 2 themes) |
+| **Gates** | `ruff`, a pre-push script that blocks secrets and sensitive strings, a green CI before every merge, and a smoke test after every deploy |
 
-### 2. Installation
-```bash
-# Clone the repository
-git clone https://github.com/Satyam810/TapNTray.git
-cd TapNTray
+---
 
-# Create and activate virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: .\venv\Scripts\activate
+## Tech stack
 
-# Install dependencies
-pip install -r requirements.txt
-```
+| Layer | Choice | Why |
+|---|---|---|
+| API | **FastAPI**, Python 3.12, Uvicorn | Async I/O for webhooks and SSE in one process |
+| Data | **PostgreSQL** on Neon, **SQLAlchemy 2.0 async** + asyncpg, **Alembic** | One source of truth. Advisory locks, `pg_trgm` search, conditional updates |
+| Messaging | **Meta WhatsApp Cloud API** | Interactive lists and buttons; templates outside 24 h |
+| Payments | **Razorpay** Payment Links (+ Route for shop payouts) | UPI first, with split settlement to shop bank accounts |
+| Realtime | **Server-Sent Events** | One-way live updates without a WebSocket stack |
+| Jobs | **APScheduler** + Postgres advisory locks | Timeouts, reminders, refund retries, billing |
+| Frontend | Vanilla **HTML/CSS/JS**, **Jinja2** for the site | Fast and dependency-free. Self-hosted, subset Manrope font |
+| Auth | JWT, **TOTP** (pyotp), bcrypt | 2FA for admins, scoped logins for shop staff |
+| Ops | **Docker** on Render, GitHub Actions, Sentry | Migrations run before boot; a smoke test runs after deploy |
 
-### 3. Environment Setup
-Create a `.env` file in the root directory:
-```env
-DATABASE_URL=sqlite+aiosqlite:///./test_tapntray.db
-SECRET_KEY=your_super_secret_jwt_key_here
-RAZORPAY_KEY_ID=rzp_test_placeholder
-RAZORPAY_KEY_SECRET=rzp_secret_placeholder
-RAZORPAY_WEBHOOK_SECRET=rzp_webhook_placeholder
-WHATSAPP_PHONE_NUMBER_ID=placeholder
-WHATSAPP_ACCESS_TOKEN=placeholder
-WHATSAPP_WEBHOOK_VERIFY_TOKEN=placeholder
-```
+---
 
-### 4. Seeding
+## How I built it
 
-Seeding is a manual, one-time step. It does not run when the app or the Docker container starts.
+I treated this like a product, not a class project.
 
-1. Put the campus spreadsheet at `data/Project2_merged_data.xlsx` (the `data/` folder is gitignored).
-2. Run migrations, then the seed script:
+1. **Problem first.** I mapped the real LPU lunch rush and wrote a scope doc (`v1-scope`), then specs for pickup slots, payments, the WhatsApp flow and earning plans before writing code.
+2. **Design before code.** Every screen was prototyped on a design canvas first. I explored and rejected many hero, palette and layout directions, approved one, and froze it in a `DESIGN-SPEC.md` (tokens, copy and motion rules) that the implementation follows.
+3. **Small, reviewed PRs.** Feature branches → `develop` → a release PR → `main`. Every UI PR ships screenshots at 360 → 1920 px in both themes, and I review them before merging. CI must be green, and production is deployed by hand and smoke-tested.
+4. **AI-assisted, human-directed.** I used Claude for design exploration, specs and reviews, and Claude Code for implementation, under a strict `CLAUDE.md`: money paths must be idempotent and tested, all status changes go through one transition function, no secrets are ever read, and nothing reaches `main` without my approval.
+5. **Audit, then harden.** A full code audit early on found payment and concurrency bugs: missing auth on cancel, unverified webhooks, a late-payment money trap, race conditions. Fixing those came before any polish.
+
+---
+
+## Run it locally
 
 ```bash
-alembic upgrade head
-python -m scripts.seed_from_excel
+git clone https://github.com/Satyam810/TapNTray.git && cd TapNTray
+python -m venv venv && source venv/bin/activate      # Windows: .\venv\Scripts\activate
+pip install -r requirements-dev.txt
+
+cp .env.example .env            # then set DATABASE_URL to your Postgres (local or Neon)
+alembic upgrade head            # the only way the schema changes
+uvicorn app.main:app --reload   # http://127.0.0.1:8000
 ```
 
-Logins for newly created vendor staff are written to `data/vendor_credentials.csv` (gitignored). The script prints only that file path, never the passwords. Hand the credentials to vendors securely, then delete the file.
-
-### 5. Application Launch
 ```bash
-# Start FastAPI development server
-uvicorn app.main:app --reload --port 8000
+pytest -q                                   # full suite on SQLite
+TEST_POSTGRES_URL=postgresql://... pytest -q tests/*_postgres.py
+ruff check app tests
 ```
 
-Access the interactive API documentation at `http://127.0.0.1:8000/docs` or the landing page at `http://127.0.0.1:8000`.
+Seeding the campus data is a manual, one-time step (`python -m scripts.seed_from_excel`). Vendor logins are written to a gitignored file and never printed.
 
 ---
 
-## SUMMARY OF VERIFICATION & SYSTEM INTEGRITY
+## Project structure
 
-The codebase has undergone exhaustive end-to-end audit verification:
-- **Deduplication Audit**: Successfully purged 2,490 duplicate menu items, standardizing PostgreSQL database at 3,559 unique menu items and variants.
-- **Physical Outlet Verification**: Verified dual outlet instances (`Kitchen Ette`, `Nescafe`, `Tripti`) as legitimate physical campus locations under distinct Sub-Areas.
-- **Legacy Cleanup**: Completely dropped legacy `food_courts` table and foreign key columns across DB and Python codebase.
-- **Payment Verification**: Verified signature checks on `POST /webhook/razorpay` (returns HTTP 400 on invalid signatures and HTTP 200 on valid signatures).
-- **Regression Suite**: 100% test pass rate across all automated audit suites (`scratch/full_audit_part2.py` and `scratch/verify_razorpay_webhook.py`).
+```text
+app/
+├── api/          REST routers · WhatsApp + Razorpay webhooks · SSE
+├── bot/          WhatsApp bot: dispatcher, one handler per step, all copy in messages.py
+├── orders/       transitions (one conditional UPDATE), payment events, refunds, links
+├── slots/        pure slot engine (IST), availability, booking
+├── billing/      pricing engine in paise, plans, subscriptions, P&L report
+├── jobs/         APScheduler jobs + Postgres advisory locks
+├── services/     WhatsApp Cloud API, Razorpay, 24-hour window
+├── core/         config + boot guards, security, rate limiting, events, monitoring
+├── models/       SQLAlchemy 2.0 models
+└── site/         public website (Jinja2)
+static/           vendor dashboard, admin panel, site assets
+alembic/          13 migrations, CI-verified against PostgreSQL
+tests/            1,138 tests + Postgres-only suite
+docs/             specs, runbooks, design prototypes, WhatsApp templates
+```
+
+---
+
+## Roadmap
+
+- [x] WhatsApp ordering, slots, payments, refunds, QR pickup
+- [x] Vendor dashboard and admin panel (v6, light + dark)
+- [x] Public website v5 · earning plans · monitoring · CI on Postgres
+- [ ] End-to-end pilot with real shops at LPU
+- [ ] Shorter WhatsApp flow (fewer messages, lower cost) and a vendor-side cancel with refund
+- [ ] Razorpay Route live for direct shop payouts
+- [ ] WhatsApp Flows / web menu for faster browsing of large menus
+
+---
+
+<div align="center">
+
+Built by **Satyam Kumar** · [@Satyam810](https://github.com/Satyam810)
+
+<sub>Tap N Tray is pre-order and pickup only. It is not a delivery service.</sub>
+
+</div>
